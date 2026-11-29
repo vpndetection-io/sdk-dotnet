@@ -17,7 +17,7 @@ Targets .NET 8 and newer.
 
 ## Usage
 
-**No API key needed to start.** Unlimited, the free plan, answers `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname`, `location` and `asn` (the AS's country and RPKI status included, its `type` not), with no daily or monthly cap, with a key or without one.
+**Lookups need no API key to try:** the free plan answers each address's first lookups of the day without one. A free API key answers your organization's first lookups each day with every field, and the basics with no cap. The Data plan answers every field on every lookup. Without a key the answer is `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname`, `location` and `asn` (the AS's country and RPKI status included, its `type` not); a free key's basics are the same without `is_vpn`, which [Absent is not false](#absent-is-not-false) explains.
 
 ```csharp
 using VPNDetection;
@@ -32,7 +32,7 @@ Console.WriteLine(result.Asn?.Name);          // who runs the announcing network
 
 ### With an API key
 
-A paid plan answers every field: `is_hosting`, `is_cdn` and the four proxy flags as well, and the provider (its ID and its name), confidence and last-seen detail behind each flag; `is_carrier`, `is_satellite`, `is_ssh`, `is_smtp`, `is_web`, `is_dns_resolver` and `is_bittorrent`, with the detail behind each; `is_bot` (whether a bot such as a crawler uses the address) and `bot` (whose bot it is and whether its operator vouches for the address); the AS's `type`; `user_agent`, when you send the user agent of the request you are deciding on (below); the location's region, city, postal code and coordinates; and the address's `company` and `abuse` contact. Its quotas differ only in how many lookups they include, and a free account tries every field. Create a key in the [console](https://app.vpndetection.io), then pass it in:
+A paid plan answers every field: `is_hosting`, `is_cdn` and the four proxy flags as well, and the provider (its ID and its name), confidence and last-seen detail behind each flag; `is_carrier`, `is_satellite`, `is_ssh`, `is_smtp`, `is_web`, `is_dns_resolver` and `is_bittorrent`, with the detail behind each; `is_bot` (whether a bot such as a crawler uses the address) and `bot` (whose bot it is and whether its operator vouches for the address); the AS's `type`; `user_agent`, when you send the user agent of the request you are deciding on (below); the location's region, city, postal code and coordinates; and the address's `company` and `abuse` contact. Its quotas differ only in how many lookups they include, and a free API key answers your organization's first lookups each day with every field. Create a key in the [console](https://app.vpndetection.io), then pass it in:
 
 ```csharp
 using var client = new VpnDetectionClient(new VpnDetectionClientOptions
@@ -69,7 +69,7 @@ if (result.UserAgent?.Verdict == Verdict.Verified)
 }
 ```
 
-`Verdict` is `Verified`, `Spoofed`, `Unverifiable` (a bot no published list can confirm) or `Not_bot` (a browser, an app or a script). `MyIpAsync` takes one too, and a batch takes each address's in `BatchOptions.UserAgents`, keyed by the address as you list it. The answer is cached on the address and the agent together. `UserAgent` is `null` when none was sent, on Unlimited, and for a private address, which is answered locally. The [ASP.NET Core middleware](https://www.nuget.org/packages/VPNDetection.AspNetCore) sends each request's own with `AllowBots` when it names a crawler, and never refuses a verified crawler. Any other agent, or none, is not sent, since its verdict could only be `Not_bot`. One address is looked up with at most four crawler agents an hour: past those its lookup sends none, and a request passes as a crawler only where the answer's `Bot.Verified` is true.
+`Verdict` is `Verified`, `Spoofed`, `Unverifiable` (a bot no published list can confirm) or `Not_bot` (a browser, an app or a script). `MyIpAsync` takes one too, and a batch takes each address's in `BatchOptions.UserAgents`, keyed by the address as you list it. The answer is cached on the address and the agent together. `UserAgent` is `null` when none was sent, on an answer without every field, and for a private address, which is answered locally. The [ASP.NET Core middleware](https://www.nuget.org/packages/VPNDetection.AspNetCore) sends each request's own with `AllowBots` when it names a crawler, and never refuses a verified crawler. Any other agent, or none, is not sent, since its verdict could only be `Not_bot`. One address is looked up with at most four crawler agents an hour: past those its lookup sends none, and a request passes as a crawler only where the answer's `Bot.Verified` is true.
 
 ### Your plan and usage
 
@@ -81,7 +81,7 @@ Console.WriteLine(acct.Usage.Requests);   // 580
 Console.WriteLine(acct.Usage.WindowEnd);  // when the allowance resets
 ```
 
-Usage counts against the anniversary of your subscription on a paid plan, not the calendar month and not the billing period, and against the trial on the free plan; it is the same number a lookup is gated on. `HardLimit` is `null` on an uncapped plan, which is not the same as zero.
+Usage counts against the anniversary of your subscription on a paid plan, not the calendar month and not the billing period, and, on the free plan, against the UTC day's lookups answered with every field; it is the same number a lookup is gated on. `HardLimit` is `null` on an uncapped plan, which is not the same as zero.
 
 Show `Plan.Name` and compare against `Plan.Key`: a plan's name can change, and its key never does.
 
@@ -142,7 +142,7 @@ using var client = new VpnDetectionClient(new VpnDetectionClientOptions
 using var noCache = new VpnDetectionClient(new VpnDetectionClientOptions { CacheEnabled = false });
 ```
 
-An answer with `TrialExpired` or `CapReached` true is cached for a minute at most, so a change to your trial, plan or cap reaches you within a minute.
+An answer with `TrialExpired` or `CapReached` true is cached for a minute at most, so the start of a day's full answers and a change to your plan or cap reach you within a minute.
 
 The cache belongs to the client instance, never to the process, because two keys can be on different plans and so entitled to different fields.
 
@@ -295,14 +295,16 @@ Each redirect URI must be https on a public host name, or http on a loopback add
 
 ### Absent is not false
 
-Unlimited leaves out `IsHosting`, `IsCdn`, the four proxy flags, the seven network and service flags from `IsCarrier` to `IsBittorrent`, `IsBot`, `Bot`, `Company`, `Abuse`, the AS's `Type` and the location's finer fields, and of the detail behind each flag it answers only Tor's and relay's; a free-plan key's answer carries `TrialExpired`, true once its trial is spent, and a paid key's carries `CapReached`, true once its organization's overage cap is reached and the answer has Unlimited's. The flags are `bool?`, where `null` means "not in your plan" rather than "checked, and no". `Asn.Type` is a `string`, so an answer without it reads an empty string.
+The free plan leaves out `IsHosting`, `IsCdn`, the four proxy flags, the seven network and service flags from `IsCarrier` to `IsBittorrent`, `IsBot`, `Bot`, `Company`, `Abuse`, the AS's `Type` and the location's finer fields, and of the detail behind each flag it answers only Tor's and relay's. A free-plan key's answer carries `TrialExpired`: `false` while its organization's lookups of the UTC day answer every field, `true` once those are used up and the answer has the basics, which leave out `IsVpn` too. A paid key's carries `CapReached`, true once its organization's overage cap is reached and the answer has the basics and `IsVpn`. The flags are `bool?`, where `null` means "not in your plan" rather than "checked, and no". `Asn.Type` is a `string`, so an answer without it reads an empty string.
+
+`IsVpn` is a `bool` that is absent from a free key's answer past its organization's full answers for the day, when `TrialExpired` is true, and reads `false` there: a `false` then means "not in this answer", never "not a VPN". The answer keeps that, so a middleware condition on `is_vpn` against it is reported as a member the plan does not serve, and never matches.
 
 ```csharp
 result.IsHosting ?? false   // when you only want the flag
-result.IsHosting is null    // on Unlimited: not in your plan
-result.IsBot is null        // on Unlimited: not in your plan
+result.IsHosting is null    // on the free plan: not in your plan
+result.IsBot is null        // on the free plan: not in your plan
 result.Asn?.Type            // empty on an answer without it
-result.TrialExpired == true // a free-plan key's trial is spent
+result.TrialExpired == true // a free key's day of full answers is used up, and IsVpn is not in this answer
 result.CapReached == true   // a paid key past its overage cap
 ```
 

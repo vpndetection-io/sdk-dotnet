@@ -15,7 +15,7 @@ namespace VPNDetection.Middleware;
 /// <summary>How a middleware behaves.</summary>
 /// <remarks>
 /// Everything is optional except that you almost certainly want an <see cref="ApiKey"/> on a paid
-/// plan: without one a lookup answers only Unlimited's fields.
+/// plan: without one a lookup answers only the free plan's fields.
 ///
 /// <para>Deliberately not sealed: an adapter adds the one or two settings that only its framework
 /// has (ASP.NET Core's <c>OnBlocked</c>) by deriving, which keeps a single flat options object at
@@ -82,7 +82,7 @@ public class MiddlewareOptions<TRequest>
     /// address is looked up with at most <see cref="CrawlerAgents.MaxAgentsPerAddress"/> crawler
     /// agents an hour: past those its lookup sends none, and a request passes as a crawler only
     /// where the answer's <c>Bot.Verified</c> is true. A keyless client, or a free key past its
-    /// trial, is never answered a verdict, so nothing is let through and
+    /// organization's full answers for the day, is never answered a verdict, so nothing is let through and
     /// <see cref="OnMissingField"/> says so once. A condition naming <c>user_agent</c>
     /// (<c>{ "user_agent": { "verdict": "spoofed" } }</c>) can match only with this on.
     /// </remarks>
@@ -202,7 +202,7 @@ public sealed class Core<TRequest>
         {
             Report("AllowBots sent the request's user agent, and the answer carries no user_agent "
                 + "verdict, so no crawler is let through: a keyless client, or a free key past its "
-                + "trial, is never answered one.");
+                + "organization's full answers for the day, is never answered one.");
         }
         // Past the bound no agent was sent, so the operator's own word for the address is the claim.
         var verified = crawler && (agent is null

@@ -4,9 +4,11 @@ namespace VPNDetection;
 public sealed class VpnDetectionClientOptions
 {
     /// <summary>
-    /// Your API key. Without one a lookup is on Unlimited, the free plan: <c>ip</c>, <c>is_vpn</c>,
-    /// the Tor and relay members, <c>is_anycast</c>, <c>hostname</c>, <c>location</c> and <c>asn</c>,
-    /// with no daily or monthly cap. A batch needs a key on a paid plan.
+    /// Your API key. Lookups need none to try: the free plan answers each address's first lookups of
+    /// the day without one, with <c>ip</c>, <c>is_vpn</c>, the Tor and relay members,
+    /// <c>is_anycast</c>, <c>hostname</c>, <c>location</c> and <c>asn</c>. A free API key answers your
+    /// organization's first lookups each day with every field, and the basics with no cap. A batch
+    /// needs a key on a paid plan.
     /// </summary>
     public string? ApiKey { get; set; }
 
@@ -26,7 +28,8 @@ public sealed class VpnDetectionClientOptions
     /// <summary>
     /// How long an answer stays fresh. Default 1 hour. An answer whose
     /// <see cref="Result.TrialExpired"/> or <see cref="Result.CapReached"/> is true stays a minute
-    /// at most, since it can change as soon as the organization's trial, plan or cap does.
+    /// at most, since it can change as soon as the organization's day of full answers, plan or cap
+    /// does.
     /// </summary>
     public TimeSpan CacheTtl { get; set; } = TimeSpan.FromHours(1);
 

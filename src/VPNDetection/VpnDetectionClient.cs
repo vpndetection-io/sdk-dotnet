@@ -248,12 +248,12 @@ public sealed class VpnDetectionClient : IDisposable
             AbsoluteExpirationRelativeToNow = LifeOf(result, cacheTtl),
         });
 
-    /// <summary>The longest an answer past the trial or the overage cap stays cached.</summary>
+    /// <summary>The longest an answer past a free key's full answers for the day or the overage cap stays cached.</summary>
     internal static readonly TimeSpan ReducedAnswerLife = TimeSpan.FromSeconds(60);
 
-    // An answer with Unlimited's fields because the trial is spent or the overage cap is reached
-    // can change as soon as the organization's trial, plan or cap does, so it is kept a minute
-    // at most rather than the whole TTL. It is still kept, so a busy address is not asked again on
+    // An answer with the basics because the organization's full answers for the day are used up or
+    // its overage cap is reached can change as soon as the day, plan or cap does, so it is kept a
+    // minute at most rather than the whole TTL. It is still kept, so a busy address is not asked again on
     // every lookup.
     internal static TimeSpan LifeOf(Result result, TimeSpan ttl)
         => (result.TrialExpired == true || result.CapReached == true) && ttl > ReducedAnswerLife
@@ -338,7 +338,7 @@ public sealed class VpnDetectionClient : IDisposable
     /// <para>
     /// Usage counts against the ALLOWANCE WINDOW - on a paid plan the anniversary of the
     /// subscription, not the calendar month and not the billing period, and on the free plan the
-    /// trial - and it is the same number a lookup is gated on. It can lag by a few seconds, because
+    /// UTC day's lookups answered with every field - and it is the same number a lookup is gated on. It can lag by a few seconds, because
     /// requests are counted in memory and flushed in aggregate.
     /// </para>
     /// <para>
