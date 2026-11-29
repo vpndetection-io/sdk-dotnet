@@ -2,6 +2,16 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.2.4 are described by their release commits.
 
+## 6.8.0 - 2026-11-29
+
+### Features
+
+- Read an answer without is_vpn ([`c1ebcae`](https://github.com/vpndetection-io/sdk-dotnet/commit/c1ebcaece313634643fffb0a47a6caaacef0c04d))
+
+### Fixes
+
+- README: the free plan's lookups, with a key and without one ([`157ff12`](https://github.com/vpndetection-io/sdk-dotnet/commit/157ff12bb50597bfee6a45a1081028d1160bd441))
+
 ## 6.7.1 - 2026-11-28
 
 ### Fixes
