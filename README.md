@@ -24,11 +24,22 @@ using VPNDetection;
 
 using var client = new VpnDetectionClient();
 
-var result = await client.LookupAsync("45.83.91.1");
-Console.WriteLine(result.IsVpn);              // True
-Console.WriteLine(result.Location?.Country);  // the ISO 3166 country code
-Console.WriteLine(result.Asn?.Name);          // who runs the announcing network
+try
+{
+    var result = await client.LookupAsync("45.83.91.1");
+    Console.WriteLine(result.IsVpn);              // True
+    Console.WriteLine(result.Location?.Country);  // the ISO 3166 country code
+    Console.WriteLine(result.Asn?.Name);          // who runs the announcing network
+}
+catch (VpnDetectionException e) when (e.Kind == ErrorKind.QuotaExceeded)
+{
+    // The organization's lookups with every field are used: this answer has the basics,
+    // and e.Result holds them. It is null where a keyless day is spent, which has no answer.
+    Console.WriteLine(e.Result?.Location?.Country);
+}
 ```
+
+A lookup that comes back with `CapReached` true is never returned: it raises `QuotaExceeded`, so an integration never carries on without the fields it was built on. See [A capped answer raises](#a-capped-answer-raises).
 
 ### With an API key
 
@@ -142,7 +153,7 @@ using var client = new VpnDetectionClient(new VpnDetectionClientOptions
 using var noCache = new VpnDetectionClient(new VpnDetectionClientOptions { CacheEnabled = false });
 ```
 
-An answer with `TrialExpired` or `CapReached` true is cached for a minute at most, so the start of a day's full answers and a change to your plan or cap reach you within a minute.
+An answer with `CapReached` true is cached for a minute at most, so the start of a day's full answers and a change to your plan or cap reach you within a minute. Each lookup it answers raises `QuotaExceeded` again.
 
 The cache belongs to the client instance, never to the process, because two keys can be on different plans and so entitled to different fields.
 
@@ -187,6 +198,24 @@ catch (VpnDetectionException e)
 `Kind` is one of `BadRequest`, `Unauthorized`, `Forbidden`, `RateLimited`, `QuotaExceeded`, `ServerError` or `Network`.
 
 Note that `RateLimited` and `QuotaExceeded` both arrive as HTTP 429 and are not the same thing. A rate limit is when the API faces extreme traffic bursts and so retrying later works; but a spent quota needs your allowance raised or the window to roll over. The library retries rate limits for you, but not if your quota is exceeded.
+
+### A capped answer raises
+
+When your organization's lookups with every field are used (a free key's for the UTC day, or a paid key's quota or overage cap), the API keeps answering with the basics and `cap_reached` true. The library raises that answer as a `VpnDetectionException` of kind `QuotaExceeded`, so it cannot pass for a full one. It is not retryable and never retried, its `StatusCode` is 200, its message is "the organization's lookups with every field are used; this answer has the basics", and `Result` holds the answer:
+
+```csharp
+try
+{
+    var result = await client.LookupAsync(ip);
+}
+catch (VpnDetectionException e) when (e.Kind == ErrorKind.QuotaExceeded && e.Result is { } basics)
+{
+    Console.WriteLine(basics.Location?.Country);   // the basics are still there
+    Console.WriteLine(basics.IsVpn);               // null: not in this answer
+}
+```
+
+It covers `LookupAsync`, `MyIpAsync` with a key, and each address in a batch, answered fresh or from the cache. A batch entry's value is that error, as a failing address's is, and the batch returns: `answers[ip].Error`, with `answers[ip].Error.Result` as its answer. A private address and a lookup without a key never raise it. No client option turns it off.
 
 Each attempt is abandoned after 30 seconds by default (`RequestTimeout` on the options), which fails as a retryable `Network` error. One call can set its own, longer or shorter:
 
@@ -295,17 +324,14 @@ Each redirect URI must be https on a public host name, or http on a loopback add
 
 ### Absent is not false
 
-The free plan leaves out `IsHosting`, `IsCdn`, the four proxy flags, the seven network and service flags from `IsCarrier` to `IsBittorrent`, `IsBot`, `Bot`, `Company`, `Abuse`, the AS's `Type` and the location's finer fields, and of the detail behind each flag it answers only Tor's and relay's. A free-plan key's answer carries `TrialExpired`: `false` while its organization's lookups of the UTC day answer every field, `true` once those are used up and the answer has the basics, which leave out `IsVpn` too. A paid key's carries `CapReached`, true once its organization's overage cap is reached and the answer has the basics and `IsVpn`. The flags are `bool?`, where `null` means "not in your plan" rather than "checked, and no". `Asn.Type` is a `string`, so an answer without it reads an empty string.
-
-`IsVpn` is a `bool` that is absent from a free key's answer past its organization's full answers for the day, when `TrialExpired` is true, and reads `false` there: a `false` then means "not in this answer", never "not a VPN". The answer keeps that, so a middleware condition on `is_vpn` against it is reported as a member the plan does not serve, and never matches.
+The free plan leaves out `IsHosting`, `IsCdn`, the four proxy flags, the seven network and service flags from `IsCarrier` to `IsBittorrent`, `IsBot`, `Bot`, `Company`, `Abuse`, the AS's `Type` and the location's finer fields, and of the detail behind each flag it answers only Tor's and relay's. A key's answer carries `CapReached`: `false` while the answer has every field, `true` once its organization's allowance is used up (a free key's full answers for the UTC day, or a paid key's quota or overage cap) and the answer has the basics, which leave out `IsVpn` and the AS's `Type` too. That answer is raised, as [A capped answer raises](#a-capped-answer-raises) says. The flags, `IsVpn` and `Asn.Type` are nullable (`bool?`, `string?`), where `null` means "not in this answer" rather than "checked, and no".
 
 ```csharp
 result.IsHosting ?? false   // when you only want the flag
 result.IsHosting is null    // on the free plan: not in your plan
 result.IsBot is null        // on the free plan: not in your plan
-result.Asn?.Type            // empty on an answer without it
-result.TrialExpired == true // a free key's day of full answers is used up, and IsVpn is not in this answer
-result.CapReached == true   // a paid key past its overage cap
+result.IsVpn is null        // only on the basics a capped lookup raises, in e.Result
+result.Asn?.Type            // null on an answer without it
 ```
 
 ### A value the API adds
