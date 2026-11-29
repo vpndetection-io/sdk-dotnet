@@ -23,7 +23,7 @@ internal static class Staging
 
     internal static readonly IReadOnlyDictionary<string, Detail> Members = new Dictionary<string, Detail>
     {
-        ["vpn"] = new(new[] { "provider", "provider_name", "last_seen" }, new[] { "confidence", "method" }),
+        ["vpn"] = new(new[] { "provider", "provider_name", "last_seen" }, new[] { "confidence" }),
         ["hosting"] = new(ClassKeys, Array.Empty<string>()),
         ["relay"] = new(ClassKeys, Array.Empty<string>()),
         ["tor"] = new(ClassKeys, Array.Empty<string>()),
@@ -114,8 +114,21 @@ internal static class Staging
             var (client, recorder) = ClientFor(rung);
             using (client)
             {
-                var result = await client.LookupAsync(Probe);
-                var fixture = new Fixture(rung, result, recorder.JsonBody("/" + Probe), recorder.CarriedKey);
+                // A key whose organization's lookups with every field are used is answered with the
+                // basics, which the client raises as quota_exceeded carrying them: the fixture holds
+                // that answer and the error that carried it.
+                Result result;
+                VpnDetectionException? raised = null;
+                try
+                {
+                    result = await client.LookupAsync(Probe);
+                }
+                catch (VpnDetectionException e) when (e.Kind == ErrorKind.QuotaExceeded && e.Result is not null)
+                {
+                    raised = e;
+                    result = e.Result;
+                }
+                var fixture = new Fixture(rung, result, recorder.JsonBody("/" + Probe), recorder.CarriedKey, raised);
                 // Checked here rather than in one test, so no comparison anywhere can be made
                 // against a tier that silently ran unauthenticated: an empty or unsent key answers
                 // the keyless shape, which satisfies every containment check vacuously.
@@ -143,8 +156,8 @@ internal static class Staging
     private static void AssertShape(string tier, Result result, JsonElement raw)
     {
         Assert.Equal(JsonValueKind.String, raw.GetProperty("ip").ValueKind);
-        // On every answer but a free key's past its organization's full answers for the day, which
-        // is the one that says trial_expired true.
+        // On every answer but the basics a capped key gets, which carry cap_reached true and, raised
+        // as quota_exceeded, hold no is_vpn: the client reads it null, never false.
         if (raw.TryGetProperty("is_vpn", out var served))
         {
             Assert.True(
@@ -155,9 +168,9 @@ internal static class Staging
         else
         {
             Assert.True(
-                raw.TryGetProperty("trial_expired", out var expired) && expired.ValueKind == JsonValueKind.True,
-                $"{tier}: is_vpn is absent, and only a free key's basics (trial_expired true) lack it");
-            Assert.False(result.IsVpn, $"{tier}: an absent is_vpn reads false");
+                raw.TryGetProperty("cap_reached", out var capped) && capped.ValueKind == JsonValueKind.True,
+                $"{tier}: is_vpn is absent, and only the basics of a capped key (cap_reached true) lack it");
+            Assert.Null(result.IsVpn);
         }
 
         foreach (var (name, spec) in Members)
@@ -241,9 +254,8 @@ internal static class Staging
     /// </summary>
     /// <remarks>
     /// Every tier-gated member is nullable and copied on PRESENCE, so null is a field the plan did
-    /// not include and a served <c>false</c> is still a member that is there. <c>ip</c> is on every
-    /// plan and so is never null, and <c>is_vpn</c> is a plain boolean, so a free key's basics read
-    /// it false.
+    /// not include and a served <c>false</c> is still a member that is there, <c>is_vpn</c> and the
+    /// AS's <c>type</c> too. <c>ip</c> is on every plan and so is never null.
     /// </remarks>
     internal static object? ServedMember(Result result, string wire)
     {
@@ -251,9 +263,9 @@ internal static class Staging
         return property?.GetValue(result);
     }
 
-    /// <summary>Whether a free key's answer is the basics: its organization's full answers for the day are used up.</summary>
-    internal static bool TrialExpired(Fixture fixture)
-        => fixture.Raw.TryGetProperty("trial_expired", out var expired) && expired.ValueKind == JsonValueKind.True;
+    /// <summary>Whether a key's answer is the basics: its organization's lookups with every field are used up.</summary>
+    internal static bool Capped(Fixture fixture)
+        => fixture.Raw.TryGetProperty("cap_reached", out var capped) && capped.ValueKind == JsonValueKind.True;
 
     /// <summary>Whether the client models this wire name at all.</summary>
     /// <remarks>
@@ -265,8 +277,9 @@ internal static class Staging
         => string.Concat(wire.Split('_').Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
 }
 
-/// <summary>One tier's answer, plus the two facts the client itself does not keep.</summary>
-internal sealed record Fixture(Rung Tier, Result Result, JsonElement Raw, bool CarriedKey)
+/// <summary>One tier's answer, plus the facts the client itself does not keep: what the wire said, and the error that raised it.</summary>
+internal sealed record Fixture(
+    Rung Tier, Result Result, JsonElement Raw, bool CarriedKey, VpnDetectionException? Raised = null)
 {
     /// <summary>The wire field names this answer carried.</summary>
     internal IReadOnlyCollection<string> ServedFields
