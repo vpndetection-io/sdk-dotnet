@@ -143,11 +143,22 @@ internal static class Staging
     private static void AssertShape(string tier, Result result, JsonElement raw)
     {
         Assert.Equal(JsonValueKind.String, raw.GetProperty("ip").ValueKind);
-        var served = raw.GetProperty("is_vpn");
-        Assert.True(
-            served.ValueKind is JsonValueKind.True or JsonValueKind.False,
-            $"{tier}: is_vpn is {served}, and it is on every plan");
-        Assert.Equal(served.GetBoolean(), result.IsVpn);
+        // On every answer but a free key's past its organization's full answers for the day, which
+        // is the one that says trial_expired true.
+        if (raw.TryGetProperty("is_vpn", out var served))
+        {
+            Assert.True(
+                served.ValueKind is JsonValueKind.True or JsonValueKind.False,
+                $"{tier}: is_vpn is {served}, so it must be a real boolean");
+            Assert.Equal(served.GetBoolean(), result.IsVpn);
+        }
+        else
+        {
+            Assert.True(
+                raw.TryGetProperty("trial_expired", out var expired) && expired.ValueKind == JsonValueKind.True,
+                $"{tier}: is_vpn is absent, and only a free key's basics (trial_expired true) lack it");
+            Assert.False(result.IsVpn, $"{tier}: an absent is_vpn reads false");
+        }
 
         foreach (var (name, spec) in Members)
         {
@@ -230,14 +241,19 @@ internal static class Staging
     /// </summary>
     /// <remarks>
     /// Every tier-gated member is nullable and copied on PRESENCE, so null is a field the plan did
-    /// not include and a served <c>false</c> is still a member that is there. <c>ip</c> and
-    /// <c>is_vpn</c> are on every plan and so are never null.
+    /// not include and a served <c>false</c> is still a member that is there. <c>ip</c> is on every
+    /// plan and so is never null, and <c>is_vpn</c> is a plain boolean, so a free key's basics read
+    /// it false.
     /// </remarks>
     internal static object? ServedMember(Result result, string wire)
     {
         var property = typeof(Result).GetProperty(Pascal(wire));
         return property?.GetValue(result);
     }
+
+    /// <summary>Whether a free key's answer is the basics: its organization's full answers for the day are used up.</summary>
+    internal static bool TrialExpired(Fixture fixture)
+        => fixture.Raw.TryGetProperty("trial_expired", out var expired) && expired.ValueKind == JsonValueKind.True;
 
     /// <summary>Whether the client models this wire name at all.</summary>
     /// <remarks>
