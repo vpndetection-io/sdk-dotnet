@@ -4,6 +4,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
+using VPNDetection.Middleware;
+
 using Xunit;
 
 namespace VPNDetection.Tests;
@@ -38,6 +40,10 @@ internal static class Corpus
             ?? throw new InvalidOperationException($"Result has no member for {wireName}");
         return property.GetValue(result);
     }
+
+    // Whether the answer left `is_vpn` out, read the way a middleware condition reads it: a plan gap.
+    internal static bool IsVpnLeftOut(Result result)
+        => Condition.MissingMembers([new Condition { ["is_vpn"] = true }], result).Contains("is_vpn");
 
     internal static string Pascal(string wireName)
         => string.Concat(wireName.Split('_').Select(p => p[..1].ToUpperInvariant() + p[1..]));

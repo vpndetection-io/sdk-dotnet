@@ -11,8 +11,9 @@ namespace VPNDetection.Middleware;
 /// Built from the Result's own properties rather than by serializing it, and that is the whole
 /// point: a null member means "not in your plan" and has to come out as an ABSENT key, which a
 /// serializer's null-handling setting would decide for us - differently depending on how it
-/// happened to be configured. A member that keeps a non-optional type (the AS's <c>type</c>) reads
-/// empty when the wire left it out, so it is left out by what the wire carried, never by its value.
+/// happened to be configured. A member that keeps a non-optional type (the AS's <c>type</c>, the
+/// <c>is_vpn</c> flag) reads empty when the wire left it out, so it is left out by what the wire
+/// carried, never by its value.
 /// </remarks>
 internal static class Served
 {
@@ -26,8 +27,13 @@ internal static class Served
         var served = new Dictionary<string, object?>
         {
             ["ip"] = result.Ip,
-            ["is_vpn"] = result.IsVpn,
         };
+        // A free key's answer past its organization's full answers for the day has no is_vpn, and
+        // IsVpn then reads false: it is left out by what the wire carried, never by its value.
+        if (result.IsVpnServed)
+        {
+            served["is_vpn"] = result.IsVpn;
+        }
         Put(served, "is_hosting", result.IsHosting);
         Put(served, "is_relay", result.IsRelay);
         Put(served, "is_tor", result.IsTor);

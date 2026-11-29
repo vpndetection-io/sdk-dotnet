@@ -76,7 +76,7 @@ public class MiddlewareTests
     [InlineData("paid-anycast-web-dns-resolver", """{"is_anycast":true,"is_web":true}""")]
     [InlineData("paid-anycast-web-dns-resolver", """{"dns_resolver":{"port":53}}""")]
     [InlineData("paid-satellite", """{"is_satellite":true}""")]
-    [InlineData("unlimited-anycast-hostname", """{"hostname":["dns.google","one.one.one.one"]}""")]
+    [InlineData("free-anycast-hostname", """{"hostname":["dns.google","one.one.one.one"]}""")]
     [InlineData("paid-verified-bot", """{"is_bot":true}""")]
     [InlineData("paid-verified-bot", """{"bot":{"verified":true,"provider":"google"}}""")]
     public async Task AConditionReachesEveryMemberAnAnswerServes(string corpusCase, string condition)

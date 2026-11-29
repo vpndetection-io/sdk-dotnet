@@ -19,12 +19,16 @@ each must be found exactly where it is expected or the run fails:
   web, DNS resolver and BitTorrent details `format: date`, which would turn
   each from `string?` into `DateOnly?`, so they stay strings. Wire.cs's
   DayMembers still refuses one that is not a calendar day as YYYY-MM-DD.
-- Spec 2026.11.26 stops requiring the AS's `type`, which the API will not answer
-  to Unlimited. Generated as optional it would turn `Asn.Type` from `string`
+- Spec 2026.11.26 stops requiring the AS's `type`, which the free plan's answer
+  does not carry. Generated as optional it would turn `Asn.Type` from `string`
   into `string?`, so the copy requires it again and the public type stays a
   `string` until a major. The decoder accepts an answer without it (Wire.cs's
   AnswerMembers leaves it out, AbsentAllowed says why) and an absent `type`
   reads empty.
+- Spec 2026.11.28 stops requiring `is_vpn`, which a free key's answer past its
+  organization's full answers for the day does not carry. The same holds:
+  `LookupResponse.IsVpn` stays a `bool` and an absent one reads `false`, kept
+  among the members the wire left out.
 
 Nothing is dropped whole: the answer's `user_agent` verdict and the batch
 request's `user_agents` are generated, and Wire.cs leaves an unset or empty
@@ -44,6 +48,7 @@ REQUIRED_DROPPED = [
 # again, or when `after` is not there once.
 REQUIRED_KEPT = [
     ("Asn", "type", "domain"),
+    ("LookupResponse", "is_vpn", "ip"),
 ]
 
 # (schema, property, line): a line dropped from one property's own block.

@@ -7,7 +7,9 @@ namespace VPNDetection;
 /// <para>A <c>null</c> flag is one your plan does not include. It never means "we could not check",
 /// so null and <c>false</c> are genuinely different answers: null is "not in your plan",
 /// <c>false</c> is "checked, and no". Write <c>result.IsHosting ?? false</c> when you only care
-/// whether the address is flagged, and compare against <c>null</c> when the difference matters.</para>
+/// whether the address is flagged, and compare against <c>null</c> when the difference matters.
+/// <see cref="IsVpn"/> is a plain <c>bool</c>, so where it is absent it reads <c>false</c>: see
+/// <see cref="IsVpn"/> for when.</para>
 /// <para>A detail object that is present but empty (<see cref="Web"/>'s empty list) means the flag
 /// above it is false. A populated one always carries every one of its keys.</para>
 /// </remarks>
@@ -115,8 +117,17 @@ public sealed class Result
     /// <summary>The address that was looked up, normalized.</summary>
     public string Ip => raw.Ip;
 
-    /// <summary>Whether the address is VPN infrastructure. Every answer includes this, with or without a key.</summary>
+    /// <summary>
+    /// Whether the address is VPN infrastructure. On every answer, with or without a key, except a
+    /// free key's past its organization's full answers for the day: absent from that answer, when
+    /// <see cref="TrialExpired"/> is true. A <c>false</c> then means "not in this answer", never
+    /// "not a VPN", so read <see cref="TrialExpired"/> before taking a <c>false</c> for a verdict.
+    /// </summary>
     public bool IsVpn => raw.IsVpn;
+
+    // Whether the answer carried `is_vpn`: a decoded answer without it reads false, and a middleware
+    // condition on it is a plan gap, never a false.
+    internal bool IsVpnServed => ((IHeldAbsent)raw).NotServed?.Contains("is_vpn") != true;
 
     /// <summary>
     /// True for reserved space (private, loopback, documentation and the like), which the client
@@ -277,14 +288,16 @@ public sealed class Result
     public AbuseContact? Abuse => raw.Abuse;
 
     /// <summary>
-    /// On answers to a key on the free plan only: <c>false</c> while its organization's trial of
-    /// every field lasts, <c>true</c> once the answer has Unlimited's.
+    /// On answers to a key on the free plan only: <c>false</c> while its organization's lookups of
+    /// the UTC day answer every field, <c>true</c> once those are used up and the answer has the
+    /// basics, which leave out <see cref="IsVpn"/>.
     /// </summary>
     public bool? TrialExpired => raw.TrialExpired;
 
     /// <summary>
     /// On answers to a key on a paid plan only: <c>false</c> while the answer has every field,
-    /// <c>true</c> once its organization's overage cap is reached and the answer has Unlimited's.
+    /// <c>true</c> once its organization's overage cap is reached and the answer has the basics and
+    /// <see cref="IsVpn"/>.
     /// Lookups answered past the cap are not billed.
     /// </summary>
     public bool? CapReached => raw.CapReached;

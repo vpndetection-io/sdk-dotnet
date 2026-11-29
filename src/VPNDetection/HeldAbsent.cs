@@ -19,3 +19,17 @@ public partial class Asn : IHeldAbsent
         set => notServed = value;
     }
 }
+
+// `is_vpn` is a free key's answer's, within its organization's full answers for the day; past them
+// the answer is the basics, with `trial_expired` true, and `IsVpn` reads false because the type is
+// a plain `bool`, never because the address was checked.
+public partial class LookupResponse : IHeldAbsent
+{
+    private HashSet<string>? notServed;
+
+    HashSet<string>? IHeldAbsent.NotServed
+    {
+        get => notServed;
+        set => notServed = value;
+    }
+}

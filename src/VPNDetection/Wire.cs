@@ -461,7 +461,7 @@ internal partial class WireClient
     // Response3, and the checksum answer's other two by its type, which that test also checks.
     internal static readonly IReadOnlyDictionary<Type, string[]> AnswerMembers = new Dictionary<Type, string[]>
     {
-        [typeof(LookupResponse)] = ["ip", "is_vpn"],
+        [typeof(LookupResponse)] = ["ip"],
         [typeof(Location)] = ["continent", "continent_name", "country", "country_name", "timezone",
             "currency_code", "currency_name", "currency_symbol", "flag_emoji", "flag_unicode"],
         [typeof(Asn)] = ["asn", "name", "domain", "prefix", "country", "rpki_status"],
@@ -496,11 +496,13 @@ internal partial class WireClient
 
     // Members the spec leaves optional whose generated property stays non-nullable, so the public type
     // is the one earlier releases shipped (scripts/generator_input.py), and so they are left out of the
-    // table above: an answer may lack the AS's `type`, as Unlimited's will once the API stops
-    // answering it, and one that does reads empty and is remembered as not served (HeldAbsent.cs).
+    // table above: an answer may lack the AS's `type`, as the free plan's does, and `is_vpn`, as a free
+    // key's does past its organization's full answers for the day, and one that does reads empty (the
+    // type's own default) and is remembered as not served (HeldAbsent.cs).
     internal static readonly IReadOnlyDictionary<Type, string[]> AbsentAllowed = new Dictionary<Type, string[]>
     {
         [typeof(Asn)] = ["type"],
+        [typeof(LookupResponse)] = ["is_vpn"],
     };
 
     internal static readonly HashSet<string> EnvelopeMembers = ["databases", "downloads", "checksums"];

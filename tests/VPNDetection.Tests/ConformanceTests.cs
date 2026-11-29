@@ -136,9 +136,21 @@ public class ConformanceTests
             }
             foreach (var field in Each(expect, "absent"))
             {
+                if (field == "is_vpn")
+                {
+                    // `is_vpn` keeps its plain boolean type, so an answer without it reads false and
+                    // keeps it among the members the wire left out.
+                    Assert.False(result.IsVpn, $"{name}: is_vpn is held at bool, so absent reads false");
+                    Assert.True(Corpus.IsVpnLeftOut(result), $"{name}: is_vpn must be among the members the wire left out");
+                    continue;
+                }
                 Assert.True(
                     Corpus.Member(result, field) is null,
                     $"{name}: {field} must be ABSENT, not false");
+            }
+            if (expect.TryGetProperty("present", out var carried) && carried.TryGetProperty("is_vpn", out _))
+            {
+                Assert.False(Corpus.IsVpnLeftOut(result), $"{name}: a served is_vpn is not among the members the wire left out");
             }
             // The AS's `type` keeps its non-optional public type, so an answer without it reads empty.
             if (expect.TryGetProperty("asn", out var asn) && !asn.TryGetProperty("type", out _))
@@ -372,17 +384,17 @@ public class ConformanceTests
     }
 
     // The bot detail read key by key through its typed members, the lists in the order served; on
-    // Unlimited neither the flag nor the detail is served.
+    // the free plan neither the flag nor the detail is served.
     [Fact]
     public async Task ABotAnswerIsReadThroughTypedMembers()
     {
         var paid = Corpus.Case("lookup", "paid-verified-bot");
-        var unlimited = Corpus.Case("lookup", "unlimited-bot");
+        var freePlan = Corpus.Case("lookup", "free-bot");
         var want = paid.GetProperty("expect").GetProperty("bot");
         using var paidClient = Stub.Client(StubHandler.Lookups(
             Stub.Route("66.249.66.1", paid.GetProperty("body").GetRawText())));
-        using var unlimitedClient = Stub.Client(StubHandler.Lookups(
-            Stub.Route("66.249.66.1", unlimited.GetProperty("body").GetRawText())));
+        using var freeClient = Stub.Client(StubHandler.Lookups(
+            Stub.Route("66.249.66.1", freePlan.GetProperty("body").GetRawText())));
 
         var result = await paidClient.LookupAsync("66.249.66.1");
         var bot = result.Bot!;
@@ -400,7 +412,7 @@ public class ConformanceTests
         Assert.Equal(want.GetProperty("last_seen").GetString(), bot.LastSeen);
         Assert.Empty(bot.AdditionalProperties);
 
-        var free = await unlimitedClient.LookupAsync("66.249.66.1");
+        var free = await freeClient.LookupAsync("66.249.66.1");
         Assert.Null(free.IsBot);
         Assert.Null(free.Bot);
     }
