@@ -2,6 +2,19 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.2.4 are described by their release commits.
 
+## 7.0.0 - 2026-11-29
+
+### Breaking changes
+
+- Raise quota_exceeded for an answer with cap_reached true: `LookupAsync`, `MyIpAsync` with a key and every batch entry, fresh or from the cache, raise a `VpnDetectionException` of kind `QuotaExceeded` (status 200, not retryable) with the basics as its new `Result`; a batch entry's value is that error ([`8920696`](https://github.com/vpndetection-io/sdk-dotnet/commit/8920696c92eda84142aee4ef6040d271c142858f))
+- `Result.TrialExpired` is gone with the API's `trial_expired`, and the 60 second cache cap keys on `CapReached` alone ([`8920696`](https://github.com/vpndetection-io/sdk-dotnet/commit/8920696c92eda84142aee4ef6040d271c142858f))
+- `Result.IsVpn` and `Asn.Type` are `bool?` and `string?`, null where an answer leaves them out and never `false` or an empty string ([`8920696`](https://github.com/vpndetection-io/sdk-dotnet/commit/8920696c92eda84142aee4ef6040d271c142858f))
+- `VpnDetail.Method`, never returned since October, is gone ([`8920696`](https://github.com/vpndetection-io/sdk-dotnet/commit/8920696c92eda84142aee4ef6040d271c142858f))
+
+### Features
+
+- Middleware: a capped lookup fails open with nothing attached (`FailClosed` refuses it) and logs through the new `OnError` option, naming `quota_exceeded`, at most once a minute ([`8920696`](https://github.com/vpndetection-io/sdk-dotnet/commit/8920696c92eda84142aee4ef6040d271c142858f))
+
 ## 6.8.0 - 2026-11-29
 
 ### Features
