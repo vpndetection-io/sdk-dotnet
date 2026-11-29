@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.2.4 are described by their release commits.
 
+## 7.1.0 - 2026-11-29
+
+### Features
+
+- Raise CappedAnswerException for a capped answer: `LookupAsync`, `MyIpAsync` with a key, a batch entry's value and a cache hit now raise it, a `VpnDetectionException` of kind `QuotaExceeded` (status 200, not retryable) with the basics as `Result`. A `catch (VpnDetectionException)` and a check on `Kind` still catch it, and a spent quota that arrives as a 429 stays the plain `VpnDetectionException`; a test asserting the exact type of a capped answer, such as xunit's `Assert.ThrowsAsync<VpnDetectionException>`, names `CappedAnswerException` ([`047467a`](https://github.com/vpndetection-io/sdk-dotnet/commit/047467ae53338e2c23f191d4b333e76aac43c655))
+
 ## 7.0.0 - 2026-11-29
 
 ### Breaking changes
