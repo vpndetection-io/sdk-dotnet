@@ -8,8 +8,9 @@ namespace VPNDetection;
 /// so null and <c>false</c> are genuinely different answers: null is "not in your plan",
 /// <c>false</c> is "checked, and no". Write <c>result.IsHosting ?? false</c> when you only care
 /// whether the address is flagged, and compare against <c>null</c> when the difference matters.
-/// <see cref="IsVpn"/> is a plain <c>bool</c>, so where it is absent it reads <c>false</c>: see
-/// <see cref="IsVpn"/> for when.</para>
+/// <see cref="IsVpn"/> is a <c>bool?</c> too: it is null on an answer that has the basics alone, which
+/// <see cref="VpnDetectionClient.LookupAsync(string, CancellationToken)"/> raises as
+/// <see cref="ErrorKind.QuotaExceeded"/> and carries as <see cref="VpnDetectionException.Result"/>.</para>
 /// <para>A detail object that is present but empty (<see cref="Web"/>'s empty list) means the flag
 /// above it is false. A populated one always carries every one of its keys.</para>
 /// </remarks>
@@ -118,16 +119,12 @@ public sealed class Result
     public string Ip => raw.Ip;
 
     /// <summary>
-    /// Whether the address is VPN infrastructure. On every answer, with or without a key, except a
-    /// free key's past its organization's full answers for the day: absent from that answer, when
-    /// <see cref="TrialExpired"/> is true. A <c>false</c> then means "not in this answer", never
-    /// "not a VPN", so read <see cref="TrialExpired"/> before taking a <c>false</c> for a verdict.
+    /// Whether the address is VPN infrastructure. On every answer that has every field, with or
+    /// without a key. Null on an answer with the basics alone, the one a call raises as
+    /// <see cref="ErrorKind.QuotaExceeded"/> and carries as <see cref="VpnDetectionException.Result"/>:
+    /// a null then means "not in this answer", never "not a VPN".
     /// </summary>
-    public bool IsVpn => raw.IsVpn;
-
-    // Whether the answer carried `is_vpn`: a decoded answer without it reads false, and a middleware
-    // condition on it is a plan gap, never a false.
-    internal bool IsVpnServed => ((IHeldAbsent)raw).NotServed?.Contains("is_vpn") != true;
+    public bool? IsVpn => raw.IsVpn;
 
     /// <summary>
     /// True for reserved space (private, loopback, documentation and the like), which the client
@@ -271,7 +268,7 @@ public sealed class Result
     /// <summary>
     /// The AS announcing the address, on every answer, with or without a key, its country and RPKI
     /// status included: <see cref="VPNDetection.Asn.Number"/> is 0 where none does. Its
-    /// <see cref="VPNDetection.Asn.Type"/> is a paid plan's, and reads empty on an answer without it.
+    /// <see cref="VPNDetection.Asn.Type"/> is a paid plan's, and is null on an answer without it.
     /// </summary>
     public Asn? Asn => raw.Asn;
 
@@ -288,17 +285,11 @@ public sealed class Result
     public AbuseContact? Abuse => raw.Abuse;
 
     /// <summary>
-    /// On answers to a key on the free plan only: <c>false</c> while its organization's lookups of
-    /// the UTC day answer every field, <c>true</c> once those are used up and the answer has the
-    /// basics, which leave out <see cref="IsVpn"/>.
-    /// </summary>
-    public bool? TrialExpired => raw.TrialExpired;
-
-    /// <summary>
-    /// On answers to a key on a paid plan only: <c>false</c> while the answer has every field,
-    /// <c>true</c> once its organization's overage cap is reached and the answer has the basics and
-    /// <see cref="IsVpn"/>.
-    /// Lookups answered past the cap are not billed.
+    /// On every answer to a key: <c>false</c> while the answer has every field, <c>true</c> once the
+    /// organization's allowance is used (a free key's full answers for the UTC day, or a paid key's
+    /// quota or overage cap) and the answer has the basics. A <c>true</c> never reaches a caller as
+    /// a returned <see cref="Result"/>: the call raises <see cref="ErrorKind.QuotaExceeded"/>
+    /// carrying it as <see cref="VpnDetectionException.Result"/>. Null on a keyless answer.
     /// </summary>
     public bool? CapReached => raw.CapReached;
 

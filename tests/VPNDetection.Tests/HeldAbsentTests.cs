@@ -7,11 +7,10 @@ using Xunit;
 namespace VPNDetection.Tests;
 
 /// <summary>
-/// The AS's <c>type</c>, which the free plan's answer does not carry, and <c>is_vpn</c>, which a free
-/// key's answer past its organization's full answers for the day does not: a lookup may lack either,
-/// each keeps its non-optional public type until the next major so an absent one reads empty or
-/// <c>false</c>, one that is there is read as served, and the middleware still sees the one the wire
-/// left out as a plan gap.
+/// The AS's <c>type</c>, which the free plan's answer does not carry, and <c>is_vpn</c>, which an
+/// answer with the basics alone does not: a lookup may lack either, each reads <c>null</c> then (never
+/// <c>""</c> or <c>false</c>), one that is there is read as served, one that is null or of another
+/// type is refused, and the middleware sees the one the wire left out as a plan gap.
 /// </summary>
 public class HeldAbsentTests
 {
@@ -30,13 +29,12 @@ public class HeldAbsentTests
         return body;
     }
 
-    // A free key's answer past its organization's full answers for the day: the basics, no is_vpn,
-    // no AS type, and trial_expired true.
+    // An answer with neither is_vpn nor the AS type and no cap_reached, which a lookup returns:
+    // the one with cap_reached true is raised (CappedAnswerTests).
     private static JsonObject Basics()
     {
         var body = FreePlan();
         Assert.True(body.Remove("is_vpn"));
-        body["trial_expired"] = true;
         return body;
     }
 
@@ -65,11 +63,11 @@ public class HeldAbsentTests
     [InlineData("lookup")]
     [InlineData("batch")]
     [InlineData("myIp")]
-    public async Task AnAnswerWithoutTheAsTypeReadsItEmptyAndReportsItMissingByItsPath(string call)
+    public async Task AnAnswerWithoutTheAsTypeReadsNullAndReportsItMissingByItsPath(string call)
     {
         var result = await Read(call, FreePlan());
 
-        Assert.Equal(string.Empty, result.Asn!.Type);
+        Assert.Null(result.Asn!.Type);
         Assert.Equal("M247 Europe SRL", result.Asn.Name);
         Assert.Equal("RO", result.Asn.Country);
         Assert.Equal(["asn.type"], Condition.MissingMembers(TypeIsHosting, result));
@@ -131,7 +129,7 @@ public class HeldAbsentTests
 
     // The answer is cached whole, so the cached copy must still know the wire left the type out.
     [Fact]
-    public async Task ACachedAnswerStillKnowsTheWireLeftTheAsTypeOut()
+    public async Task ACachedAnswerStillReadsTheAsTypeNull()
     {
         var handler = StubHandler.Lookups(Stub.Route(Ip, FreePlan().ToJsonString()));
         using var client = Stub.Client(handler);
@@ -141,7 +139,7 @@ public class HeldAbsentTests
 
         Assert.Single(handler.Calls);
         Assert.Same(first.Raw, cached.Raw);
-        Assert.Equal(string.Empty, cached.Asn!.Type);
+        Assert.Null(cached.Asn!.Type);
         Assert.Equal(["asn.type"], Condition.MissingMembers(TypeIsHosting, cached));
         Assert.False(Condition.Matches(TypeIsHosting, cached));
     }
@@ -177,7 +175,7 @@ public class HeldAbsentTests
         await core.EvaluateAsync(Ip);
 
         Assert.False(lookup!.Blocked);
-        Assert.Equal(string.Empty, lookup.Result!.Asn!.Type);
+        Assert.Null(lookup.Result!.Asn!.Type);
         var warning = Assert.Single(warnings);
         Assert.Contains("asn.type", warning);
     }
@@ -249,13 +247,11 @@ public class HeldAbsentTests
     [InlineData("lookup")]
     [InlineData("batch")]
     [InlineData("myIp")]
-    public async Task AnAnswerWithoutIsVpnReadsFalseAndReportsItMissing(string call)
+    public async Task AnAnswerWithoutIsVpnReadsNullAndReportsItMissing(string call)
     {
         var result = await Read(call, Basics());
 
-        Assert.False(result.IsVpn);
-        Assert.True(Corpus.IsVpnLeftOut(result));
-        Assert.True(result.TrialExpired);
+        Assert.Null(result.IsVpn);
         Assert.Equal(Ip, result.Ip);
         Assert.Equal(["is_vpn"], Condition.MissingMembers(IsVpnTrue, result));
         Assert.False(Condition.Matches(IsVpnTrue, result));
@@ -279,7 +275,6 @@ public class HeldAbsentTests
         var result = await Read(call, body);
 
         Assert.Equal(served, result.IsVpn);
-        Assert.False(Corpus.IsVpnLeftOut(result));
         Assert.Empty(Condition.MissingMembers(IsVpnTrue, result));
         Assert.Equal(served, Condition.Matches(IsVpnTrue, result));
     }
@@ -326,7 +321,7 @@ public class HeldAbsentTests
     }
 
     [Fact]
-    public async Task ACachedAnswerStillKnowsTheWireLeftIsVpnOut()
+    public async Task ACachedAnswerStillReadsIsVpnNull()
     {
         var handler = StubHandler.Lookups(Stub.Route(Ip, Basics().ToJsonString()));
         using var client = Stub.Client(handler);
@@ -336,8 +331,7 @@ public class HeldAbsentTests
 
         Assert.Single(handler.Calls);
         Assert.Same(first.Raw, cached.Raw);
-        Assert.False(cached.IsVpn);
-        Assert.True(Corpus.IsVpnLeftOut(cached));
+        Assert.Null(cached.IsVpn);
         Assert.Equal(["is_vpn"], Condition.MissingMembers(IsVpnTrue, cached));
         Assert.False(Condition.Matches(IsVpnTrue, cached));
     }
@@ -350,13 +344,13 @@ public class HeldAbsentTests
 
         var bogon = await client.LookupAsync("10.0.0.7");
 
-        Assert.False(Corpus.IsVpnLeftOut(bogon));
+        Assert.False(bogon.IsVpn);
         Assert.Empty(Condition.MissingMembers(IsVpnTrue, bogon));
         Assert.False(Condition.Matches(IsVpnTrue, bogon));
     }
 
-    // Through the middleware core, with the answer a free key gets past its day's full answers: the
-    // term never blocks, and the report names the member, as OnMissingField says.
+    // Through the middleware core, with an answer that lacks is_vpn: the term never blocks, and the
+    // report names the member, as OnMissingField says.
     [Fact]
     public async Task AConditionOnIsVpnNeverBlocksTheBasicsAndIsReportedMissing()
     {
@@ -374,13 +368,13 @@ public class HeldAbsentTests
         await core.EvaluateAsync(Ip);
 
         Assert.False(lookup!.Blocked);
-        Assert.False(lookup.Result!.IsVpn);
+        Assert.Null(lookup.Result!.IsVpn);
         var warning = Assert.Single(warnings);
         Assert.Contains("is_vpn", warning);
     }
 
     [Fact]
-    public async Task AConditionOnIsVpnThrowsOnTheBasicsWhereOnMissingFieldSaysSo()
+    public async Task AConditionOnIsVpnThrowsOnAnAnswerWithoutItWhereOnMissingFieldSaysSo()
     {
         var core = new Core<string>(
             new MiddlewareOptions<string>

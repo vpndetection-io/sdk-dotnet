@@ -153,12 +153,32 @@ public sealed class VpnDetectionClient : IDisposable
     /// <remarks>
     /// A bogon is answered locally and never reaches the network. Everything else is served, then
     /// cached for this instance.
+    /// <para>
+    /// An answer with <c>cap_reached</c> true, fresh or cached, is raised and never returned: the
+    /// organization's lookups with every field are used, and this answer has the basics. It is
+    /// <see cref="ErrorKind.QuotaExceeded"/>, not retryable and never retried, with status 200 and
+    /// the basics as <see cref="VpnDetectionException.Result"/>, so catching it is the one way to
+    /// carry on. A bogon and an answer to a client without a key never raise it.
+    /// </para>
     /// </remarks>
     /// <exception cref="VpnDetectionException">
-    /// The lookup failed. Read <see cref="VpnDetectionException.Kind"/>.
+    /// The lookup failed, or came back with the basics only. Read <see cref="VpnDetectionException.Kind"/>.
     /// </exception>
     public async Task<Result> LookupAsync(
         string ip, LookupOptions? options, CancellationToken cancellationToken = default)
+        => Raised(await LookupCachedAsync(ip, options, cancellationToken).ConfigureAwait(false));
+
+    // An answer whose allowance is spent is a failed lookup. The answer was read, cached and shared
+    // as any other; it is raised here, for each caller that receives it, so a cache hit raises again.
+    private static Result Raised(Result result)
+        => result.CapReached == true ? throw VpnDetectionException.Capped(result) : result;
+
+    // A batch entry's value: the answer, or the error a capped one raises, as a failing address's is.
+    private static BatchResult Answered(Result result)
+        => result.CapReached == true ? BatchResult.Failed(VpnDetectionException.Capped(result)) : BatchResult.Found(result);
+
+    private async Task<Result> LookupCachedAsync(
+        string ip, LookupOptions? options, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ip);
         Wire.CheckRetries(options?.Retries);
@@ -248,15 +268,14 @@ public sealed class VpnDetectionClient : IDisposable
             AbsoluteExpirationRelativeToNow = LifeOf(result, cacheTtl),
         });
 
-    /// <summary>The longest an answer past a free key's full answers for the day or the overage cap stays cached.</summary>
+    /// <summary>The longest an answer with <c>cap_reached</c> true stays cached.</summary>
     internal static readonly TimeSpan ReducedAnswerLife = TimeSpan.FromSeconds(60);
 
-    // An answer with the basics because the organization's full answers for the day are used up or
-    // its overage cap is reached can change as soon as the day, plan or cap does, so it is kept a
-    // minute at most rather than the whole TTL. It is still kept, so a busy address is not asked again on
-    // every lookup.
+    // An answer with the basics because the organization's allowance is used up can change as soon
+    // as the day, plan or cap does, so it is kept a minute at most rather than the whole TTL. It is
+    // still kept, so a busy address is not asked again on every lookup, and each hit raises again.
     internal static TimeSpan LifeOf(Result result, TimeSpan ttl)
-        => (result.TrialExpired == true || result.CapReached == true) && ttl > ReducedAnswerLife
+        => result.CapReached == true && ttl > ReducedAnswerLife
             ? ReducedAnswerLife
             : ttl;
 
@@ -303,22 +322,23 @@ public sealed class VpnDetectionClient : IDisposable
     /// The same answer <see cref="LookupAsync(string, CancellationToken)"/> would give for that
     /// address, at the same cost against your allowance. The address is the one our edge observed,
     /// so a call made through a proxy or a VPN reports the exit it left through - usually the point
-    /// of asking.
+    /// of asking. With a key, an answer carrying <c>cap_reached</c> true is raised as
+    /// <see cref="ErrorKind.QuotaExceeded"/>, as <see cref="LookupAsync(string, CancellationToken)"/> raises it.
     /// <para>
     /// Deliberately NOT cached. The cache is keyed by address, and which address this is IS the
     /// question: a machine that moves between networks would otherwise be told where it used to be.
     /// </para>
     /// </remarks>
     /// <exception cref="VpnDetectionException">
-    /// The lookup failed. Read <see cref="VpnDetectionException.Kind"/>.
+    /// The lookup failed, or came back with the basics only. Read <see cref="VpnDetectionException.Kind"/>.
     /// </exception>
-    public Task<Result> MyIpAsync(
+    public async Task<Result> MyIpAsync(
         LookupOptions? options, CancellationToken cancellationToken = default)
-        => Wire.ExecuteAsync(
+        => Raised(await Wire.ExecuteAsync(
             Wire.CheckRetries(options?.Retries) ?? retries,
             Wire.TimeoutFor(options?.RequestTimeout, requestTimeout),
             async ct => Result.Of(await wire.LookupMyIpAsync(AgentOf(options?.UserAgent), ct).ConfigureAwait(false)),
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false));
 
     /// <summary>What this client's key is entitled to, with the client's defaults.</summary>
     public Task<Entitlement> MyEntitlementAsync(CancellationToken cancellationToken = default)
@@ -481,7 +501,7 @@ public sealed class VpnDetectionClient : IDisposable
                 {
                     if (cache.TryGetValue(pair.Key, out Result? hit) && hit is not null)
                     {
-                        answers[pair.Key] = BatchResult.Found(hit);
+                        answers[pair.Key] = Answered(hit);
                         continue;
                     }
                     if (flights.TryGetValue(pair.Key, out var inAir))
@@ -520,7 +540,9 @@ public sealed class VpnDetectionClient : IDisposable
                         answers[key] = answer;
                         if (boarded.TryGetValue(key, out var flight))
                         {
-                            Land(key, flight, answer.Result, answer.Error);
+                            // A capped entry lands as its answer, so each lookup waiting on it raises for itself.
+                            var landed = answer.Result ?? answer.Error?.Result;
+                            Land(key, flight, landed, landed is null ? answer.Error : null);
                         }
                     }
                 }).ConfigureAwait(false);
@@ -552,7 +574,7 @@ public sealed class VpnDetectionClient : IDisposable
         {
             try
             {
-                return BatchResult.Found(await flight.Task.WaitAsync(cancellationToken).ConfigureAwait(false));
+                return Answered(await flight.Task.WaitAsync(cancellationToken).ConfigureAwait(false));
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
@@ -604,7 +626,7 @@ public sealed class VpnDetectionClient : IDisposable
             {
                 var result = Result.Of(served);
                 Remember(key, result);
-                answers[key] = BatchResult.Found(result);
+                answers[key] = Answered(result);
                 continue;
             }
             if (body.Errors.TryGetValue(ip, out var failed))

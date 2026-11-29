@@ -211,7 +211,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("A rate limit with `Retry-After`, or without it a lookup with no key\npast its address\'s daily allowance, which a free API key answers past.\nA paid plan\'s overage cap is never a `429` by itself: it answers `200`\nwith the basics, `is_vpn` and `cap_reached` `true`, and a burst past it is\nrate limited as a free one is.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("A rate limit with `Retry-After`, or without it a lookup with no key\npast its address\'s daily allowance, which a free API key answers past.\nA paid plan\'s overage cap is never a `429` by itself: it answers `200`\nwith the basics and `cap_reached` `true`, and a burst past it is\nrate limited as a free one is.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -371,7 +371,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("A rate limit with `Retry-After`, or without it a lookup with no key\npast its address\'s daily allowance, which a free API key answers past.\nA paid plan\'s overage cap is never a `429` by itself: it answers `200`\nwith the basics, `is_vpn` and `cap_reached` `true`, and a burst past it is\nrate limited as a free one is.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("A rate limit with `Retry-After`, or without it a lookup with no key\npast its address\'s daily allowance, which a free API key answers past.\nA paid plan\'s overage cap is never a `429` by itself: it answers `200`\nwith the basics and `cap_reached` `true`, and a burst past it is\nrate limited as a free one is.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -418,7 +418,7 @@ namespace VPNDetection
         /// <br/>with the status and message the single lookup would have given, and
         /// <br/>never disturbs the others: a string that is not an address is a `400`
         /// <br/>there. An overage cap reached part way through answers the remaining
-        /// <br/>entries with the basics, `is_vpn` and `cap_reached` `true`, in `results`.
+        /// <br/>entries with the basics and `cap_reached` `true`, in `results`.
         /// <br/>
         /// <br/>The call itself fails only for the reasons below, and a `429` on the
         /// <br/>call carries `Retry-After` unless a lookup with no key is past its
@@ -455,7 +455,7 @@ namespace VPNDetection
         /// <br/>with the status and message the single lookup would have given, and
         /// <br/>never disturbs the others: a string that is not an address is a `400`
         /// <br/>there. An overage cap reached part way through answers the remaining
-        /// <br/>entries with the basics, `is_vpn` and `cap_reached` `true`, in `results`.
+        /// <br/>entries with the basics and `cap_reached` `true`, in `results`.
         /// <br/>
         /// <br/>The call itself fails only for the reasons below, and a `429` on the
         /// <br/>call carries `Retry-After` unless a lookup with no key is past its
@@ -3466,7 +3466,7 @@ namespace VPNDetection
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_vpn")]
-        public bool IsVpn { get; set; } = default!;
+        public bool? IsVpn { get; set; } = default!;
 
         /// <summary>
         /// Whether the address belongs to a hosting or cloud provider. On a paid plan.
@@ -3703,20 +3703,12 @@ namespace VPNDetection
         public UserAgentVerdict? UserAgent { get; set; } = default!;
 
         /// <summary>
-        /// On every answer to a key on the free plan, and on no other: `false`
-        /// <br/>while its organization's lookups of the UTC day answer every field,
-        /// <br/>`true` once those are used up and the answer has the basics.
-        /// <br/>
-        /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("trial_expired")]
-        public bool? TrialExpired { get; set; } = default!;
-
-        /// <summary>
-        /// On every answer to a key on a paid plan, and on no other: `false`
-        /// <br/>while the answer has every field, `true` once its organization's
-        /// <br/>overage cap is reached and the answer has the basics and `is_vpn`. Lookups
-        /// <br/>answered past the cap are not billed; raising or removing the cap in
-        /// <br/>Billing turns it `false` again.
+        /// On every answer to a key, and on no other: `false` while the answer
+        /// <br/>has every field, `true` once its organization's allowance is used
+        /// <br/>and the answer has the basics: a free-plan key's full answers for
+        /// <br/>the UTC day, or a paid key's quota or overage cap. A paid key's
+        /// <br/>lookups answered past it are not billed, and raising or removing the
+        /// <br/>cap in Billing turns it `false` again.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cap_reached")]
@@ -3865,16 +3857,6 @@ namespace VPNDetection
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("confidence")]
         public string? Confidence { get; set; } = default!;
-
-        /// <summary>
-        /// Never returned since 2026-10-20: no plan is answered with the class of
-        /// <br/>evidence an attribution rests on. Declared so that a client typed
-        /// <br/>against it keeps compiling; read `confidence` instead.
-        /// <br/>
-        /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("method")]
-        [System.Obsolete]
-        public string? Method { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -4269,7 +4251,7 @@ namespace VPNDetection
         /// The kind of network the AS runs: isp, hosting, education, government or business. On a paid plan.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("type")]
-        public string Type { get; set; } = default!;
+        public string? Type { get; set; } = default!;
 
         /// <summary>
         /// The announced BGP prefix that covers the address, the most specific when several do.

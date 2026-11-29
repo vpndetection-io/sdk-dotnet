@@ -19,18 +19,17 @@ each must be found exactly where it is expected or the run fails:
   web, DNS resolver and BitTorrent details `format: date`, which would turn
   each from `string?` into `DateOnly?`, so they stay strings. Wire.cs's
   DayMembers still refuses one that is not a calendar day as YYYY-MM-DD.
-- Spec 2026.11.26 stops requiring the AS's `type`, which the free plan's answer
-  does not carry. Generated as optional it would turn `Asn.Type` from `string`
-  into `string?`, so the copy requires it again and the public type stays a
-  `string` until a major. The decoder accepts an answer without it (Wire.cs's
-  AnswerMembers leaves it out, AbsentAllowed says why) and an absent `type`
-  reads empty.
-- Spec 2026.11.28 stops requiring `is_vpn`, which a free key's answer past its
-  organization's full answers for the day does not carry. The same holds:
-  `LookupResponse.IsVpn` stays a `bool` and an absent one reads `false`, kept
-  among the members the wire left out.
+- Spec 2026.11.29 keeps `VpnDetail.method`, declared `deprecated` and never
+  returned since 2026-10-20, so that a client typed against it kept compiling.
+  Generated, it would stay a member of the public `VpnDetail`; 7.0.0 drops it,
+  so the copy leaves it out and an answer that somehow carries one lands in
+  `AdditionalProperties`.
 
-Nothing is dropped whole: the answer's `user_agent` verdict and the batch
+The AS's `type` and the lookup's `is_vpn`, which the spec no longer requires
+(2026.11.26 and 2026.11.28), are generated as the spec has them: `string?` and
+`bool?`, so an answer without either reads null and never `""` or `false`.
+
+Nothing else is dropped whole: the answer's `user_agent` verdict and the batch
 request's `user_agents` are generated, and Wire.cs leaves an unset or empty
 `user_agents` out of the request rather than writing it as null.
 """
@@ -45,11 +44,8 @@ REQUIRED_DROPPED = [
 
 # (schema, entry, after): an entry put back into a schema's `required` list, right after the
 # entry it followed in the spec that last required it. It fails once the spec requires it
-# again, or when `after` is not there once.
-REQUIRED_KEPT = [
-    ("Asn", "type", "domain"),
-    ("LookupResponse", "is_vpn", "ip"),
-]
+# again, or when `after` is not there once. None is held back now.
+REQUIRED_KEPT = []
 
 # (schema, property, line): a line dropped from one property's own block.
 PROPERTY_LINES_DROPPED = [
@@ -61,7 +57,9 @@ PROPERTY_LINES_DROPPED = [
 ]
 
 # (schema, property): a property dropped, with everything indented under it.
-PROPERTIES_DROPPED = []
+PROPERTIES_DROPPED = [
+    ("VpnDetail", "method"),
+]
 
 SCHEMA_INDENT = " " * 4
 FIELD_INDENT = " " * 6

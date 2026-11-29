@@ -120,7 +120,22 @@ public class ConformanceTests
 
             using var client = Stub.Client(StubHandler.Lookups(
                 Stub.Route(ip, body.GetRawText(), c.GetProperty("status").GetInt32())));
-            var result = await client.LookupAsync(ip);
+            Result result;
+            if (expect.TryGetProperty("raises", out var raises))
+            {
+                // A capped answer is never returned: the call raises, with the answer as its result.
+                var error = await Assert.ThrowsAsync<VpnDetectionException>(() => client.LookupAsync(ip));
+                Assert.Equal(raises.GetProperty("kind").GetString(), Wire(error.Kind));
+                Assert.Equal(raises.GetProperty("retryable").GetBoolean(), error.Retryable);
+                Assert.Equal(raises.GetProperty("status").GetInt32(), error.StatusCode);
+                Assert.Equal(
+                    "the organization's lookups with every field are used; this answer has the basics", error.Message);
+                result = error.Result ?? throw new Xunit.Sdk.XunitException($"{name}: the error carries no result");
+            }
+            else
+            {
+                result = await client.LookupAsync(ip);
+            }
 
             Assert.Equal(expect.GetProperty("ip").GetString(), result.Ip);
             Assert.Equal(expect.GetProperty("isBogon").GetBoolean(), result.IsBogon);
@@ -136,26 +151,16 @@ public class ConformanceTests
             }
             foreach (var field in Each(expect, "absent"))
             {
-                if (field == "is_vpn")
-                {
-                    // `is_vpn` keeps its plain boolean type, so an answer without it reads false and
-                    // keeps it among the members the wire left out.
-                    Assert.False(result.IsVpn, $"{name}: is_vpn is held at bool, so absent reads false");
-                    Assert.True(Corpus.IsVpnLeftOut(result), $"{name}: is_vpn must be among the members the wire left out");
-                    continue;
-                }
                 Assert.True(
                     Corpus.Member(result, field) is null,
                     $"{name}: {field} must be ABSENT, not false");
             }
-            if (expect.TryGetProperty("present", out var carried) && carried.TryGetProperty("is_vpn", out _))
+            // A held member the answer leaves out reads as the language's absence, never false or "".
+            foreach (var path in Each(expect, "heldAbsent"))
             {
-                Assert.False(Corpus.IsVpnLeftOut(result), $"{name}: a served is_vpn is not among the members the wire left out");
-            }
-            // The AS's `type` keeps its non-optional public type, so an answer without it reads empty.
-            if (expect.TryGetProperty("asn", out var asn) && !asn.TryGetProperty("type", out _))
-            {
-                Assert.True(result.Asn!.Type is "", $"{name}: asn.type is held at string, so absent reads empty");
+                Assert.True(
+                    Corpus.MemberAt(result, path) is null,
+                    $"{name}: {path} must read null, got {Corpus.MemberAt(result, path) ?? "null"}");
             }
             foreach (var field in Each(expect, "emptyPresent"))
             {
@@ -166,7 +171,7 @@ public class ConformanceTests
             // fails here until the result carries it.
             foreach (var member in expect.EnumerateObject())
             {
-                if (member.Name is "ip" or "isBogon" or "present" or "absent" or "emptyPresent")
+                if (member.Name is "ip" or "isBogon" or "present" or "absent" or "emptyPresent" or "raises" or "heldAbsent")
                 {
                     continue;
                 }

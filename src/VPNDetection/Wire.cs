@@ -494,12 +494,11 @@ internal partial class WireClient
         [typeof(Asn)] = ["country", "rpki_status"],
     };
 
-    // Members the spec leaves optional whose generated property stays non-nullable, so the public type
-    // is the one earlier releases shipped (scripts/generator_input.py), and so they are left out of the
-    // table above: an answer may lack the AS's `type`, as the free plan's does, and `is_vpn`, as a free
-    // key's does past its organization's full answers for the day, and one that does reads empty (the
-    // type's own default) and is remembered as not served (HeldAbsent.cs).
-    internal static readonly IReadOnlyDictionary<Type, string[]> AbsentAllowed = new Dictionary<Type, string[]>
+    // Members the spec leaves optional and types as never null: the AS's `type`, which the free plan's
+    // answer lacks, and `is_vpn`, which an answer past an organization's full answers lacks. Their
+    // public types are nullable and read null where the wire left them out, so they are not in the
+    // table above, and one that is there as null is still no answer this client can read.
+    internal static readonly IReadOnlyDictionary<Type, string[]> OptionalNeverNull = new Dictionary<Type, string[]>
     {
         [typeof(Asn)] = ["type"],
         [typeof(LookupResponse)] = ["is_vpn"],
@@ -537,18 +536,7 @@ internal partial class WireClient
             return;
         }
         var members = AnswerMembers.TryGetValue(info.Type, out var named) ? named : [];
-        var absentAllowed = AbsentAllowed.TryGetValue(info.Type, out var held) ? held : [];
-        if (absentAllowed.Length > 0)
-        {
-            info.OnDeserializing = target =>
-            {
-                ((IHeldAbsent)target).NotServed = [.. absentAllowed];
-                if (target is Asn asn)
-                {
-                    asn.Type = string.Empty;
-                }
-            };
-        }
+        var neverNull = OptionalNeverNull.TryGetValue(info.Type, out var optional) ? optional : [];
         var nullability = new NullabilityInfoContext();
         foreach (var property in info.Properties)
         {
@@ -581,15 +569,11 @@ internal partial class WireClient
                 property.Set = (target, value) => setDay(target, value is string text ? Day(text, day) : value);
             }
             var name = property.Name;
-            if (absentAllowed.Contains(name) && property.Set is { } served)
+            if (neverNull.Contains(name) && property.Set is { } served)
             {
-                // A `type` that is there is read as served, and one that is null or not a string is
-                // still no answer this client can read.
-                property.Set = (target, value) =>
-                {
-                    ((IHeldAbsent)target).NotServed?.Remove(name);
-                    served(target, property.PropertyType.IsValueType ? value : NotNull(value, name));
-                };
+                // A member that is there is read as served, and one that is null or of another type
+                // is still no answer this client can read: absent reads null, a present null is refused.
+                property.Set = (target, value) => served(target, NotNull(value, name));
                 continue;
             }
             if (property.Set is not { } set || property.PropertyType.IsValueType)

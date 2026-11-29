@@ -2,7 +2,6 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Text.Json.Serialization.Metadata;
 
 using VPNDetection.Middleware;
 
@@ -41,9 +40,22 @@ internal static class Corpus
         return property.GetValue(result);
     }
 
-    // Whether the answer left `is_vpn` out, read the way a middleware condition reads it: a plan gap.
-    internal static bool IsVpnLeftOut(Result result)
-        => Condition.MissingMembers([new Condition { ["is_vpn"] = true }], result).Contains("is_vpn");
+    // A member by its wire path (`asn.type`), through the typed properties.
+    internal static object? MemberAt(Result result, string wirePath)
+    {
+        object? at = result;
+        foreach (var step in wirePath.Split('.'))
+        {
+            if (at is null)
+            {
+                return null;
+            }
+            var property = at.GetType().GetProperty(Pascal(step))
+                ?? throw new InvalidOperationException($"{at.GetType().Name} has no member for {step}");
+            at = property.GetValue(at);
+        }
+        return at;
+    }
 
     internal static string Pascal(string wireName)
         => string.Concat(wireName.Split('_').Select(p => p[..1].ToUpperInvariant() + p[1..]));
@@ -91,27 +103,13 @@ internal static class Corpus
         public int GetHashCode(JsonElement obj) => 0;
     }
 
-    // A member the wire left out of an answer (the AS's `type`, which reads empty) is left out of its
-    // rendering too, so an answer is compared with the corpus as it was served.
+    // A member the wire left out of an answer reads null, and is left out of its rendering too, so an
+    // answer is compared with the corpus as it was served.
     private static readonly JsonSerializerOptions WireOptions = new()
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { LeaveOutWhatWasNotServed } },
     };
-
-    private static void LeaveOutWhatWasNotServed(JsonTypeInfo info)
-    {
-        if (!typeof(IHeldAbsent).IsAssignableFrom(info.Type))
-        {
-            return;
-        }
-        foreach (var property in info.Properties)
-        {
-            var name = property.Name;
-            property.ShouldSerialize = (target, _) => ((IHeldAbsent)target).NotServed?.Contains(name) != true;
-        }
-    }
 
     private static JsonElement Load()
     {

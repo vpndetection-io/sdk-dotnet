@@ -7,11 +7,11 @@ using Xunit;
 namespace VPNDetection.Tests;
 
 /// <summary>
-/// How long an answer stays cached: the client's TTL, except an answer past a free key's full
-/// answers for the day or the overage cap, which can change as soon as the day, plan or cap does, so it stays
-/// a minute at most, or the TTL where that is shorter. The cache's clock is moved rather than
-/// waited on, so each row pins the expiry to the instant: still cached a millisecond before it,
-/// asked again at it.
+/// How long an answer stays cached: the client's TTL, except an answer with <c>cap_reached</c> true,
+/// which can change as soon as the day, plan or cap does, so it stays a minute at most, or the TTL
+/// where that is shorter. Such an answer raises on every lookup it answers, from the cache too. The
+/// cache's clock is moved rather than waited on, so each row pins the expiry to the instant: still
+/// cached a millisecond before it, asked again at it.
 /// </summary>
 public class CacheLifeTests
 {
@@ -21,12 +21,10 @@ public class CacheLifeTests
     // answer must stay cached, all in seconds.
     public static TheoryData<string?, bool, int, int> Lives() => new()
     {
-        { "trial_expired", true, 3600, 60 },
         { "cap_reached", true, 3600, 60 },
-        { "trial_expired", true, 30, 30 },
         { "cap_reached", true, 30, 30 },
-        { "trial_expired", false, 3600, 3600 },
         { "cap_reached", false, 3600, 3600 },
+        { "cap_reached", false, 30, 30 },
         { null, false, 3600, 3600 },
         { null, false, 30, 30 },
     };
@@ -39,13 +37,13 @@ public class CacheLifeTests
         var handler = StubHandler.Lookups(Stub.Route(Ip, Body(flag, value)));
         using var client = Client(handler, clock, ttl);
 
-        await client.LookupAsync(Ip);
+        await Ask(client, flag, value);
         clock.UtcNow += TimeSpan.FromSeconds(life) - TimeSpan.FromMilliseconds(1);
-        await client.LookupAsync(Ip);
+        await Ask(client, flag, value);
         Assert.Single(handler.Calls);
 
         clock.UtcNow += TimeSpan.FromMilliseconds(1);
-        await client.LookupAsync(Ip);
+        await Ask(client, flag, value);
         Assert.Equal(new[] { "/" + Ip, "/" + Ip }, handler.Calls);
     }
 
@@ -58,21 +56,33 @@ public class CacheLifeTests
         using var client = Client(handler, clock, ttl);
 
         var first = await client.LookupBatchAsync(new[] { Ip });
-        Assert.NotNull(first[Ip].Result);
+        Assert.NotNull(first[Ip].Result ?? first[Ip].Error!.Result);
         clock.UtcNow += TimeSpan.FromSeconds(life) - TimeSpan.FromMilliseconds(1);
-        await client.LookupAsync(Ip);
+        await Ask(client, flag, value);
         Assert.Equal(new[] { "/batch" }, handler.Calls);
 
         clock.UtcNow += TimeSpan.FromMilliseconds(1);
-        await client.LookupAsync(Ip);
+        await Ask(client, flag, value);
         Assert.Equal(new[] { "/batch", "/" + Ip }, handler.Calls);
+    }
+
+    // A capped answer is raised, with the answer it carries, every time it is asked for.
+    private static async Task Ask(VpnDetectionClient client, string? flag, bool value)
+    {
+        if (flag == "cap_reached" && value)
+        {
+            var error = await Assert.ThrowsAsync<VpnDetectionException>(() => client.LookupAsync(Ip));
+            Assert.Equal(ErrorKind.QuotaExceeded, error.Kind);
+            Assert.True(error.Result!.CapReached);
+            return;
+        }
+        await client.LookupAsync(Ip);
     }
 
     // A plain answer with neither flag, then the one under test set.
     private static string Body(string? flag, bool value)
     {
         var body = JsonNode.Parse(Stub.LookupBody(Ip))!.AsObject();
-        body.Remove("trial_expired");
         body.Remove("cap_reached");
         if (flag is not null)
         {

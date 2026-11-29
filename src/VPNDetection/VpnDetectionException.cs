@@ -8,6 +8,9 @@ namespace VPNDetection;
 /// the same thing. A rate limit is the API protecting itself and carries <c>Retry-After</c>;
 /// retrying works. A spent quota carries no such header and retrying will not help until the
 /// window rolls over or the limit is raised. The header is the only thing that distinguishes them.
+/// A lookup the API answered with <c>cap_reached</c> true is a third kind of spent allowance: it
+/// arrives as status 200, raised as <see cref="QuotaExceeded"/> with the answer it carries as
+/// <see cref="VpnDetectionException.Result"/>.
 /// </remarks>
 public enum ErrorKind
 {
@@ -25,7 +28,10 @@ public enum ErrorKind
     /// </summary>
     RateLimited,
 
-    /// <summary>An allowance is spent. Retrying will not help.</summary>
+    /// <summary>
+    /// An allowance is spent. Retrying will not help. A lookup answered with <c>cap_reached</c> true
+    /// raises it too, with the basics as <see cref="VpnDetectionException.Result"/>.
+    /// </summary>
     QuotaExceeded,
 
     /// <summary>The API failed. Worth retrying.</summary>
@@ -44,13 +50,23 @@ public class VpnDetectionException : Exception
 {
     internal VpnDetectionException(
         ErrorKind kind, string message, int? statusCode = null,
-        TimeSpan? retryAfter = null, Exception? innerException = null)
+        TimeSpan? retryAfter = null, Exception? innerException = null, Result? result = null)
         : base(message, innerException)
     {
         this.Kind = kind;
         this.StatusCode = statusCode;
         this.RetryAfter = retryAfter;
+        this.Result = result;
     }
+
+    /// <summary>What a lookup raises when the answer carries <c>cap_reached</c> true.</summary>
+    internal const string CappedMessage =
+        "the organization's lookups with every field are used; this answer has the basics";
+
+    // The error for an answer the organization's allowance cut down to the basics: the call's own
+    // answer rides along, so a catch still has the basics. The answer is read, never refused.
+    internal static VpnDetectionException Capped(Result result)
+        => new(ErrorKind.QuotaExceeded, CappedMessage, 200, null, null, result);
 
     /// <summary>What went wrong, in a form worth branching on.</summary>
     public ErrorKind Kind { get; }
@@ -62,6 +78,22 @@ public class VpnDetectionException : Exception
     /// How long the API asked you to wait. Only ever set alongside <see cref="ErrorKind.RateLimited"/>.
     /// </summary>
     public TimeSpan? RetryAfter { get; }
+
+    /// <summary>
+    /// The answer a lookup got when it raised <see cref="ErrorKind.QuotaExceeded"/> because the
+    /// organization's lookups with every field are used: the basics, with <see cref="VPNDetection.Result.CapReached"/>
+    /// true. Null for every other failure, a spent quota that came as a 429 included.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// try { var result = await client.LookupAsync(ip); }
+    /// catch (VpnDetectionException e) when (e.Kind == ErrorKind.QuotaExceeded)
+    /// {
+    ///     var basics = e.Result; // null on a 429's spent quota
+    /// }
+    /// </code>
+    /// </example>
+    public Result? Result { get; }
 
     /// <summary>Whether retrying this exact request could succeed.</summary>
     public bool Retryable

@@ -71,6 +71,19 @@ public class MiddlewareOptions<TRequest>
     public Action<string>? OnWarn { get; set; }
 
     /// <summary>
+    /// Where the error a capped lookup is logged goes, at most once a minute per middleware
+    /// instance. Defaults to Console.Error.
+    /// </summary>
+    /// <remarks>
+    /// A key whose organization's lookups with every field are used is answered with the basics, and
+    /// the client raises <see cref="ErrorKind.QuotaExceeded"/> for that answer. The middleware treats
+    /// it as any failed lookup: the request passes with nothing attached (<see cref="FailClosed"/>
+    /// refuses it) and this is the one loud signal that your protection has stopped. A request
+    /// whose lookup was not capped logs nothing.
+    /// </remarks>
+    public Action<string>? OnError { get; set; }
+
+    /// <summary>
     /// Send the request's own <c>User-Agent</c> with its lookup when it names a crawler, and never
     /// refuse a request whose answer's <see cref="Result.UserAgent"/> verdict is
     /// <see cref="Verdict.Verified"/>, whatever <see cref="BlockCondition"/> matches; the answer is
@@ -81,9 +94,8 @@ public class MiddlewareOptions<TRequest>
     /// other agent, or none, is not sent, since its verdict could only be <c>Not_bot</c>. One
     /// address is looked up with at most <see cref="CrawlerAgents.MaxAgentsPerAddress"/> crawler
     /// agents an hour: past those its lookup sends none, and a request passes as a crawler only
-    /// where the answer's <c>Bot.Verified</c> is true. A keyless client, or a free key past its
-    /// organization's full answers for the day, is never answered a verdict, so nothing is let through and
-    /// <see cref="OnMissingField"/> says so once. A condition naming <c>user_agent</c>
+    /// where the answer's <c>Bot.Verified</c> is true. A keyless client is never answered a
+    /// verdict, so nothing is let through and <see cref="OnMissingField"/> says so once. A condition naming <c>user_agent</c>
     /// (<c>{ "user_agent": { "verdict": "spoofed" } }</c>) can match only with this on.
     /// </remarks>
     public bool AllowBots { get; set; }
@@ -105,8 +117,10 @@ public sealed class Core<TRequest>
     private readonly Func<TRequest, string?> selector;
     private readonly IReadOnlyList<Condition>? condition;
     private readonly ConcurrentDictionary<string, bool> warned = new();
-    private readonly ISystemClock? agentsClock;
+    private readonly ISystemClock? clock;
     private AgentMemory? agents;
+    // When the capped lookup last logged, in ticks of the clock; 0 until it has.
+    private long cappedLoggedAt;
 
     /// <param name="defaultIpSelector">
     /// The framework's own accessor, used when the caller named none.
@@ -116,11 +130,11 @@ public sealed class Core<TRequest>
     {
     }
 
-    // The suite moves the clock the crawler agents' hour is read from.
+    // The suite moves the clock the crawler agents' hour and the capped log's minute are read from.
     internal Core(
-        MiddlewareOptions<TRequest> options, Func<TRequest, string?> defaultIpSelector, ISystemClock? agentsClock)
+        MiddlewareOptions<TRequest> options, Func<TRequest, string?> defaultIpSelector, ISystemClock? clock)
     {
-        this.agentsClock = agentsClock;
+        this.clock = clock;
         Condition.Validate(options.BlockCondition);
         this.options = options;
         this.condition = options.BlockCondition;
@@ -191,6 +205,12 @@ public sealed class Core<TRequest>
         }
         catch (VpnDetectionException e)
         {
+            // A capped lookup is a failed one: nothing attached, no condition evaluated, and the
+            // one signal that the protection has stopped is this log.
+            if (e.Result is not null)
+            {
+                LogCapped(e);
+            }
             return new Lookup(options.FailClosed, ip, null, e);
         }
         if (condition is not null)
@@ -201,8 +221,7 @@ public sealed class Core<TRequest>
         if (agent is not null && !result.IsBogon && result.UserAgent is null)
         {
             Report("AllowBots sent the request's user agent, and the answer carries no user_agent "
-                + "verdict, so no crawler is let through: a keyless client, or a free key past its "
-                + "organization's full answers for the day, is never answered one.");
+                + "verdict, so no crawler is let through: a keyless client is never answered one.");
         }
         // Past the bound no agent was sent, so the operator's own word for the address is the claim.
         var verified = crawler && (agent is null
@@ -213,7 +232,7 @@ public sealed class Core<TRequest>
     }
 
     private AgentMemory AgentsOf()
-        => LazyInitializer.EnsureInitialized(ref agents, () => new AgentMemory(agentsClock))!;
+        => LazyInitializer.EnsureInitialized(ref agents, () => new AgentMemory(clock))!;
 
     private void ReportMissing(Result result, bool unsentAgent)
     {
@@ -248,6 +267,36 @@ public sealed class Core<TRequest>
                 return;
         }
     }
+
+    // Every capped lookup is the same news, so it is logged once a minute however many requests are
+    // capped, and the first one at once.
+    private void LogCapped(VpnDetectionException error)
+    {
+        var now = (clock?.UtcNow ?? DateTimeOffset.UtcNow).UtcTicks;
+        while (true)
+        {
+            var last = Interlocked.Read(ref cappedLoggedAt);
+            if (last != 0 && now - last < CappedLogEvery.Ticks)
+            {
+                return;
+            }
+            if (Interlocked.CompareExchange(ref cappedLoggedAt, now, last) == last)
+            {
+                break;
+            }
+        }
+        var message = "lookup failed with quota_exceeded: " + error.Message + ". The request passes with nothing "
+            + "attached, so no condition is evaluated and nothing is blocked"
+            + (options.FailClosed ? ", and FailClosed refuses it" : "") + ".";
+        if (options.OnError is not null)
+        {
+            options.OnError(message);
+            return;
+        }
+        Console.Error.WriteLine($"[vpndetection] error: {message}");
+    }
+
+    private static readonly TimeSpan CappedLogEvery = TimeSpan.FromMinutes(1);
 
     // A misconfiguration is the same on every request, so saying so once is a warning and saying
     // so a million times is an outage of its own.

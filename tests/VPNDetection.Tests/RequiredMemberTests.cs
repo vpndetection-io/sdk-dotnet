@@ -92,10 +92,10 @@ public class RequiredMemberTests
     // The table is the spec's `required` lists less what each marks nullable, and NSwag writes
     // exactly those members as non-nullable properties, so a re-pin that adds one turns this red
     // until the table has it. A member the spec requires whose public type stays nullable until a
-    // major is in the table and in HeldOptional both. A member the spec leaves optional whose
-    // generated property stays non-nullable (the AS's `type`) is in AbsentAllowed and not in the
-    // table. Every class an answer reaches that requires a member must be in the table, bar the two
-    // envelopes matched by their one member.
+    // major is in the table and in HeldOptional both. A member the spec leaves optional (the AS's
+    // `type`, `is_vpn`) is generated nullable and is in neither: OptionalNeverNull only refuses a
+    // present null. Every class an answer reaches that requires a member must be in the table, bar
+    // the two envelopes matched by their one member.
     [Fact]
     public void TheRequiredMembersAreTheGeneratedTypesNonNullableOnes()
     {
@@ -142,10 +142,11 @@ public class RequiredMemberTests
                 Assert.DoesNotContain(held, members.Contains);
                 members.UnionWith(held);
             }
-            if (WireClient.AbsentAllowed.TryGetValue(type, out var absent))
+            if (WireClient.OptionalNeverNull.TryGetValue(type, out var optional))
             {
-                Assert.Subset(members, absent.ToHashSet());
-                members.ExceptWith(absent);
+                // Optional in the spec, so nullable and left out of the table above.
+                Assert.DoesNotContain(optional, members.Contains);
+                Assert.DoesNotContain(optional, name => WireClient.AnswerMembers.TryGetValue(type, out var named) && named.Contains(name));
             }
             // A detail object requires nothing: it is `{}` where its flag is false.
             var table = WireClient.AnswerMembers.TryGetValue(type, out var named) ? named : [];

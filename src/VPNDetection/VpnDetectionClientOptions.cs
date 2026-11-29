@@ -27,9 +27,9 @@ public sealed class VpnDetectionClientOptions
 
     /// <summary>
     /// How long an answer stays fresh. Default 1 hour. An answer whose
-    /// <see cref="Result.TrialExpired"/> or <see cref="Result.CapReached"/> is true stays a minute
-    /// at most, since it can change as soon as the organization's day of full answers, plan or cap
-    /// does.
+    /// <see cref="Result.CapReached"/> is true stays a minute at most, since it can change as soon
+    /// as the organization's day of full answers, plan or cap does; each lookup it answers raises
+    /// <see cref="ErrorKind.QuotaExceeded"/> again.
     /// </summary>
     public TimeSpan CacheTtl { get; set; } = TimeSpan.FromHours(1);
 
