@@ -50,7 +50,7 @@ public class CappedAnswerTests
         var handler = StubHandler.Lookups(Stub.Route(Ip, Capped()));
         using var client = Stub.Client(handler, new VpnDetectionClientOptions { Retries = 3 });
 
-        var error = await Assert.ThrowsAsync<VpnDetectionException>(() => client.LookupAsync(Ip));
+        var error = await Assert.ThrowsAsync<CappedAnswerException>(() => client.LookupAsync(Ip));
 
         AssertCapped(error);
         Assert.Single(handler.Calls);
@@ -64,7 +64,7 @@ public class CappedAnswerTests
 
         for (var i = 0; i < 3; i++)
         {
-            AssertCapped(await Assert.ThrowsAsync<VpnDetectionException>(() => client.LookupAsync(Ip)));
+            AssertCapped(await Assert.ThrowsAsync<CappedAnswerException>(() => client.LookupAsync(Ip)));
         }
 
         Assert.Single(handler.Calls);
@@ -76,8 +76,8 @@ public class CappedAnswerTests
         var handler = new StubHandler(_ => StubHandler.Json(new Route(Capped())));
         using var client = Stub.Client(handler, new VpnDetectionClientOptions { ApiKey = "k" });
 
-        AssertCapped(await Assert.ThrowsAsync<VpnDetectionException>(() => client.MyIpAsync()));
-        AssertCapped(await Assert.ThrowsAsync<VpnDetectionException>(() => client.MyIpAsync()));
+        AssertCapped(await Assert.ThrowsAsync<CappedAnswerException>(() => client.MyIpAsync()));
+        AssertCapped(await Assert.ThrowsAsync<CappedAnswerException>(() => client.MyIpAsync()));
 
         Assert.Equal(2, handler.Calls.Count);
     }
@@ -109,7 +109,7 @@ public class CappedAnswerTests
         origin.Release();
         foreach (var lookup in lookups)
         {
-            AssertCapped(await Assert.ThrowsAsync<VpnDetectionException>(() => lookup));
+            AssertCapped(await Assert.ThrowsAsync<CappedAnswerException>(() => lookup));
         }
 
         Assert.Equal(1, origin.Requests);
@@ -157,7 +157,7 @@ public class CappedAnswerTests
 
         for (var i = 0; i < c.GetProperty("repeat").GetInt32(); i++)
         {
-            var error = await Assert.ThrowsAsync<VpnDetectionException>(() => client.LookupAsync(ip));
+            var error = await Assert.ThrowsAsync<CappedAnswerException>(() => client.LookupAsync(ip));
             Assert.Equal(expect.GetProperty("errorKinds").GetProperty(ip).GetString(), ConformanceTests.Wire(error.Kind));
             AssertCapped(error, ip);
         }
@@ -180,7 +180,7 @@ public class CappedAnswerTests
         origin.Release();
         var got = await batch;
 
-        AssertCapped(await Assert.ThrowsAsync<VpnDetectionException>(() => lookup));
+        AssertCapped(await Assert.ThrowsAsync<CappedAnswerException>(() => lookup));
         AssertCapped(got[Ip].Error!);
         Assert.Equal(1, origin.Requests);
     }

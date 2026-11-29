@@ -39,7 +39,7 @@ catch (VpnDetectionException e) when (e.Kind == ErrorKind.QuotaExceeded)
 }
 ```
 
-A lookup that comes back with `CapReached` true is never returned: it raises `QuotaExceeded`, so an integration never carries on without the fields it was built on. See [A capped answer raises](#a-capped-answer-raises).
+A lookup that comes back with `CapReached` true is never returned: it raises a `CappedAnswerException`, so an integration never carries on without the fields it was built on. See [A capped answer raises](#a-capped-answer-raises).
 
 ### With an API key
 
@@ -153,7 +153,7 @@ using var client = new VpnDetectionClient(new VpnDetectionClientOptions
 using var noCache = new VpnDetectionClient(new VpnDetectionClientOptions { CacheEnabled = false });
 ```
 
-An answer with `CapReached` true is cached for a minute at most, so the start of a day's full answers and a change to your plan or cap reach you within a minute. Each lookup it answers raises `QuotaExceeded` again.
+An answer with `CapReached` true is cached for a minute at most, so the start of a day's full answers and a change to your plan or cap reach you within a minute. Each lookup it answers raises `CappedAnswerException` again.
 
 The cache belongs to the client instance, never to the process, because two keys can be on different plans and so entitled to different fields.
 
@@ -201,21 +201,22 @@ Note that `RateLimited` and `QuotaExceeded` both arrive as HTTP 429 and are not 
 
 ### A capped answer raises
 
-When your organization's lookups with every field are used (a free key's for the UTC day, or a paid key's quota or overage cap), the API keeps answering with the basics and `cap_reached` true. The library raises that answer as a `VpnDetectionException` of kind `QuotaExceeded`, so it cannot pass for a full one. It is not retryable and never retried, its `StatusCode` is 200, its message is "the organization's lookups with every field are used; this answer has the basics", and `Result` holds the answer:
+When your organization's lookups with every field are used (a free key's for the UTC day, or a paid key's quota or overage cap), the API keeps answering with the basics and `cap_reached` true. The library raises that answer as a `CappedAnswerException`, a `VpnDetectionException` of kind `QuotaExceeded`, so it cannot pass for a full one. It is not retryable and never retried, its `StatusCode` is 200, its message is "the organization's lookups with every field are used; this answer has the basics", and `Result` holds the answer:
 
 ```csharp
 try
 {
     var result = await client.LookupAsync(ip);
 }
-catch (VpnDetectionException e) when (e.Kind == ErrorKind.QuotaExceeded && e.Result is { } basics)
+catch (CappedAnswerException e)
 {
+    var basics = e.Result!;                        // always set on this error
     Console.WriteLine(basics.Location?.Country);   // the basics are still there
     Console.WriteLine(basics.IsVpn);               // null: not in this answer
 }
 ```
 
-It covers `LookupAsync`, `MyIpAsync` with a key, and each address in a batch, answered fresh or from the cache. A batch entry's value is that error, as a failing address's is, and the batch returns: `answers[ip].Error`, with `answers[ip].Error.Result` as its answer. A private address and a lookup without a key never raise it. No client option turns it off.
+It covers `LookupAsync`, `MyIpAsync` with a key, and each address in a batch, answered fresh or from the cache. A batch entry's value is that error, as a failing address's is, and the batch returns: `answers[ip].Error`, with `answers[ip].Error.Result` as its answer. A `catch (VpnDetectionException)` still catches it, as does a check on `Kind`; a spent quota that arrives as a 429 stays a plain `VpnDetectionException` of the same kind, with no `Result`. A private address and a lookup without a key never raise it. No client option turns it off.
 
 Each attempt is abandoned after 30 seconds by default (`RequestTimeout` on the options), which fails as a retryable `Network` error. One call can set its own, longer or shorter:
 

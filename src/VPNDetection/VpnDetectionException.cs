@@ -9,8 +9,8 @@ namespace VPNDetection;
 /// retrying works. A spent quota carries no such header and retrying will not help until the
 /// window rolls over or the limit is raised. The header is the only thing that distinguishes them.
 /// A lookup the API answered with <c>cap_reached</c> true is a third kind of spent allowance: it
-/// arrives as status 200, raised as <see cref="QuotaExceeded"/> with the answer it carries as
-/// <see cref="VpnDetectionException.Result"/>.
+/// arrives as status 200, raised as <see cref="CappedAnswerException"/> of kind
+/// <see cref="QuotaExceeded"/>, with the answer it carries as <see cref="VpnDetectionException.Result"/>.
 /// </remarks>
 public enum ErrorKind
 {
@@ -30,7 +30,8 @@ public enum ErrorKind
 
     /// <summary>
     /// An allowance is spent. Retrying will not help. A lookup answered with <c>cap_reached</c> true
-    /// raises it too, with the basics as <see cref="VpnDetectionException.Result"/>.
+    /// raises it too, as <see cref="CappedAnswerException"/>, with the basics as
+    /// <see cref="VpnDetectionException.Result"/>.
     /// </summary>
     QuotaExceeded,
 
@@ -43,8 +44,9 @@ public enum ErrorKind
 
 /// <summary>Every failure this library reports.</summary>
 /// <remarks>
-/// An authorization server's refusal is the subclass <see cref="OauthException"/>, so a handler for
-/// this type still catches it.
+/// An authorization server's refusal is the subclass <see cref="OauthException"/>, and a capped
+/// answer is the subclass <see cref="CappedAnswerException"/>, so a handler for this type still
+/// catches both.
 /// </remarks>
 public class VpnDetectionException : Exception
 {
@@ -59,15 +61,6 @@ public class VpnDetectionException : Exception
         this.Result = result;
     }
 
-    /// <summary>What a lookup raises when the answer carries <c>cap_reached</c> true.</summary>
-    internal const string CappedMessage =
-        "the organization's lookups with every field are used; this answer has the basics";
-
-    // The error for an answer the organization's allowance cut down to the basics: the call's own
-    // answer rides along, so a catch still has the basics. The answer is read, never refused.
-    internal static VpnDetectionException Capped(Result result)
-        => new(ErrorKind.QuotaExceeded, CappedMessage, 200, null, null, result);
-
     /// <summary>What went wrong, in a form worth branching on.</summary>
     public ErrorKind Kind { get; }
 
@@ -80,7 +73,7 @@ public class VpnDetectionException : Exception
     public TimeSpan? RetryAfter { get; }
 
     /// <summary>
-    /// The answer a lookup got when it raised <see cref="ErrorKind.QuotaExceeded"/> because the
+    /// The answer a lookup got when it raised <see cref="CappedAnswerException"/> because the
     /// organization's lookups with every field are used: the basics, with <see cref="VPNDetection.Result.CapReached"/>
     /// true. Null for every other failure, a spent quota that came as a 429 included.
     /// </summary>
@@ -98,6 +91,34 @@ public class VpnDetectionException : Exception
     /// <summary>Whether retrying this exact request could succeed.</summary>
     public bool Retryable
         => Kind is ErrorKind.RateLimited or ErrorKind.ServerError or ErrorKind.Network;
+}
+
+/// <summary>
+/// The answer has the basics alone: the organization's lookups with every field are used up, which
+/// is a free key's full answers for the UTC day, or a paid key's quota or overage cap.
+/// </summary>
+/// <remarks>
+/// <para>Raised for any answer whose <c>cap_reached</c> is true: a lookup, <c>MyIpAsync</c> with a
+/// key and, as that entry's <see cref="BatchResult.Error"/>, a batch entry, whether the answer is
+/// fresh or from the cache. Its <see cref="VpnDetectionException.Kind"/> is
+/// <see cref="ErrorKind.QuotaExceeded"/>, its status 200, and it is never retried and never
+/// retryable, so a handler for <see cref="VpnDetectionException"/> or a check on the kind catches
+/// it as before. There is no option that turns it off: a program that wants the basics catches it
+/// and reads <see cref="VpnDetectionException.Result"/>.</para>
+/// <para>A bogon, and an answer to a call with no key, never carry the flag, so neither raises it.
+/// A spent quota that came as a 429 is a <see cref="VpnDetectionException"/> of the same kind, with
+/// no result.</para>
+/// </remarks>
+public sealed class CappedAnswerException : VpnDetectionException
+{
+    internal CappedAnswerException(Result result)
+        : base(
+            ErrorKind.QuotaExceeded,
+            "the organization's lookups with every field are used; this answer has the basics",
+            200,
+            result: result)
+    {
+    }
 }
 
 /// <summary>

@@ -155,14 +155,18 @@ public sealed class VpnDetectionClient : IDisposable
     /// cached for this instance.
     /// <para>
     /// An answer with <c>cap_reached</c> true, fresh or cached, is raised and never returned: the
-    /// organization's lookups with every field are used, and this answer has the basics. It is
-    /// <see cref="ErrorKind.QuotaExceeded"/>, not retryable and never retried, with status 200 and
-    /// the basics as <see cref="VpnDetectionException.Result"/>, so catching it is the one way to
-    /// carry on. A bogon and an answer to a client without a key never raise it.
+    /// organization's lookups with every field are used, and this answer has the basics. It is a
+    /// <see cref="CappedAnswerException"/> of kind <see cref="ErrorKind.QuotaExceeded"/>, not
+    /// retryable and never retried, with status 200 and the basics as
+    /// <see cref="VpnDetectionException.Result"/>, so catching it is the one way to carry on. A
+    /// bogon and an answer to a client without a key never raise it.
     /// </para>
     /// </remarks>
+    /// <exception cref="CappedAnswerException">
+    /// The answer came back with the basics only. It is also a <see cref="VpnDetectionException"/>.
+    /// </exception>
     /// <exception cref="VpnDetectionException">
-    /// The lookup failed, or came back with the basics only. Read <see cref="VpnDetectionException.Kind"/>.
+    /// The lookup failed. Read <see cref="VpnDetectionException.Kind"/>.
     /// </exception>
     public async Task<Result> LookupAsync(
         string ip, LookupOptions? options, CancellationToken cancellationToken = default)
@@ -171,11 +175,11 @@ public sealed class VpnDetectionClient : IDisposable
     // An answer whose allowance is spent is a failed lookup. The answer was read, cached and shared
     // as any other; it is raised here, for each caller that receives it, so a cache hit raises again.
     private static Result Raised(Result result)
-        => result.CapReached == true ? throw VpnDetectionException.Capped(result) : result;
+        => result.CapReached == true ? throw new CappedAnswerException(result) : result;
 
     // A batch entry's value: the answer, or the error a capped one raises, as a failing address's is.
     private static BatchResult Answered(Result result)
-        => result.CapReached == true ? BatchResult.Failed(VpnDetectionException.Capped(result)) : BatchResult.Found(result);
+        => result.CapReached == true ? BatchResult.Failed(new CappedAnswerException(result)) : BatchResult.Found(result);
 
     private async Task<Result> LookupCachedAsync(
         string ip, LookupOptions? options, CancellationToken cancellationToken)
@@ -322,15 +326,18 @@ public sealed class VpnDetectionClient : IDisposable
     /// The same answer <see cref="LookupAsync(string, CancellationToken)"/> would give for that
     /// address, at the same cost against your allowance. The address is the one our edge observed,
     /// so a call made through a proxy or a VPN reports the exit it left through - usually the point
-    /// of asking. With a key, an answer carrying <c>cap_reached</c> true is raised as
-    /// <see cref="ErrorKind.QuotaExceeded"/>, as <see cref="LookupAsync(string, CancellationToken)"/> raises it.
+    /// of asking. With a key, an answer carrying <c>cap_reached</c> true is raised as a
+    /// <see cref="CappedAnswerException"/>, as <see cref="LookupAsync(string, CancellationToken)"/> raises it.
     /// <para>
     /// Deliberately NOT cached. The cache is keyed by address, and which address this is IS the
     /// question: a machine that moves between networks would otherwise be told where it used to be.
     /// </para>
     /// </remarks>
+    /// <exception cref="CappedAnswerException">
+    /// The answer came back with the basics only. It is also a <see cref="VpnDetectionException"/>.
+    /// </exception>
     /// <exception cref="VpnDetectionException">
-    /// The lookup failed, or came back with the basics only. Read <see cref="VpnDetectionException.Kind"/>.
+    /// The lookup failed. Read <see cref="VpnDetectionException.Kind"/>.
     /// </exception>
     public async Task<Result> MyIpAsync(
         LookupOptions? options, CancellationToken cancellationToken = default)

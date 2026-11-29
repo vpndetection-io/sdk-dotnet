@@ -76,7 +76,7 @@ public class MiddlewareOptions<TRequest>
     /// </summary>
     /// <remarks>
     /// A key whose organization's lookups with every field are used is answered with the basics, and
-    /// the client raises <see cref="ErrorKind.QuotaExceeded"/> for that answer. The middleware treats
+    /// the client raises <see cref="CappedAnswerException"/> for that answer. The middleware treats
     /// it as any failed lookup: the request passes with nothing attached (<see cref="FailClosed"/>
     /// refuses it) and this is the one loud signal that your protection has stopped. A request
     /// whose lookup was not capped logs nothing.
@@ -207,7 +207,7 @@ public sealed class Core<TRequest>
         {
             // A capped lookup is a failed one: nothing attached, no condition evaluated, and the
             // one signal that the protection has stopped is this log.
-            if (e.Result is not null)
+            if (e is CappedAnswerException)
             {
                 LogCapped(e);
             }

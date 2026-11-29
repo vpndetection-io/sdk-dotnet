@@ -71,7 +71,7 @@ public class CacheLifeTests
     {
         if (flag == "cap_reached" && value)
         {
-            var error = await Assert.ThrowsAsync<VpnDetectionException>(() => client.LookupAsync(Ip));
+            var error = await Assert.ThrowsAsync<CappedAnswerException>(() => client.LookupAsync(Ip));
             Assert.Equal(ErrorKind.QuotaExceeded, error.Kind);
             Assert.True(error.Result!.CapReached);
             return;

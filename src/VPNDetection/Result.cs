@@ -10,7 +10,7 @@ namespace VPNDetection;
 /// whether the address is flagged, and compare against <c>null</c> when the difference matters.
 /// <see cref="IsVpn"/> is a <c>bool?</c> too: it is null on an answer that has the basics alone, which
 /// <see cref="VpnDetectionClient.LookupAsync(string, CancellationToken)"/> raises as
-/// <see cref="ErrorKind.QuotaExceeded"/> and carries as <see cref="VpnDetectionException.Result"/>.</para>
+/// <see cref="CappedAnswerException"/> and carries as <see cref="VpnDetectionException.Result"/>.</para>
 /// <para>A detail object that is present but empty (<see cref="Web"/>'s empty list) means the flag
 /// above it is false. A populated one always carries every one of its keys.</para>
 /// </remarks>
@@ -121,7 +121,7 @@ public sealed class Result
     /// <summary>
     /// Whether the address is VPN infrastructure. On every answer that has every field, with or
     /// without a key. Null on an answer with the basics alone, the one a call raises as
-    /// <see cref="ErrorKind.QuotaExceeded"/> and carries as <see cref="VpnDetectionException.Result"/>:
+    /// <see cref="CappedAnswerException"/> and carries as <see cref="VpnDetectionException.Result"/>:
     /// a null then means "not in this answer", never "not a VPN".
     /// </summary>
     public bool? IsVpn => raw.IsVpn;
@@ -288,7 +288,7 @@ public sealed class Result
     /// On every answer to a key: <c>false</c> while the answer has every field, <c>true</c> once the
     /// organization's allowance is used (a free key's full answers for the UTC day, or a paid key's
     /// quota or overage cap) and the answer has the basics. A <c>true</c> never reaches a caller as
-    /// a returned <see cref="Result"/>: the call raises <see cref="ErrorKind.QuotaExceeded"/>
+    /// a returned <see cref="Result"/>: the call raises <see cref="CappedAnswerException"/>
     /// carrying it as <see cref="VpnDetectionException.Result"/>. Null on a keyless answer.
     /// </summary>
     public bool? CapReached => raw.CapReached;

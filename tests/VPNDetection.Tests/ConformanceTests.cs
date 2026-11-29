@@ -124,7 +124,7 @@ public class ConformanceTests
             if (expect.TryGetProperty("raises", out var raises))
             {
                 // A capped answer is never returned: the call raises, with the answer as its result.
-                var error = await Assert.ThrowsAsync<VpnDetectionException>(() => client.LookupAsync(ip));
+                var error = await Assert.ThrowsAsync<CappedAnswerException>(() => client.LookupAsync(ip));
                 Assert.Equal(raises.GetProperty("kind").GetString(), Wire(error.Kind));
                 Assert.Equal(raises.GetProperty("retryable").GetBoolean(), error.Retryable);
                 Assert.Equal(raises.GetProperty("status").GetInt32(), error.StatusCode);
