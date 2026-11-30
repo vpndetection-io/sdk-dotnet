@@ -1449,10 +1449,9 @@ namespace VPNDetection
         /// The identity behind this credential: what it is, the organization it is
         /// <br/>scoped to, and the scopes it currently holds.
         /// <br/>
-        /// <br/>`user` is present for an OAuth token and absent for an API key, which
-        /// <br/>has an organization but no person behind it. `credential.kind` says
-        /// <br/>which you are holding, so a client can branch without guessing from a
-        /// <br/>missing field.
+        /// <br/>`user` is the person the token acts for, and `credential.kind` reads
+        /// <br/>`oauth`. An API key holds no account-management scope, so this
+        /// <br/>endpoint answers a key with `403` rather than an identity.
         /// <br/>
         /// <br/>`scopes` is what the credential may do now, so a client can check
         /// <br/>before it calls.
@@ -1474,10 +1473,9 @@ namespace VPNDetection
         /// The identity behind this credential: what it is, the organization it is
         /// <br/>scoped to, and the scopes it currently holds.
         /// <br/>
-        /// <br/>`user` is present for an OAuth token and absent for an API key, which
-        /// <br/>has an organization but no person behind it. `credential.kind` says
-        /// <br/>which you are holding, so a client can branch without guessing from a
-        /// <br/>missing field.
+        /// <br/>`user` is the person the token acts for, and `credential.kind` reads
+        /// <br/>`oauth`. An API key holds no account-management scope, so this
+        /// <br/>endpoint answers a key with `403` rather than an identity.
         /// <br/>
         /// <br/>`scopes` is what the credential may do now, so a client can check
         /// <br/>before it calls.
@@ -1704,7 +1702,7 @@ namespace VPNDetection
         /// </remarks>
         /// <returns>The members.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task<AccountRc> AccountOrgMembersAsync()
+        public virtual System.Threading.Tasks.Task<AccountOrgMembers> AccountOrgMembersAsync()
         {
             return AccountOrgMembersAsync(System.Threading.CancellationToken.None);
         }
@@ -1722,7 +1720,7 @@ namespace VPNDetection
         /// </remarks>
         /// <returns>The members.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<AccountRc> AccountOrgMembersAsync(System.Threading.CancellationToken cancellationToken)
+        public virtual async System.Threading.Tasks.Task<AccountOrgMembers> AccountOrgMembersAsync(System.Threading.CancellationToken cancellationToken)
         {
             var client_ = _httpClient;
             var disposeClient_ = false;
@@ -1763,7 +1761,7 @@ namespace VPNDetection
                         var status_ = (int)response_.StatusCode;
                         if (status_ == 200)
                         {
-                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountOrgMembers>(response_, headers_, cancellationToken).ConfigureAwait(false);
                             if (objectResponse_.Object == null)
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
@@ -5595,7 +5593,7 @@ namespace VPNDetection
 
         /// <summary>
         /// Where full answers stop: past it, a paid key is answered with
-        /// <br/>the basics, `is_vpn` and `cap_reached: true`, uncharged, until the
+        /// <br/>the basics and `cap_reached: true`, uncharged, until the
         /// <br/>window ends or the cap is raised. NULL means never, which is the
         /// <br/>normal state of an uncapped paid plan and is not the same as zero.
         /// <br/>Above the quota and below this, requests are served and billed as
@@ -5678,6 +5676,9 @@ namespace VPNDetection
         [System.Text.Json.Serialization.JsonPropertyName("rc")]
         public string Rc { get; set; } = default!;
 
+        [System.Text.Json.Serialization.JsonPropertyName("credential")]
+        public AccountCredential? Credential { get; set; } = default!;
+
         [System.Text.Json.Serialization.JsonPropertyName("user")]
         public AccountUser User { get; set; } = new AccountUser();
 
@@ -5689,6 +5690,33 @@ namespace VPNDetection
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("scopes")]
         public System.Collections.Generic.IReadOnlyList<string> Scopes { get; set; } = new System.Collections.Generic.List<string>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// The kind of credential that made the call.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class AccountCredential
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        public AccountCredentialKind Kind { get; set; } = default!;
+
+        /// <summary>
+        /// The key's ID for an API key; null for a token.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid? Id { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -5776,6 +5804,84 @@ namespace VPNDetection
 
         [System.Text.Json.Serialization.JsonPropertyName("created")]
         public System.DateTimeOffset? Created { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class AccountOrgMembers
+    {
+
+        [System.Text.Json.Serialization.JsonPropertyName("rc")]
+        public string Rc { get; set; } = default!;
+
+        /// <summary>
+        /// Every member of the organization, the longest-standing first.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("members")]
+        public System.Collections.Generic.IReadOnlyList<AccountOrgMember> Members { get; set; } = new System.Collections.Generic.List<AccountOrgMember>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class AccountOrgMember
+    {
+
+        /// <summary>
+        /// The membership itself, distinct from the person's account.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("member_id")]
+        public System.Guid MemberId { get; set; } = default!;
+
+        /// <summary>
+        /// The member's account.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("user_id")]
+        public System.Guid UserId { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("fullname")]
+        public string? Fullname { get; set; } = default!;
+
+        /// <summary>
+        /// The member's primary address.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("email")]
+        public string? Email { get; set; } = default!;
+
+        /// <summary>
+        /// The member's roles in this organization.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("roles")]
+        public System.Collections.Generic.IReadOnlyList<string> Roles { get; set; } = new System.Collections.Generic.List<string>();
+
+        /// <summary>
+        /// When they joined the organization.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("created")]
+        public System.DateTimeOffset Created { get; set; } = default!;
+
+        /// <summary>
+        /// Whether they own the organization.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("is_owner")]
+        public bool? IsOwner { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -6657,6 +6763,50 @@ namespace VPNDetection
         public static bool operator !=(EntitlementPlanTier? left, EntitlementPlanTier? right) => !(left == right);
 
         static EntitlementPlanTier IVocabulary<EntitlementPlanTier>.Of(string value) => new(value);
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.Text.Json.Serialization.JsonConverter(typeof(VocabularyConverter<AccountCredentialKind>))]
+    public sealed class AccountCredentialKind : System.IEquatable<AccountCredentialKind>, IVocabulary<AccountCredentialKind>
+    {
+        /// <summary><c>oauth</c></summary>
+        public static AccountCredentialKind Oauth { get; } = new("oauth");
+
+        /// <summary><c>apikey</c></summary>
+        public static AccountCredentialKind Apikey { get; } = new("apikey");
+
+        /// <summary>Every value this release was built with, in the spec's order.</summary>
+        public static System.Collections.Generic.IReadOnlyList<AccountCredentialKind> Known { get; } = [Oauth, Apikey];
+
+        /// <summary>A value as the API spells it, one this release was built with or not.</summary>
+        public AccountCredentialKind(string value)
+        {
+            Value = value ?? throw new System.ArgumentNullException(nameof(value));
+        }
+
+        /// <summary>The value as the API spells it.</summary>
+        public string Value { get; }
+
+        /// <summary>
+        /// Whether this release was built with the value, one of <see cref="Known"/>. A value the API
+        /// added since reads as itself with this false, rather than failing the call.
+        /// </summary>
+        public bool IsKnown => System.Linq.Enumerable.Contains(Known, this);
+
+        public bool Equals(AccountCredentialKind? other) => other is not null && string.Equals(Value, other.Value, System.StringComparison.Ordinal);
+
+        public override bool Equals(object? obj) => Equals(obj as AccountCredentialKind);
+
+        public override int GetHashCode() => System.StringComparer.Ordinal.GetHashCode(Value);
+
+        /// <summary>The value as the API spells it.</summary>
+        public override string ToString() => Value;
+
+        public static bool operator ==(AccountCredentialKind? left, AccountCredentialKind? right) => left is null ? right is null : left.Equals(right);
+
+        public static bool operator !=(AccountCredentialKind? left, AccountCredentialKind? right) => !(left == right);
+
+        static AccountCredentialKind IVocabulary<AccountCredentialKind>.Of(string value) => new(value);
     }
 
 
