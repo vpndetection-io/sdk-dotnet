@@ -17,12 +17,15 @@ Targets .NET 8 and newer.
 
 ## Usage
 
-**Lookups need no API key to try:** the free plan answers each address's first lookups of the day without one. A free API key answers your organization's first lookups each day with every field, and the basics with no cap. The Data plan answers every field on every lookup. Without a key the answer is `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname`, `location` and `asn` (the AS's country and RPKI status included, its `type` not); a free key's basics are the same without `is_vpn`, which [Absent is not false](#absent-is-not-false) explains.
+**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io) and pass it in. A free key answers the core answer on its organization's quota: `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname`, `location` to the country and `asn` (the AS's country and RPKI status included, its `type` not). Past the quota, each lookup throws a `VpnDetectionException` of kind `QuotaExceeded` until the quota resets ([Errors](#errors)). The Data plan answers every field, at the volume you need ([pricing](https://vpndetection.io/pricing)). A field an answer leaves out is `null`, never `false`: [Absent is not false](#absent-is-not-false) explains.
 
 ```csharp
 using VPNDetection;
 
-using var client = new VpnDetectionClient();
+using var client = new VpnDetectionClient(new VpnDetectionClientOptions
+{
+    ApiKey = Environment.GetEnvironmentVariable("VPNDETECTION_API_KEY"),
+});
 
 try
 {
@@ -33,24 +36,18 @@ try
 }
 catch (VpnDetectionException e) when (e.Kind == ErrorKind.QuotaExceeded)
 {
-    // The organization's lookups with every field are used: this answer has the basics,
-    // and e.Result holds them. It is null where a keyless day is spent, which has no answer.
-    Console.WriteLine(e.Result?.Location?.Country);
+    // The organization's quota is spent: every lookup fails like this until the quota resets.
+    Console.WriteLine(e.Message);
 }
 ```
 
-A lookup that comes back with `CapReached` true is never returned: it raises a `CappedAnswerException`, so an integration never carries on without the fields it was built on. See [A capped answer raises](#a-capped-answer-raises).
+An answer whose `CapReached` is true (none is today) is never returned: it raises a `CappedAnswerException`, so an integration never carries on without the fields it was built on. See [A capped answer raises](#a-capped-answer-raises).
 
-### With an API key
+### On the Data plan
 
-A paid plan answers every field: `is_hosting`, `is_cdn` and the four proxy flags as well, and the provider (its ID and its name), confidence and last-seen detail behind each flag; `is_carrier`, `is_satellite`, `is_ssh`, `is_smtp`, `is_web`, `is_dns_resolver` and `is_bittorrent`, with the detail behind each; `is_bot` (whether a bot such as a crawler uses the address) and `bot` (whose bot it is and whether its operator vouches for the address); the AS's `type`; `user_agent`, when you send the user agent of the request you are deciding on (below); the location's region, city, postal code and coordinates; and the address's `company` and `abuse` contact. Its quotas differ only in how many lookups they include, and a free API key answers your organization's first lookups each day with every field. Create a key in the [console](https://app.vpndetection.io), then pass it in:
+The Data plan answers every field: `is_hosting`, `is_cdn` and the four proxy flags as well, and the provider (its ID and its name), confidence and last-seen detail behind each flag; `is_carrier`, `is_satellite`, `is_ssh`, `is_smtp`, `is_web`, `is_dns_resolver` and `is_bittorrent`, with the detail behind each; `is_bot` (whether a bot such as a crawler uses the address) and `bot` (whose bot it is and whether its operator vouches for the address); the AS's `type`; `user_agent`, when you send the user agent of the request you are deciding on (below); the location's region, city, postal code and coordinates; and the address's `company` and `abuse` contact. A lookup throws `QuotaExceeded` once a key's organization has spent its quota, or a paid key has reached its overage cap ([Errors](#errors)).
 
 ```csharp
-using var client = new VpnDetectionClient(new VpnDetectionClientOptions
-{
-    ApiKey = Environment.GetEnvironmentVariable("VPNDETECTION_API_KEY"),
-});
-
 var result = await client.LookupAsync("45.83.91.1");
 Console.WriteLine(result.IsVpn);              // True
 Console.WriteLine(result.IsHosting);          // True, on a paid plan
@@ -64,7 +61,7 @@ var result = await client.MyIpAsync();
 Console.WriteLine(result.Ip);   // the address we saw this call come from
 ```
 
-Same answer `LookupAsync` would give for that address, and the same cost against your allowance. It is deliberately not cached: which address you are is the whole question, and a machine that moves between networks would otherwise be told where it used to be.
+Same answer `LookupAsync` would give for that address, and the same cost against your quota. It is deliberately not cached: which address you are is the whole question, and a machine that moves between networks would otherwise be told where it used to be.
 
 ### A visitor's user agent
 
@@ -80,7 +77,7 @@ if (result.UserAgent?.Verdict == Verdict.Verified)
 }
 ```
 
-`Verdict` is `Verified`, `Spoofed`, `Unverifiable` (a bot no published list can confirm) or `Not_bot` (a browser, an app or a script). `MyIpAsync` takes one too, and a batch takes each address's in `BatchOptions.UserAgents`, keyed by the address as you list it. The answer is cached on the address and the agent together. `UserAgent` is `null` when none was sent, on an answer without every field, and for a private address, which is answered locally. The [ASP.NET Core middleware](https://www.nuget.org/packages/VPNDetection.AspNetCore) sends each request's own with `AllowBots` when it names a crawler, and never refuses a verified crawler. Any other agent, or none, is not sent, since its verdict could only be `Not_bot`. One address is looked up with at most four crawler agents an hour: past those its lookup sends none, and a request passes as a crawler only where the answer's `Bot.Verified` is true.
+`Verdict` is `Verified`, `Spoofed`, `Unverifiable` (a bot no published list can confirm) or `Not_bot` (a browser, an app or a script). `MyIpAsync` takes one too, and a batch takes each address's in `BatchOptions.UserAgents`, keyed by the address as you list it. The answer is cached on the address and the agent together. `UserAgent` is `null` when none was sent, on an answer from a plan that does not serve it, and for a private address, which is answered locally. The [ASP.NET Core middleware](https://www.nuget.org/packages/VPNDetection.AspNetCore) sends each request's own with `AllowBots` when it names a crawler, and never refuses a verified crawler. Any other agent, or none, is not sent, since its verdict could only be `Not_bot`. One address is looked up with at most four crawler agents an hour: past those its lookup sends none, and a request passes as a crawler only where the answer's `Bot.Verified` is true.
 
 ### Your plan and usage
 
@@ -89,10 +86,10 @@ var acct = await client.MyEntitlementAsync();
 Console.WriteLine(acct.Plan.Name);        // Data, what to show
 Console.WriteLine(acct.Plan.Key);         // data_4, what to compare against
 Console.WriteLine(acct.Usage.Requests);   // 580
-Console.WriteLine(acct.Usage.WindowEnd);  // when the allowance resets
+Console.WriteLine(acct.Usage.WindowEnd);  // when the quota resets
 ```
 
-Usage counts against the anniversary of your subscription on a paid plan, not the calendar month and not the billing period, and, on the free plan, against the UTC day's lookups answered with every field; it is the same number a lookup is gated on. `HardLimit` is `null` on an uncapped plan, which is not the same as zero.
+Usage counts against your organization's quota, from `WindowStart` to `WindowEnd`: the same number a lookup is gated on. `HardLimit` is where answers stop (on the free plan, the quota); `null` means never, the normal state of a paid plan with no overage cap, which is not the same as zero.
 
 Show `Plan.Name` and compare against `Plan.Key`: a plan's name can change, and its key never does.
 
@@ -114,7 +111,7 @@ foreach (var (ip, answer) in results)
 }
 ```
 
-Results are keyed by address, in the order you first listed each one, so duplicates in your list collapse into a single entry and one address failing never loses the rest: it carries its error as its value, with the status the API would have given that address on its own.
+Results are keyed by address, in the order you first listed each one, so duplicates in your list collapse into a single entry and one address failing never loses the rest: it carries its error as its value, with the status the API would have given that address on its own. An address the API refuses with a `429` carries its own `QuotaExceeded` error, and the rest of the batch is answered. An answer whose `CapReached` is true (none is today) is that address's `CappedAnswerException`, with the answer as its `Result`.
 
 How many chunks are in flight at once, how many times a failed chunk is retried, and how long each attempt at a chunk may take, are configurable per call:
 
@@ -132,7 +129,10 @@ var results = await client.LookupBatchAsync(manyIps, new BatchOptions
 Answers are cached by default, so repeat lookups of the same address are free:
 
 ```csharp
-using var client = new VpnDetectionClient();
+using var client = new VpnDetectionClient(new VpnDetectionClientOptions
+{
+    ApiKey = Environment.GetEnvironmentVariable("VPNDETECTION_API_KEY"),
+});
 
 var result = await client.LookupAsync("45.83.91.1");
 Console.WriteLine(result.IsVpn);    // True, API request
@@ -146,14 +146,19 @@ You can change the default cache variables (max size, TTL, etc) on initializatio
 ```csharp
 using var client = new VpnDetectionClient(new VpnDetectionClientOptions
 {
+    ApiKey = Environment.GetEnvironmentVariable("VPNDETECTION_API_KEY"),
     CacheSize = 50_000,
     CacheTtl = TimeSpan.FromHours(6),
 });
 
-using var noCache = new VpnDetectionClient(new VpnDetectionClientOptions { CacheEnabled = false });
+using var noCache = new VpnDetectionClient(new VpnDetectionClientOptions
+{
+    ApiKey = Environment.GetEnvironmentVariable("VPNDETECTION_API_KEY"),
+    CacheEnabled = false,
+});
 ```
 
-An answer with `CapReached` true is cached for a minute at most, so the start of a day's full answers and a change to your plan or cap reach you within a minute. Each lookup it answers raises `CappedAnswerException` again.
+An answer whose `CapReached` is true (none is today) is cached for a minute at most, and each lookup it answers raises `CappedAnswerException` again.
 
 The cache belongs to the client instance, never to the process, because two keys can be on different plans and so entitled to different fields.
 
@@ -197,11 +202,11 @@ catch (VpnDetectionException e)
 
 `Kind` is one of `BadRequest`, `Unauthorized`, `Forbidden`, `RateLimited`, `QuotaExceeded`, `ServerError` or `Network`.
 
-Note that `RateLimited` and `QuotaExceeded` both arrive as HTTP 429 and are not the same thing. A rate limit is when the API faces extreme traffic bursts and so retrying later works; but a spent quota needs your allowance raised or the window to roll over. The library retries rate limits for you, but not if your quota is exceeded.
+Note that `RateLimited` and `QuotaExceeded` both arrive as HTTP 429 and are not the same thing. A rate limit is when the API faces extreme traffic bursts and so retrying later works; but a spent quota lasts until the quota resets (or, for a paid key's overage cap, until it is raised). The library retries rate limits for you, but never a spent quota.
 
 ### A capped answer raises
 
-When your organization's lookups with every field are used (a free key's for the UTC day, or a paid key's quota or overage cap), the API keeps answering with the basics and `cap_reached` true. The library raises that answer as a `CappedAnswerException`, a `VpnDetectionException` of kind `QuotaExceeded`, so it cannot pass for a full one. It is not retryable and never retried, its `StatusCode` is 200, its message is "the organization's lookups with every field are used; this answer has the basics", and `Result` holds the answer:
+The API answers a spent quota with a `429`, thrown as `QuotaExceeded`. An answer whose `CapReached` is true (none is today) raises a `CappedAnswerException`, a `VpnDetectionException` of kind `QuotaExceeded`, so an integration never runs on without the fields it was built on. It is not retryable and never retried, its `StatusCode` is 200, and `Result` holds the answer:
 
 ```csharp
 try
@@ -210,13 +215,13 @@ try
 }
 catch (CappedAnswerException e)
 {
-    var basics = e.Result!;                        // always set on this error
-    Console.WriteLine(basics.Location?.Country);   // the basics are still there
-    Console.WriteLine(basics.IsVpn);               // null: not in this answer
+    var answer = e.Result!;                        // always set on this error
+    Console.WriteLine(answer.Location?.Country);   // the answer is still there
+    Console.WriteLine(answer.IsVpn);               // null if the answer does not carry it
 }
 ```
 
-It covers `LookupAsync`, `MyIpAsync` with a key, and each address in a batch, answered fresh or from the cache. A batch entry's value is that error, as a failing address's is, and the batch returns: `answers[ip].Error`, with `answers[ip].Error.Result` as its answer. A `catch (VpnDetectionException)` still catches it, as does a check on `Kind`; a spent quota that arrives as a 429 stays a plain `VpnDetectionException` of the same kind, with no `Result`. A private address and a lookup without a key never raise it. No client option turns it off.
+It covers `LookupAsync`, `MyIpAsync` and each address in a batch, answered fresh or from the cache. A batch entry's value is that error, as a failing address's is, and the batch returns: `answers[ip].Error`, with `answers[ip].Error.Result` as its answer. A `catch (VpnDetectionException)` still catches it, as does a check on `Kind`; a spent quota that arrives as a 429 stays a plain `VpnDetectionException` of the same kind, with no `Result`. A private address never raises it. No client option turns it off.
 
 Each attempt is abandoned after 30 seconds by default (`RequestTimeout` on the options), which fails as a retryable `Network` error. One call can set its own, longer or shorter:
 
@@ -253,7 +258,10 @@ await client.Database.DownloadAsync(dataset, DatabaseFormat.Mmdb, $"{dataset}.mm
 A program running on the person's own machine can let them sign in with a browser and pick one of their API keys, instead of asking them to paste it:
 
 ```csharp
-using var client = new VpnDetectionClient();
+using var client = new VpnDetectionClient(new VpnDetectionClientOptions
+{
+    ApiKey = Environment.GetEnvironmentVariable("VPNDETECTION_API_KEY"),
+});
 
 var device = await client.Oauth.DeviceAuthorizationAsync(
     "your-client-id", new DeviceAuthorizationOptions { Scope = "account.read apikeys.read apikeys.reveal" });
@@ -299,7 +307,10 @@ A borrowed `HttpClient` keeps its own `Timeout`, 100 seconds unless you set one,
 An app that can take a browser redirect signs the person in there instead, with a PKCE pair made for that one sign-in:
 
 ```csharp
-using var client = new VpnDetectionClient();
+using var client = new VpnDetectionClient(new VpnDetectionClientOptions
+{
+    ApiKey = Environment.GetEnvironmentVariable("VPNDETECTION_API_KEY"),
+});
 var redirectUri = "http://127.0.0.1:8765/callback";
 var pkce = client.Oauth.CreatePkce();
 
@@ -316,7 +327,10 @@ Check that `state` came back as you sent it before you exchange `code`, which wo
 An app with no client ID, and no client metadata document to use as one, registers itself, then signs in with the `ClientId` it gets back as the client ID for `AuthorizationUrl` and `ExchangeAuthorizationCodeAsync`:
 
 ```csharp
-using var client = new VpnDetectionClient();
+using var client = new VpnDetectionClient(new VpnDetectionClientOptions
+{
+    ApiKey = Environment.GetEnvironmentVariable("VPNDETECTION_API_KEY"),
+});
 var registration = await client.Oauth.RegisterAsync(new[] { "http://127.0.0.1:8765/callback" },
     new RegisterOptions { ClientName = "Your App" });
 ```
@@ -325,13 +339,13 @@ Each redirect URI must be https on a public host name, or http on a loopback add
 
 ### Absent is not false
 
-The free plan leaves out `IsHosting`, `IsCdn`, the four proxy flags, the seven network and service flags from `IsCarrier` to `IsBittorrent`, `IsBot`, `Bot`, `Company`, `Abuse`, the AS's `Type` and the location's finer fields, and of the detail behind each flag it answers only Tor's and relay's. A key's answer carries `CapReached`: `false` while the answer has every field, `true` once its organization's allowance is used up (a free key's full answers for the UTC day, or a paid key's quota or overage cap) and the answer has the basics, which leave out `IsVpn` and the AS's `Type` too. That answer is raised, as [A capped answer raises](#a-capped-answer-raises) says. The flags, `IsVpn` and `Asn.Type` are nullable (`bool?`, `string?`), where `null` means "not in this answer" rather than "checked, and no".
+A free key's answer leaves out `IsHosting`, `IsCdn`, the four proxy flags, the seven network and service flags from `IsCarrier` to `IsBittorrent`, `IsBot`, `Bot`, `Company`, `Abuse`, the AS's `Type` and the location's finer fields, and of the detail behind each flag it answers only Tor's and relay's. An answer carries `CapReached`: `false` on every answer today; one whose `CapReached` is true is raised, as [A capped answer raises](#a-capped-answer-raises) says. The flags, `IsVpn` and `Asn.Type` are nullable (`bool?`, `string?`), where `null` means "not in this answer" rather than "checked, and no".
 
 ```csharp
 result.IsHosting ?? false   // when you only want the flag
-result.IsHosting is null    // on the free plan: not in your plan
-result.IsBot is null        // on the free plan: not in your plan
-result.IsVpn is null        // only on the basics a capped lookup raises, in e.Result
+result.IsHosting is null    // on a free key: not in your plan
+result.IsBot is null        // on a free key: not in your plan
+result.IsVpn is null        // the answer does not carry it: unknown, never clean
 result.Asn?.Type            // null on an answer without it
 ```
 

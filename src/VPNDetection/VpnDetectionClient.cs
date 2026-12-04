@@ -34,7 +34,7 @@ public sealed class VpnDetectionClient : IDisposable
     private readonly int retries;
     private readonly TimeSpan? requestTimeout;
 
-    /// <summary>A client without a key, with every default.</summary>
+    /// <summary>A client with every default.</summary>
     public VpnDetectionClient()
         : this(new VpnDetectionClientOptions(), null)
     {
@@ -154,16 +154,17 @@ public sealed class VpnDetectionClient : IDisposable
     /// A bogon is answered locally and never reaches the network. Everything else is served, then
     /// cached for this instance.
     /// <para>
-    /// An answer with <c>cap_reached</c> true, fresh or cached, is raised and never returned: the
-    /// organization's lookups with every field are used, and this answer has the basics. It is a
-    /// <see cref="CappedAnswerException"/> of kind <see cref="ErrorKind.QuotaExceeded"/>, not
-    /// retryable and never retried, with status 200 and the basics as
+    /// A spent quota is a 429 without <c>Retry-After</c>, raised as a
+    /// <see cref="VpnDetectionException"/> of kind <see cref="ErrorKind.QuotaExceeded"/> and never
+    /// retried. An answer with <c>cap_reached</c> true (none is today), fresh or cached, is raised
+    /// and never returned: a <see cref="CappedAnswerException"/> of the same kind, not retryable and
+    /// never retried, with status 200 and that answer as
     /// <see cref="VpnDetectionException.Result"/>, so catching it is the one way to carry on. A
-    /// bogon and an answer to a client without a key never raise it.
+    /// bogon never raises it.
     /// </para>
     /// </remarks>
     /// <exception cref="CappedAnswerException">
-    /// The answer came back with the basics only. It is also a <see cref="VpnDetectionException"/>.
+    /// The answer came back with <c>cap_reached</c> true. It is also a <see cref="VpnDetectionException"/>.
     /// </exception>
     /// <exception cref="VpnDetectionException">
     /// The lookup failed. Read <see cref="VpnDetectionException.Kind"/>.
@@ -172,7 +173,7 @@ public sealed class VpnDetectionClient : IDisposable
         string ip, LookupOptions? options, CancellationToken cancellationToken = default)
         => Raised(await LookupCachedAsync(ip, options, cancellationToken).ConfigureAwait(false));
 
-    // An answer whose allowance is spent is a failed lookup. The answer was read, cached and shared
+    // An answer whose cap_reached is true is a failed lookup. The answer was read, cached and shared
     // as any other; it is raised here, for each caller that receives it, so a cache hit raises again.
     private static Result Raised(Result result)
         => result.CapReached == true ? throw new CappedAnswerException(result) : result;
@@ -275,8 +276,8 @@ public sealed class VpnDetectionClient : IDisposable
     /// <summary>The longest an answer with <c>cap_reached</c> true stays cached.</summary>
     internal static readonly TimeSpan ReducedAnswerLife = TimeSpan.FromSeconds(60);
 
-    // An answer with the basics because the organization's allowance is used up can change as soon
-    // as the day, plan or cap does, so it is kept a minute at most rather than the whole TTL. It is
+    // An answer whose cap_reached is true can change as soon as the quota resets or the plan or cap
+    // does, so it is kept a minute at most rather than the whole TTL. It is
     // still kept, so a busy address is not asked again on every lookup, and each hit raises again.
     internal static TimeSpan LifeOf(Result result, TimeSpan ttl)
         => result.CapReached == true && ttl > ReducedAnswerLife
@@ -324,9 +325,9 @@ public sealed class VpnDetectionClient : IDisposable
     /// </summary>
     /// <remarks>
     /// The same answer <see cref="LookupAsync(string, CancellationToken)"/> would give for that
-    /// address, at the same cost against your allowance. The address is the one our edge observed,
+    /// address, at the same cost against your quota. The address is the one our edge observed,
     /// so a call made through a proxy or a VPN reports the exit it left through - usually the point
-    /// of asking. With a key, an answer carrying <c>cap_reached</c> true is raised as a
+    /// of asking. An answer carrying <c>cap_reached</c> true (none is today) is raised as a
     /// <see cref="CappedAnswerException"/>, as <see cref="LookupAsync(string, CancellationToken)"/> raises it.
     /// <para>
     /// Deliberately NOT cached. The cache is keyed by address, and which address this is IS the
@@ -334,7 +335,7 @@ public sealed class VpnDetectionClient : IDisposable
     /// </para>
     /// </remarks>
     /// <exception cref="CappedAnswerException">
-    /// The answer came back with the basics only. It is also a <see cref="VpnDetectionException"/>.
+    /// The answer came back with <c>cap_reached</c> true. It is also a <see cref="VpnDetectionException"/>.
     /// </exception>
     /// <exception cref="VpnDetectionException">
     /// The lookup failed. Read <see cref="VpnDetectionException.Kind"/>.
@@ -359,13 +360,11 @@ public sealed class VpnDetectionClient : IDisposable
     /// <see cref="MyIpAsync(CancellationToken)"/> and means something quite different: one is which
     /// address you are calling FROM, the other is what the key you are calling WITH may spend.
     /// <para>
-    /// Unlike a lookup there is no useful unauthenticated answer, so a client built without an API
-    /// key gets an unauthorized error rather than a partial one.
+    /// It answers for the key the client holds, so it needs one.
     /// </para>
     /// <para>
-    /// Usage counts against the ALLOWANCE WINDOW - on a paid plan the anniversary of the
-    /// subscription, not the calendar month and not the billing period, and on the free plan the
-    /// UTC day's lookups answered with every field - and it is the same number a lookup is gated on. It can lag by a few seconds, because
+    /// Usage counts against your organization's quota, from <c>WindowStart</c> to <c>WindowEnd</c>,
+    /// and it is the same number a lookup is gated on. It can lag by a few seconds, because
     /// requests are counted in memory and flushed in aggregate.
     /// </para>
     /// <para>
@@ -407,10 +406,9 @@ public sealed class VpnDetectionClient : IDisposable
     /// its error as its value, so one bad entry cannot lose the rest of the answers: the API reports
     /// a per-entry failure with the status the single lookup would have answered, and a chunk that
     /// fails as a whole marks every address in it. Iteration order is the order the addresses were
-    /// first seen in the input. The batch endpoint needs a paid plan: without a key every address in
-    /// a request of two or more carries an <see cref="ErrorKind.Unauthorized"/> error, and a
-    /// free-plan key's request of two or more a <see cref="ErrorKind.BadRequest"/> (HTTP 402). A
-    /// request of one address is answered as its lookup would be.
+    /// first seen in the input. The batch endpoint needs a paid plan: a free-plan key's request of two
+    /// or more addresses is a <see cref="ErrorKind.BadRequest"/> (HTTP 402). A request of one address
+    /// is answered as its lookup would be.
     /// </remarks>
     /// <exception cref="VpnDetectionException">
     /// <see cref="BatchOptions.Concurrency"/> is below 1, refused as

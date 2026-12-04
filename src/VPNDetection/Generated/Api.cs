@@ -79,14 +79,14 @@ namespace VPNDetection
         /// </summary>
         /// <remarks>
         /// Answers what is known about a single IPv4 or IPv6 address. Which fields
-        /// <br/>come back is decided by the presented key; with no key, on the free
-        /// <br/>plan, the answer is `ip`, `is_vpn`, the Tor and relay members,
-        /// <br/>`is_anycast`, `hostname`, `location` and `asn`; a free-plan key past its
-        /// <br/>day's full answers gets the same without `is_vpn`.
+        /// <br/>come back is decided by the presented key: on the free plan `ip`,
+        /// <br/>`is_vpn`, the Tor and relay members, `is_anycast`, `hostname`,
+        /// <br/>`location` and `asn`, on a paid plan every field, each until its
+        /// <br/>organization's quota is used.
         /// </remarks>
         /// <param name="ip">The IPv4 or IPv6 address to classify.</param>
         /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. With
-        /// <br/>every field, on a paid plan or a free key's full answers, the answer then carries
+        /// <br/>every field, on a paid plan, the answer then carries
         /// <br/>`user_agent`: the agent it names, and whether this address bears
         /// <br/>that out. Never kept, and nothing sent with a lookup feeds our data.</param>
         /// <returns>The classification. Present fields are those your plan includes; see
@@ -103,14 +103,14 @@ namespace VPNDetection
         /// </summary>
         /// <remarks>
         /// Answers what is known about a single IPv4 or IPv6 address. Which fields
-        /// <br/>come back is decided by the presented key; with no key, on the free
-        /// <br/>plan, the answer is `ip`, `is_vpn`, the Tor and relay members,
-        /// <br/>`is_anycast`, `hostname`, `location` and `asn`; a free-plan key past its
-        /// <br/>day's full answers gets the same without `is_vpn`.
+        /// <br/>come back is decided by the presented key: on the free plan `ip`,
+        /// <br/>`is_vpn`, the Tor and relay members, `is_anycast`, `hostname`,
+        /// <br/>`location` and `asn`, on a paid plan every field, each until its
+        /// <br/>organization's quota is used.
         /// </remarks>
         /// <param name="ip">The IPv4 or IPv6 address to classify.</param>
         /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. With
-        /// <br/>every field, on a paid plan or a free key's full answers, the answer then carries
+        /// <br/>every field, on a paid plan, the answer then carries
         /// <br/>`user_agent`: the agent it names, and whether this address bears
         /// <br/>that out. Never kept, and nothing sent with a lookup feeds our data.</param>
         /// <returns>The classification. Present fields are those your plan includes; see
@@ -211,7 +211,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("A rate limit with `Retry-After`, or without it a lookup with no key\npast its address\'s daily allowance, which a free API key answers past.\nA paid plan\'s overage cap is never a `429` by itself: it answers `200`\nwith the basics and `cap_reached` `true`, and a burst past it is\nrate limited as a free one is.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("A rate limit with `Retry-After`, or without it a spent quota: the\nkey\'s organization has used its quota, or a paid plan\'s overage cap,\nuntil it resets or the organization turns on overage or raises the\ncap in Billing.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -257,7 +257,7 @@ namespace VPNDetection
         /// <br/>made it. That is usually the point of asking.
         /// </remarks>
         /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. With
-        /// <br/>every field, on a paid plan or a free key's full answers, the answer then carries
+        /// <br/>every field, on a paid plan, the answer then carries
         /// <br/>`user_agent`: the agent it names, and whether this address bears
         /// <br/>that out. Never kept, and nothing sent with a lookup feeds our data.</param>
         /// <returns>The classification of your own address. Present fields are those
@@ -283,7 +283,7 @@ namespace VPNDetection
         /// <br/>made it. That is usually the point of asking.
         /// </remarks>
         /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. With
-        /// <br/>every field, on a paid plan or a free key's full answers, the answer then carries
+        /// <br/>every field, on a paid plan, the answer then carries
         /// <br/>`user_agent`: the agent it names, and whether this address bears
         /// <br/>that out. Never kept, and nothing sent with a lookup feeds our data.</param>
         /// <returns>The classification of your own address. Present fields are those
@@ -371,7 +371,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("A rate limit with `Retry-After`, or without it a lookup with no key\npast its address\'s daily allowance, which a free API key answers past.\nA paid plan\'s overage cap is never a `429` by itself: it answers `200`\nwith the basics and `cap_reached` `true`, and a burst past it is\nrate limited as a free one is.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("A rate limit with `Retry-After`, or without it a spent quota: the\nkey\'s organization has used its quota, or a paid plan\'s overage cap,\nuntil it resets or the organization turns on overage or raises the\ncap in Billing.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -417,16 +417,15 @@ namespace VPNDetection
         /// <br/>normalized form. An address that could not be answered sits in `errors`
         /// <br/>with the status and message the single lookup would have given, and
         /// <br/>never disturbs the others: a string that is not an address is a `400`
-        /// <br/>there. An overage cap reached part way through answers the remaining
-        /// <br/>entries with the basics and `cap_reached` `true`, in `results`.
+        /// <br/>there. A quota or overage cap reached part way through refuses each
+        /// <br/>remaining entry, a `429` in `errors`, as the single lookup would.
         /// <br/>
         /// <br/>The call itself fails only for the reasons below, and a `429` on the
-        /// <br/>call carries `Retry-After` unless a lookup with no key is past its
-        /// <br/>address's daily allowance: the batch is admitted or refused whole,
-        /// <br/>never per entry.
+        /// <br/>call always carries `Retry-After`: the batch is admitted or refused
+        /// <br/>whole by the rate limit, never per entry.
         /// <br/>
-        /// <br/>A batch needs a paid plan: without a key the call is refused with `401`,
-        /// <br/>and with a key on the free plan with `402`, unless it names one address,
+        /// <br/>A batch needs a paid plan: a key on the free plan is refused with `402`,
+        /// <br/>unless the batch names one address,
         /// <br/>which is answered as `GET /{ip}` would answer it, under the same rate
         /// <br/>limit. The free plan looks up one address at a time.
         /// </remarks>
@@ -454,16 +453,15 @@ namespace VPNDetection
         /// <br/>normalized form. An address that could not be answered sits in `errors`
         /// <br/>with the status and message the single lookup would have given, and
         /// <br/>never disturbs the others: a string that is not an address is a `400`
-        /// <br/>there. An overage cap reached part way through answers the remaining
-        /// <br/>entries with the basics and `cap_reached` `true`, in `results`.
+        /// <br/>there. A quota or overage cap reached part way through refuses each
+        /// <br/>remaining entry, a `429` in `errors`, as the single lookup would.
         /// <br/>
         /// <br/>The call itself fails only for the reasons below, and a `429` on the
-        /// <br/>call carries `Retry-After` unless a lookup with no key is past its
-        /// <br/>address's daily allowance: the batch is admitted or refused whole,
-        /// <br/>never per entry.
+        /// <br/>call always carries `Retry-After`: the batch is admitted or refused
+        /// <br/>whole by the rate limit, never per entry.
         /// <br/>
-        /// <br/>A batch needs a paid plan: without a key the call is refused with `401`,
-        /// <br/>and with a key on the free plan with `402`, unless it names one address,
+        /// <br/>A batch needs a paid plan: a key on the free plan is refused with `402`,
+        /// <br/>unless the batch names one address,
         /// <br/>which is answered as `GET /{ip}` would answer it, under the same rate
         /// <br/>limit. The free plan looks up one address at a time.
         /// </remarks>
@@ -544,7 +542,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("No API key was presented for more than one address, or the one\npresented is unknown, revoked, or expired.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("No API key was presented, or the one presented is unknown, revoked,\nor expired.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 402)
@@ -584,7 +582,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("The rate limit refused the whole call, transient and with\n`Retry-After`, or a batch of one address with no key is past its\naddress\'s daily allowance, without it; a reached overage cap answers\neach entry in a `200` instead, and a burst past it is rate limited as\na free one is.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("The rate limit refused the whole call, transient and with\n`Retry-After`; a spent quota refuses each entry in a `200` instead.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1317,13 +1315,11 @@ namespace VPNDetection
         /// </summary>
         /// <remarks>
         /// Answers what the presented key is, what plan is behind it, and what has
-        /// <br/>been spent against that plan's allowance in the current window.
+        /// <br/>been spent against that plan's quota in its current window.
         /// </remarks>
         /// <returns>The key's entitlements and consumption. On the free plan, Free,
-        /// <br/>usage is the UTC day's lookups answered with every field, against
-        /// <br/>its daily limit, and no hard limit, since nothing stops a lookup past
-        /// <br/>it: the basics have no cap. The daily limit is on the pricing
-        /// <br/>page, never fixed here.</returns>
+        /// <br/>usage is the lookups answered with the core answer, against its
+        /// <br/>quota, which is on the pricing page, never fixed here.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<Entitlement> MyEntitlementAsync()
         {
@@ -1336,13 +1332,11 @@ namespace VPNDetection
         /// </summary>
         /// <remarks>
         /// Answers what the presented key is, what plan is behind it, and what has
-        /// <br/>been spent against that plan's allowance in the current window.
+        /// <br/>been spent against that plan's quota in its current window.
         /// </remarks>
         /// <returns>The key's entitlements and consumption. On the free plan, Free,
-        /// <br/>usage is the UTC day's lookups answered with every field, against
-        /// <br/>its daily limit, and no hard limit, since nothing stops a lookup past
-        /// <br/>it: the basics have no cap. The daily limit is on the pricing
-        /// <br/>page, never fixed here.</returns>
+        /// <br/>usage is the lookups answered with the core answer, against its
+        /// <br/>quota, which is on the pricing page, never fixed here.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<Entitlement> MyEntitlementAsync(System.Threading.CancellationToken cancellationToken)
         {
@@ -3429,9 +3423,8 @@ namespace VPNDetection
 
     /// <summary>
     /// The union of every tier's answer. Every answer carries `ip`, `is_bogon`,
-    /// <br/>the Tor and relay members, `is_anycast`, `hostname`, `location` and
-    /// <br/>`asn`, with or without a key, and `is_vpn` all but a free-plan key's past
-    /// <br/>its day's full answers;
+    /// <br/>the Tor and relay members, `is_anycast`, `hostname`, `location`,
+    /// <br/>`asn` and `is_vpn`;
     /// <br/>each remaining field is present when your tier includes it, and absent
     /// <br/>otherwise. A client that must work across plans should treat an absent
     /// <br/>flag as unknown rather than as `false`.
@@ -3450,7 +3443,7 @@ namespace VPNDetection
         /// <summary>
         /// Whether the address is reserved space (RFC 1918, loopback, link-local,
         /// <br/>documentation ranges and their IPv6 equivalents), answered from the
-        /// <br/>address alone. Every answer, with or without a key.
+        /// <br/>address alone. Every answer.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_bogon")]
@@ -3459,8 +3452,7 @@ namespace VPNDetection
         /// <summary>
         /// Whether the address is VPN infrastructure. Keys off presence in the
         /// <br/>VPN dataset, so an unattributed range with no provider is still
-        /// <br/>`true`. Absent from a free-plan key's answer past its day's full
-        /// <br/>answers.
+        /// <br/>`true`.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_vpn")]
@@ -3473,13 +3465,13 @@ namespace VPNDetection
         public bool? IsHosting { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address is privacy relay or enterprise web gateway egress, such as iCloud Private Relay or Zscaler. Every answer, with or without a key.
+        /// Whether the address is privacy relay or enterprise web gateway egress, such as iCloud Private Relay or Zscaler. Every answer.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_relay")]
         public bool? IsRelay { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address is a Tor node. Every answer, with or without a key.
+        /// Whether the address is a Tor node. Every answer.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_tor")]
         public bool? IsTor { get; set; } = default!;
@@ -3521,7 +3513,7 @@ namespace VPNDetection
         public bool? IsPubproxy { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address is announced from many places at once, as a public DNS resolver's or a CDN's edge is. Every answer, with or without a key.
+        /// Whether the address is announced from many places at once, as a public DNS resolver's or a CDN's edge is. Every answer.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_anycast")]
         public bool? IsAnycast { get; set; } = default!;
@@ -3582,7 +3574,7 @@ namespace VPNDetection
         public ClassDetail? Hosting { get; set; } = default!;
 
         /// <summary>
-        /// Detail for `is_relay`. Empty when false. Every answer, with or without a key.
+        /// Detail for `is_relay`. Empty when false. Every answer.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("relay")]
         public ClassDetail? Relay { get; set; } = default!;
@@ -3684,7 +3676,7 @@ namespace VPNDetection
         public Company? Company { get; set; } = default!;
 
         /// <summary>
-        /// The name the address's reverse DNS (PTR) record points to, from our IP RDNS database; an empty string when it has none. Every answer, with or without a key.
+        /// The name the address's reverse DNS (PTR) record points to, from our IP RDNS database; an empty string when it has none. Every answer.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("hostname")]
         public string? Hostname { get; set; } = default!;
@@ -3701,12 +3693,10 @@ namespace VPNDetection
         public UserAgentVerdict? UserAgent { get; set; } = default!;
 
         /// <summary>
-        /// On every answer to a key, and on no other: `false` while the answer
-        /// <br/>has every field, `true` once its organization's allowance is used
-        /// <br/>and the answer has the basics: a free-plan key's full answers for
-        /// <br/>the UTC day, or a paid key's quota or overage cap. A paid key's
-        /// <br/>lookups answered past it are not billed, and raising or removing the
-        /// <br/>cap in Billing turns it `false` again.
+        /// On every answer, `false`: a key past its organization's quota, or a
+        /// <br/>paid key's overage cap, is refused with a `429` rather than answered
+        /// <br/>(since 2026-12-04), and the member stays for the clients that read
+        /// <br/>it.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cap_reached")]
@@ -4075,7 +4065,7 @@ namespace VPNDetection
 
     /// <summary>
     /// Where the address is: the fields of our IP Country database on every
-    /// <br/>answer, with or without a key, and our IP Geolocation database's finer
+    /// <br/>answer, and our IP Geolocation database's finer
     /// <br/>ones on a paid plan. Each field your plan includes is present whenever
     /// <br/>the object is, so an address in no country, or a private one, answers
     /// <br/>empty strings and zeros.
@@ -4217,8 +4207,7 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// The autonomous system that announces the address. Every answer, with or
-    /// <br/>without a key.
+    /// The autonomous system that announces the address. Every answer.
     /// <br/>Each field is present whenever the object is: `asn` is 0 and the rest
     /// <br/>empty where no announcement covers the address.
     /// <br/>
@@ -5534,8 +5523,7 @@ namespace VPNDetection
         /// <summary>
         /// The plan the organization is on, as an identifier that is never
         /// <br/>renamed or reused: `free` for the free plan, or a paid plan's key.
-        /// <br/>Compare against it and show `name`. On `free`, usage counts the UTC
-        /// <br/>day's lookups answered with every field. The Data plan is a key
+        /// <br/>Compare against it and show `name`. The Data plan is a key
         /// <br/>per quota (`data_1`, `data_2` and on), each named Data.
         /// <br/>
         /// </summary>
@@ -5592,10 +5580,11 @@ namespace VPNDetection
         public long Quota { get; set; } = default!;
 
         /// <summary>
-        /// Where full answers stop: past it, a paid key is answered with
-        /// <br/>the basics and `cap_reached: true`, uncharged, until the
-        /// <br/>window ends or the cap is raised. NULL means never, which is the
-        /// <br/>normal state of an uncapped paid plan and is not the same as zero.
+        /// Where the plan's answers stop: past it, a key is refused with a
+        /// <br/>`429` without `Retry-After`, uncharged, until the window ends or
+        /// <br/>the cap is raised. On the free plan it is the quota. NULL means
+        /// <br/>never, which is the
+        /// <br/>normal state of a paid plan with no overage cap and is not the same as zero.
         /// <br/>Above the quota and below this, requests are served and billed as
         /// <br/>overage.
         /// <br/>
@@ -5604,16 +5593,14 @@ namespace VPNDetection
         public long? HardLimit { get; set; } = default!;
 
         /// <summary>
-        /// When the current allowance period began. On the free plan, the
-        /// <br/>start of the UTC day.
+        /// When the current quota's window began.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("window_start")]
         public System.DateTimeOffset WindowStart { get; set; } = default!;
 
         /// <summary>
-        /// When the allowance next resets. On the free plan, the start of the
-        /// <br/>next UTC day.
+        /// When the quota next resets.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("window_end")]

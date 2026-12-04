@@ -8,7 +8,8 @@ namespace VPNDetection;
 /// so null and <c>false</c> are genuinely different answers: null is "not in your plan",
 /// <c>false</c> is "checked, and no". Write <c>result.IsHosting ?? false</c> when you only care
 /// whether the address is flagged, and compare against <c>null</c> when the difference matters.
-/// <see cref="IsVpn"/> is a <c>bool?</c> too: it is null on an answer that has the basics alone, which
+/// <see cref="IsVpn"/> is a <c>bool?</c> too: it is null on an answer that does not carry it, such as one
+/// with <c>cap_reached</c> true, which
 /// <see cref="VpnDetectionClient.LookupAsync(string, CancellationToken)"/> raises as
 /// <see cref="CappedAnswerException"/> and carries as <see cref="VpnDetectionException.Result"/>.</para>
 /// <para>A detail object that is present but empty (<see cref="Web"/>'s empty list) means the flag
@@ -119,10 +120,11 @@ public sealed class Result
     public string Ip => raw.Ip;
 
     /// <summary>
-    /// Whether the address is VPN infrastructure. On every answer that has every field, with or
-    /// without a key. Null on an answer with the basics alone, the one a call raises as
-    /// <see cref="CappedAnswerException"/> and carries as <see cref="VpnDetectionException.Result"/>:
-    /// a null then means "not in this answer", never "not a VPN".
+    /// Whether the address is VPN infrastructure. In the core answer, so on every answer a free
+    /// key gets. Null on an answer that does not carry it, such as one with <c>cap_reached</c> true,
+    /// which a call raises as <see cref="CappedAnswerException"/> and carries as
+    /// <see cref="VpnDetectionException.Result"/>: a null then means "not in this answer", never
+    /// "not a VPN".
     /// </summary>
     public bool? IsVpn => raw.IsVpn;
 
@@ -136,10 +138,10 @@ public sealed class Result
     /// <summary>Whether the address belongs to a hosting or cloud provider. On a paid plan.</summary>
     public bool? IsHosting => raw.IsHosting;
 
-    /// <summary>Whether the address is a privacy relay egress. On every answer, with or without a key.</summary>
+    /// <summary>Whether the address is a privacy relay egress. On every answer, a free key's included.</summary>
     public bool? IsRelay => raw.IsRelay;
 
-    /// <summary>Whether the address is a Tor node. On every answer, with or without a key.</summary>
+    /// <summary>Whether the address is a Tor node. On every answer, a free key's included.</summary>
     public bool? IsTor => raw.IsTor;
 
     /// <summary>Whether the address belongs to a CDN. On a paid plan.</summary>
@@ -162,7 +164,7 @@ public sealed class Result
 
     /// <summary>
     /// Whether the address is announced from many places at once, as a public DNS resolver's or a
-    /// CDN's edge is. On every answer, with or without a key.
+    /// CDN's edge is. On every answer, a free key's included.
     /// </summary>
     public bool? IsAnycast => raw.IsAnycast;
 
@@ -199,10 +201,10 @@ public sealed class Result
     /// <summary>Detail behind <see cref="IsHosting"/>. Empty when it is false. On a paid plan.</summary>
     public ClassDetail? Hosting => raw.Hosting;
 
-    /// <summary>Detail behind <see cref="IsRelay"/>. Empty when it is false. On every answer, with or without a key.</summary>
+    /// <summary>Detail behind <see cref="IsRelay"/>. Empty when it is false. On every answer, a free key's included.</summary>
     public ClassDetail? Relay => raw.Relay;
 
-    /// <summary>Detail behind <see cref="IsTor"/>. Empty when it is false. On every answer, with or without a key.</summary>
+    /// <summary>Detail behind <see cref="IsTor"/>. Empty when it is false. On every answer, a free key's included.</summary>
     public ClassDetail? Tor => raw.Tor;
 
     /// <summary>Detail behind <see cref="IsCdn"/>. Empty when it is false. On a paid plan.</summary>
@@ -259,14 +261,14 @@ public sealed class Result
     public UserAgentVerdict? UserAgent => raw.UserAgent;
 
     /// <summary>
-    /// Where the address is, on every answer, with or without a key: the country and its currency on
+    /// Where the address is, on every answer, a free key's included: the country and its currency on
     /// every plan, and the region, city and coordinates on a paid one, null on a plan without them.
     /// A field your plan includes is an empty string or zero where it is not known.
     /// </summary>
     public Location? Location => raw.Location;
 
     /// <summary>
-    /// The AS announcing the address, on every answer, with or without a key, its country and RPKI
+    /// The AS announcing the address, on every answer, a free key's included, its country and RPKI
     /// status included: <see cref="VPNDetection.Asn.Number"/> is 0 where none does. Its
     /// <see cref="VPNDetection.Asn.Type"/> is a paid plan's, and is null on an answer without it.
     /// </summary>
@@ -277,7 +279,7 @@ public sealed class Result
 
     /// <summary>
     /// The name the address's reverse DNS (PTR) record points to, empty when it has none. On every
-    /// answer, with or without a key.
+    /// answer, a free key's included.
     /// </summary>
     public string? Hostname => raw.Hostname;
 
@@ -285,11 +287,10 @@ public sealed class Result
     public AbuseContact? Abuse => raw.Abuse;
 
     /// <summary>
-    /// On every answer to a key: <c>false</c> while the answer has every field, <c>true</c> once the
-    /// organization's allowance is used (a free key's full answers for the UTC day, or a paid key's
-    /// quota or overage cap) and the answer has the basics. A <c>true</c> never reaches a caller as
-    /// a returned <see cref="Result"/>: the call raises <see cref="CappedAnswerException"/>
-    /// carrying it as <see cref="VpnDetectionException.Result"/>. Null on a keyless answer.
+    /// <c>false</c> on every answer served today. An answer with <c>true</c> (none is today) never
+    /// reaches a caller as a returned <see cref="Result"/>: the call raises
+    /// <see cref="CappedAnswerException"/> carrying it as <see cref="VpnDetectionException.Result"/>.
+    /// Null on an answer that does not carry it.
     /// </summary>
     public bool? CapReached => raw.CapReached;
 

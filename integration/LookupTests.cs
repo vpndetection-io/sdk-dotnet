@@ -1,7 +1,5 @@
 using System.Text.Json;
 
-using VPNDetection.Middleware;
-
 using Xunit;
 
 namespace VPNDetection.Integration;
@@ -10,11 +8,11 @@ namespace VPNDetection.Integration;
 //
 // Nothing here pins a field COUNT. The tiers are asserted as a RELATION, each one serving a
 // superset of the tier below it, so a pricing change stays a pricing change instead of arriving as
-// a red SDK build. What a served answer must satisfy on every tier: ip always, and is_vpn but on the
-// basics of a key past its organization's full answers for the day, which say so with cap_reached
-// true and are raised as quota_exceeded with the answer as its result; a present flag is a real
-// boolean; a field a higher tier serves is ABSENT on a lower one rather than false;
-// a populated detail object carries its documented keys; an empty one means its flag is false.
+// a red SDK build. What a served answer must satisfy on every tier: ip and is_vpn always, bar an
+// answer carrying cap_reached true (none is served today), which is raised as quota_exceeded with the
+// answer as its result; a present flag is a real boolean; a field a higher tier serves is ABSENT on a
+// lower one rather than false; a populated detail object carries its documented keys; an empty one
+// means its flag is false.
 public class LookupTests
 {
     [Fact]
@@ -27,7 +25,7 @@ public class LookupTests
         Staging.AssertServedByTier(fixture);
     }
 
-    // The AS's type is a paid plan's, so a keyless answer may or may not carry it: a type that is
+    // The AS's type is a paid plan's, so an answer may or may not carry it: a type that is
     // there reads as served, and one the wire left out reads null.
     [Fact]
     public async Task ALookupWithoutAKeyReadsTheAsTypeWhetherTheAnswerCarriesItOrNot()
@@ -72,10 +70,7 @@ public class LookupTests
                 continue;
             }
             var lower = TierFields(below);
-            // A free key past its organization's full answers for the day gets the basics, which
-            // lack the one member a keyless answer carries, is_vpn.
-            var held = rung.Tier == "free" && Staging.Capped(fixture) ? new[] { "is_vpn" } : [];
-            foreach (var field in lower.Where(field => !held.Contains(field)))
+            foreach (var field in lower)
             {
                 Assert.True(fields.Contains(field), $"{rung.Tier} drops {field}, which {below.Tier.Tier} serves");
             }
@@ -88,10 +83,7 @@ public class LookupTests
                     $"{rung.Tier} answers {fields.Count} field(s) and {below.Tier.Tier} "
                     + $"answers {lower.Count}, so it is no wider");
             }
-            if (rung.Tier != "free")
-            {
-                below = fixture;
-            }
+            below = fixture;
         }
     }
 
@@ -100,49 +92,22 @@ public class LookupTests
     private static HashSet<string> TierFields(Fixture fixture)
         => fixture.ServedFields.Where(field => field != "cap_reached").ToHashSet();
 
+    // A free key's answer is the core answer, is_vpn included, and never a paid field. Its
+    // organization's quota can be spent, which is a 429 raised as quota_exceeded and no answer at all.
     [Fact]
-    public async Task AFreePlanKeysAnswerIsInFullOrRaisedAsTheBasicsAndSaysWhich()
+    public async Task AFreePlanKeysAnswerIsTheCoreAnswerAndNeverRaisedAsCapped()
     {
         Rung.Free.SkipUnlessKeyed();
         var fixture = await Staging.AnswerFor(Rung.Free);
         var raw = fixture.Raw;
 
-        Assert.True(raw.TryGetProperty("cap_reached", out var capped), "a key's answer carries cap_reached");
-        Assert.True(capped.ValueKind is JsonValueKind.True or JsonValueKind.False);
-        // The organization's first answers of the UTC day have every field and the rest the basics:
-        // which half a run sees depends on how many lookups the day has seen. is_vpn is on every
-        // answer but the basics.
-        Assert.Equal(capped.ValueKind == JsonValueKind.False, raw.TryGetProperty("is_hosting", out _));
-        Assert.Equal(capped.ValueKind == JsonValueKind.False, raw.TryGetProperty("is_vpn", out _));
-        if (capped.ValueKind == JsonValueKind.True)
-        {
-            var error = fixture.Raised ?? throw new Xunit.Sdk.XunitException("the basics were returned, not raised");
-            Assert.Equal(ErrorKind.QuotaExceeded, error.Kind);
-            Assert.False(error.Retryable);
-            Assert.Equal(200, error.StatusCode);
-            Assert.True(error.Result!.CapReached);
-        }
-        else
-        {
-            Assert.Null(fixture.Raised);
-            Assert.False(fixture.Result.CapReached);
-        }
-    }
-
-    // The basics have no is_vpn, and the client reads it null and keeps it among the members the
-    // wire left out, so a condition on it is a plan gap and a false is never read for an answer.
-    [Fact]
-    public async Task AFreePlanKeysBasicsLeaveIsVpnOutAndReadItNull()
-    {
-        Rung.Free.SkipUnlessKeyed();
-        var fixture = await Staging.AnswerFor(Rung.Free);
-        Assert.SkipUnless(Staging.Capped(fixture), "this organization's full answers for the day are not used up");
-
-        Assert.False(fixture.Raw.TryGetProperty("is_vpn", out _));
-        Assert.Null(fixture.Result.IsVpn);
-        Assert.Equal(
-            new[] { "is_vpn" },
-            Condition.MissingMembers(new[] { new Condition { ["is_vpn"] = true } }, fixture.Result));
+        Assert.True(raw.GetProperty("is_vpn").ValueKind is JsonValueKind.True or JsonValueKind.False);
+        Assert.Equal(raw.GetProperty("is_vpn").GetBoolean(), fixture.Result.IsVpn);
+        Assert.False(raw.TryGetProperty("is_hosting", out _), "is_hosting is a paid field");
+        Assert.False(raw.TryGetProperty("company", out _), "company is a paid field");
+        Assert.Null(fixture.Result.IsHosting);
+        Assert.Null(fixture.Raised);
+        Assert.NotEqual(true, fixture.Result.CapReached);
     }
 
     [Fact]
@@ -170,28 +135,16 @@ public class LookupTests
     public async Task AFreePlanKeysBatchOfOneIsAnswered()
     {
         Rung.Free.SkipUnlessKeyed();
-        var (client, recorder) = Staging.ClientFor(Rung.Free);
+        var (client, _) = Staging.ClientFor(Rung.Free);
         using (client)
         {
             var answers = await client.LookupBatchAsync(new[] { Staging.Probe });
 
-            // Answered in full, or the basics raised as that entry's error with the answer as its result.
+            // Answered as its lookup would be, with the answer a free key gets.
             var answer = answers[Staging.Probe];
-            var served = recorder.JsonBody("/batch").GetProperty("results").GetProperty(Staging.Probe);
-            Assert.True(
-                served.TryGetProperty("cap_reached", out var capped)
-                    && capped.ValueKind is JsonValueKind.True or JsonValueKind.False,
-                "the answer carries cap_reached");
-            if (capped.ValueKind == JsonValueKind.True)
-            {
-                var error = answer.Error ?? throw new Xunit.Sdk.XunitException("a capped entry is that entry's error");
-                Assert.Equal(ErrorKind.QuotaExceeded, error.Kind);
-                Assert.True(error.Result!.CapReached);
-            }
-            else
-            {
-                Assert.True(answer.IsSuccess, $"a free-plan key's batch of one failed: {answer.Error?.Message}");
-            }
+            Assert.True(answer.IsSuccess, $"a free-plan key's batch of one failed: {answer.Error?.Message}");
+            Assert.NotEqual(true, answer.Result!.CapReached);
+            Assert.Equal(Staging.Probe, answer.Result.Ip);
         }
     }
 

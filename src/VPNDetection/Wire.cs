@@ -214,7 +214,7 @@ internal static class Wire
 
     /// <summary>
     /// A per-entry failure inside a successful batch: the status the single lookup would have
-    /// answered, and its message, with no headers at all - so a 429 here is a spent allowance,
+    /// answered, and its message, with no headers at all - so a 429 here is a spent quota,
     /// which is the only kind the API puts in an entry.
     /// </summary>
     internal static VpnDetectionException FromEntry(int status, string message)
@@ -229,7 +229,7 @@ internal static class Wire
         400 => ErrorKind.BadRequest,
         401 => ErrorKind.Unauthorized,
         403 => ErrorKind.Forbidden,
-        // Present means transient, absent means an allowance is spent. Nothing else in the
+        // Present means transient, absent means a quota is spent. Nothing else in the
         // response separates the two.
         429 => retryAfter is null ? ErrorKind.QuotaExceeded : ErrorKind.RateLimited,
         // Any other 4xx is a CLIENT error. Falling through to ServerError would make it retryable,
@@ -327,7 +327,7 @@ internal static class Wire
 
     /// <summary>
     /// A <c>Retry-After</c> value as a wait, or null when it is in neither of its two forms, which
-    /// on a 429 reads as a spent allowance. Seconds past <see cref="int.MaxValue"/> are no wait
+    /// on a 429 reads as a spent quota. Seconds past <see cref="int.MaxValue"/> are no wait
     /// either.
     /// </summary>
     internal static TimeSpan? ParseRetryAfter(string? value)
@@ -495,7 +495,7 @@ internal partial class WireClient
     };
 
     // Members the spec leaves optional and types as never null: the AS's `type`, which the free plan's
-    // answer lacks, and `is_vpn`, which an answer past an organization's full answers lacks. Their
+    // answer lacks, and `is_vpn`, which an answer whose `cap_reached` is true lacks. Their
     // public types are nullable and read null where the wire left them out, so they are not in the
     // table above, and one that is there as null is still no answer this client can read.
     internal static readonly IReadOnlyDictionary<Type, string[]> OptionalNeverNull = new Dictionary<Type, string[]>

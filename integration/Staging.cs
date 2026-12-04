@@ -114,9 +114,9 @@ internal static class Staging
             var (client, recorder) = ClientFor(rung);
             using (client)
             {
-                // A key whose organization's lookups with every field are used is answered with the
-                // basics, which the client raises as quota_exceeded carrying them: the fixture holds
-                // that answer and the error that carried it.
+                // An answer carrying cap_reached true (none is served today) is raised by the client
+                // as quota_exceeded carrying it: the fixture holds that answer and the error that
+                // carried it. A spent quota is a 429 with no answer, and fails the call as it should.
                 Result result;
                 VpnDetectionException? raised = null;
                 try
@@ -131,7 +131,7 @@ internal static class Staging
                 var fixture = new Fixture(rung, result, recorder.JsonBody("/" + Probe), recorder.CarriedKey, raised);
                 // Checked here rather than in one test, so no comparison anywhere can be made
                 // against a tier that silently ran unauthenticated: an empty or unsent key answers
-                // the keyless shape, which satisfies every containment check vacuously.
+                // a narrower shape, which satisfies every containment check vacuously.
                 Assert.True(
                     rung.Secret is null || fixture.CarriedKey,
                     $"the {rung.Tier} key never reached the wire");
@@ -156,8 +156,8 @@ internal static class Staging
     private static void AssertShape(string tier, Result result, JsonElement raw)
     {
         Assert.Equal(JsonValueKind.String, raw.GetProperty("ip").ValueKind);
-        // On every answer but the basics a capped key gets, which carry cap_reached true and, raised
-        // as quota_exceeded, hold no is_vpn: the client reads it null, never false.
+        // On every answer served, bar one carrying cap_reached true (none today), which is raised as
+        // quota_exceeded and holds no is_vpn: the client reads it null, never false.
         if (raw.TryGetProperty("is_vpn", out var served))
         {
             Assert.True(
@@ -169,7 +169,7 @@ internal static class Staging
         {
             Assert.True(
                 raw.TryGetProperty("cap_reached", out var capped) && capped.ValueKind == JsonValueKind.True,
-                $"{tier}: is_vpn is absent, and only the basics of a capped key (cap_reached true) lack it");
+                $"{tier}: is_vpn is absent, and only an answer carrying cap_reached true lacks it");
             Assert.Null(result.IsVpn);
         }
 
@@ -262,10 +262,6 @@ internal static class Staging
         var property = typeof(Result).GetProperty(Pascal(wire));
         return property?.GetValue(result);
     }
-
-    /// <summary>Whether a key's answer is the basics: its organization's lookups with every field are used up.</summary>
-    internal static bool Capped(Fixture fixture)
-        => fixture.Raw.TryGetProperty("cap_reached", out var capped) && capped.ValueKind == JsonValueKind.True;
 
     /// <summary>Whether the client models this wire name at all.</summary>
     /// <remarks>

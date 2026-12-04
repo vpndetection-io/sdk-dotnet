@@ -14,8 +14,8 @@ namespace VPNDetection.Middleware;
 
 /// <summary>How a middleware behaves.</summary>
 /// <remarks>
-/// Everything is optional except that you almost certainly want an <see cref="ApiKey"/> on a paid
-/// plan: without one a lookup answers only the free plan's fields.
+/// Pass an <see cref="ApiKey"/>: a free key answers the core answer on its organization's quota, and
+/// the Data plan answers every field. Everything else is optional.
 ///
 /// <para>Deliberately not sealed: an adapter adds the one or two settings that only its framework
 /// has (ASP.NET Core's <c>OnBlocked</c>) by deriving, which keeps a single flat options object at
@@ -75,9 +75,8 @@ public class MiddlewareOptions<TRequest>
     /// instance. Defaults to Console.Error.
     /// </summary>
     /// <remarks>
-    /// A key whose organization's lookups with every field are used is answered with the basics, and
-    /// the client raises <see cref="CappedAnswerException"/> for that answer. The middleware treats
-    /// it as any failed lookup: the request passes with nothing attached (<see cref="FailClosed"/>
+    /// A lookup the API answers with <c>cap_reached</c> true (none is today) is raised by the client
+    /// as <see cref="CappedAnswerException"/>. The middleware treats it as any failed lookup: the request passes with nothing attached (<see cref="FailClosed"/>
     /// refuses it) and this is the one loud signal that your protection has stopped. A request
     /// whose lookup was not capped logs nothing.
     /// </remarks>
@@ -94,8 +93,9 @@ public class MiddlewareOptions<TRequest>
     /// other agent, or none, is not sent, since its verdict could only be <c>Not_bot</c>. One
     /// address is looked up with at most <see cref="CrawlerAgents.MaxAgentsPerAddress"/> crawler
     /// agents an hour: past those its lookup sends none, and a request passes as a crawler only
-    /// where the answer's <c>Bot.Verified</c> is true. A keyless client is never answered a
-    /// verdict, so nothing is let through and <see cref="OnMissingField"/> says so once. A condition naming <c>user_agent</c>
+    /// where the answer's <c>Bot.Verified</c> is true. A <c>user_agent</c> verdict comes with the Data
+    /// plan alone, so on a free key nothing is let through and <see cref="OnMissingField"/> says so once.
+    /// A condition naming <c>user_agent</c>
     /// (<c>{ "user_agent": { "verdict": "spoofed" } }</c>) can match only with this on.
     /// </remarks>
     public bool AllowBots { get; set; }
@@ -221,7 +221,7 @@ public sealed class Core<TRequest>
         if (agent is not null && !result.IsBogon && result.UserAgent is null)
         {
             Report("AllowBots sent the request's user agent, and the answer carries no user_agent "
-                + "verdict, so no crawler is let through: a keyless client is never answered one.");
+                + "verdict, so no crawler is let through: only the Data plan is answered one.");
         }
         // Past the bound no agent was sent, so the operator's own word for the address is the claim.
         var verified = crawler && (agent is null
