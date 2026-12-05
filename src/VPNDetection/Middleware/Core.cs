@@ -71,14 +71,16 @@ public class MiddlewareOptions<TRequest>
     public Action<string>? OnWarn { get; set; }
 
     /// <summary>
-    /// Where the error a capped lookup is logged goes, at most once a minute per middleware
+    /// Where the error a lookup past its quota is logged goes, at most once a minute per middleware
     /// instance. Defaults to Console.Error.
     /// </summary>
     /// <remarks>
-    /// A lookup the API answers with <c>cap_reached</c> true (none is today) is raised by the client
-    /// as <see cref="CappedAnswerException"/>. The middleware treats it as any failed lookup: the request passes with nothing attached (<see cref="FailClosed"/>
+    /// A key past its quota is answered with a 429 <c>quota_exceeded</c> and no answer, and a lookup
+    /// the API answers with <c>cap_reached</c> true (none is today) is raised by the client as
+    /// <see cref="CappedAnswerException"/>, of the same kind. The middleware treats either as any
+    /// failed lookup: the request passes with nothing attached (<see cref="FailClosed"/>
     /// refuses it) and this is the one loud signal that your protection has stopped. A request
-    /// whose lookup was not capped logs nothing.
+    /// whose lookup failed for another reason, or did not fail, logs nothing here.
     /// </remarks>
     public Action<string>? OnError { get; set; }
 
@@ -119,7 +121,7 @@ public sealed class Core<TRequest>
     private readonly ConcurrentDictionary<string, bool> warned = new();
     private readonly ISystemClock? clock;
     private AgentMemory? agents;
-    // When the capped lookup last logged, in ticks of the clock; 0 until it has.
+    // When a lookup past its quota last logged, in ticks of the clock; 0 until it has.
     private long cappedLoggedAt;
 
     /// <param name="defaultIpSelector">
@@ -130,7 +132,7 @@ public sealed class Core<TRequest>
     {
     }
 
-    // The suite moves the clock the crawler agents' hour and the capped log's minute are read from.
+    // The suite moves the clock the crawler agents' hour and the quota log's minute are read from.
     internal Core(
         MiddlewareOptions<TRequest> options, Func<TRequest, string?> defaultIpSelector, ISystemClock? clock)
     {
@@ -205,11 +207,11 @@ public sealed class Core<TRequest>
         }
         catch (VpnDetectionException e)
         {
-            // A capped lookup is a failed one: nothing attached, no condition evaluated, and the
-            // one signal that the protection has stopped is this log.
-            if (e is CappedAnswerException)
+            // A lookup past its quota, a 429 or a capped answer, is a failed one: nothing attached, no
+            // condition evaluated, and the one signal that the protection has stopped is this log.
+            if (e.Kind == ErrorKind.QuotaExceeded)
             {
-                LogCapped(e);
+                LogQuotaExceeded(e);
             }
             return new Lookup(options.FailClosed, ip, null, e);
         }
@@ -268,9 +270,9 @@ public sealed class Core<TRequest>
         }
     }
 
-    // Every capped lookup is the same news, so it is logged once a minute however many requests are
-    // capped, and the first one at once.
-    private void LogCapped(VpnDetectionException error)
+    // Every lookup past its quota is the same news, so it is logged once a minute however many requests
+    // are refused, and the first one at once: a capped answer and a spent quota share the minute.
+    private void LogQuotaExceeded(VpnDetectionException error)
     {
         var now = (clock?.UtcNow ?? DateTimeOffset.UtcNow).UtcTicks;
         while (true)

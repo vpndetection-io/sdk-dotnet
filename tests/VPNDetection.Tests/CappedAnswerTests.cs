@@ -310,15 +310,15 @@ public class CappedAnswerTests
     }
 
     [Fact]
-    public async Task AnUncappedRequestLogsNothingAndAFailureThatIsNotCappedNeitherDoes()
+    public async Task AnUncappedRequestLogsNothingAndAFailureThatIsNotQuotaExceededNeitherDoes()
     {
         var logged = new List<string>();
         var full = CoreFor($$"""{"ip":"{{Ip}}","is_vpn":true,"cap_reached":false}""", logged.Add);
-        var spent = new Core<string>(
+        var failing = new Core<string>(
             new MiddlewareOptions<string>
             {
                 Client = Stub.Client(
-                    new StubHandler(_ => StubHandler.Json(new Route("""{"error":"spent"}""", 429))),
+                    new StubHandler(_ => StubHandler.Json(new Route("""{"error":"boom"}""", 500))),
                     new VpnDetectionClientOptions { Retries = 0 }),
                 BlockCondition = [new Condition { ["is_vpn"] = true }],
                 OnError = logged.Add,
@@ -326,7 +326,7 @@ public class CappedAnswerTests
             request => request);
 
         var answered = await full.EvaluateAsync(Ip);
-        var failed = await spent.EvaluateAsync(Ip);
+        var failed = await failing.EvaluateAsync(Ip);
 
         Assert.True(answered!.Blocked);
         Assert.NotNull(answered.Result);
