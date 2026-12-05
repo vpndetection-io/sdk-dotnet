@@ -79,6 +79,9 @@ public class MiddlewareTests
     [InlineData("free-anycast-hostname", """{"hostname":["dns.google","one.one.one.one"]}""")]
     [InlineData("paid-verified-bot", """{"is_bot":true}""")]
     [InlineData("paid-verified-bot", """{"bot":{"verified":true,"provider":"google"}}""")]
+    [InlineData("max-full-shape", """{"is_ispproxy":true}""")]
+    [InlineData("max-full-shape", """{"ispproxy":{"confidence":"medium"}}""")]
+    [InlineData("max-full-shape", """{"ispproxy":{"provider":"brightdata","first_seen":"2026-08-11"}}""")]
     public async Task AConditionReachesEveryMemberAnAnswerServes(string corpusCase, string condition)
     {
         var c = Corpus.Data.GetProperty("lookup").EnumerateArray()

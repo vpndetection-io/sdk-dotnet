@@ -45,7 +45,7 @@ An answer whose `CapReached` is true (none is today) is never returned: it raise
 
 ### On the Data plan
 
-The Data plan answers every field: `is_hosting`, `is_cdn` and the four proxy flags as well, and the provider (its ID and its name), confidence and last-seen detail behind each flag; `is_carrier`, `is_satellite`, `is_ssh`, `is_smtp`, `is_web`, `is_dns_resolver` and `is_bittorrent`, with the detail behind each; `is_bot` (whether a bot such as a crawler uses the address) and `bot` (whose bot it is and whether its operator vouches for the address); the AS's `type`; `user_agent`, when you send the user agent of the request you are deciding on (below); the location's region, city, postal code and coordinates; and the address's `company` and `abuse` contact. A lookup throws `QuotaExceeded` once a key's organization has spent its quota, or a paid key has reached its overage cap ([Errors](#errors)).
+The Data plan answers every field: `is_hosting`, `is_cdn` and the five proxy flags as well (`is_ispproxy`, with its `ispproxy` detail, is an ISP proxy: a proxy server in a datacenter, on address space an internet service provider registers or announces), and the provider (its ID and its name), confidence and last-seen detail behind each flag; `is_carrier`, `is_satellite`, `is_ssh`, `is_smtp`, `is_web`, `is_dns_resolver` and `is_bittorrent`, with the detail behind each; `is_bot` (whether a bot such as a crawler uses the address) and `bot` (whose bot it is and whether its operator vouches for the address); the AS's `type`; `user_agent`, when you send the user agent of the request you are deciding on (below); the location's region, city, postal code and coordinates; and the address's `company` and `abuse` contact. A lookup throws `QuotaExceeded` once a key's organization has spent its quota, or a paid key has reached its overage cap ([Errors](#errors)).
 
 ```csharp
 var result = await client.LookupAsync("45.83.91.1");
@@ -339,7 +339,7 @@ Each redirect URI must be https on a public host name, or http on a loopback add
 
 ### Absent is not false
 
-A free key's answer leaves out `IsHosting`, `IsCdn`, the four proxy flags, the seven network and service flags from `IsCarrier` to `IsBittorrent`, `IsBot`, `Bot`, `Company`, `Abuse`, the AS's `Type` and the location's finer fields, and of the detail behind each flag it answers only Tor's and relay's. An answer carries `CapReached`: `false` on every answer today; one whose `CapReached` is true is raised, as [A capped answer raises](#a-capped-answer-raises) says. The flags, `IsVpn` and `Asn.Type` are nullable (`bool?`, `string?`), where `null` means "not in this answer" rather than "checked, and no".
+A free key's answer leaves out `IsHosting`, `IsCdn`, the five proxy flags (`IsIspproxy` and `Ispproxy` among them), the seven network and service flags from `IsCarrier` to `IsBittorrent`, `IsBot`, `Bot`, `Company`, `Abuse`, the AS's `Type` and the location's finer fields, and of the detail behind each flag it answers only Tor's and relay's. An answer carries `CapReached`: `false` on every answer today; one whose `CapReached` is true is raised, as [A capped answer raises](#a-capped-answer-raises) says. The flags, `IsVpn` and `Asn.Type` are nullable (`bool?`, `string?`), where `null` means "not in this answer" rather than "checked, and no".
 
 ```csharp
 result.IsHosting ?? false   // when you only want the flag

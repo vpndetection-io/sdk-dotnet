@@ -35,6 +35,7 @@ internal static class Served
         Put(served, "is_resproxy", result.IsResproxy);
         Put(served, "is_dcproxy", result.IsDcproxy);
         Put(served, "is_mobproxy", result.IsMobproxy);
+        Put(served, "is_ispproxy", result.IsIspproxy);
         Put(served, "is_pubproxy", result.IsPubproxy);
         Put(served, "is_anycast", result.IsAnycast);
         Put(served, "is_carrier", result.IsCarrier);
@@ -53,6 +54,7 @@ internal static class Served
         PutDetail(served, "resproxy", result.Resproxy);
         PutDetail(served, "dcproxy", result.Dcproxy);
         PutDetail(served, "mobproxy", result.Mobproxy);
+        PutDetail(served, "ispproxy", result.Ispproxy);
         PutDetail(served, "pubproxy", result.Pubproxy);
         PutDetail(served, "carrier", result.Carrier);
         PutDetail(served, "satellite", result.Satellite);

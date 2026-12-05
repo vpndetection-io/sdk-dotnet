@@ -31,6 +31,8 @@ internal static class Staging
         ["resproxy"] = new(ProxyKeys, Array.Empty<string>()),
         ["dcproxy"] = new(ProxyKeys, Array.Empty<string>()),
         ["mobproxy"] = new(ProxyKeys, Array.Empty<string>()),
+        ["ispproxy"] = new(
+            new[] { "provider", "provider_name", "first_seen", "last_seen", "confidence" }, Array.Empty<string>()),
         ["carrier"] = new(new[] { "name", "mcc", "mnc", "country", "confidence" }, Array.Empty<string>()),
         ["satellite"] = new(
             new[] { "provider", "provider_name", "orbit", "segment", "country", "asn", "confidence" },

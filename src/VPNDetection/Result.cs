@@ -49,6 +49,7 @@ public sealed class Result
             IsResproxy = false,
             IsDcproxy = false,
             IsMobproxy = false,
+            IsIspproxy = false,
             IsPubproxy = false,
             IsAnycast = false,
             IsCarrier = false,
@@ -67,6 +68,7 @@ public sealed class Result
             Resproxy = new ProxyDetail(),
             Dcproxy = new ProxyDetail(),
             Mobproxy = new ProxyDetail(),
+            Ispproxy = new IspproxyDetail(),
             Pubproxy = new PubproxyDetail(),
             Carrier = new CarrierDetail(),
             Satellite = new SatelliteDetail(),
@@ -157,6 +159,12 @@ public sealed class Result
     public bool? IsMobproxy => raw.IsMobproxy;
 
     /// <summary>
+    /// Whether the address is one an ISP proxy service sells or runs on: a proxy server in a datacenter,
+    /// on address space an internet service provider registers or announces. On a paid plan.
+    /// </summary>
+    public bool? IsIspproxy => raw.IsIspproxy;
+
+    /// <summary>
     /// Whether a public proxy, one anyone can connect through, listens on the address or sends its
     /// traffic out from it. On a paid plan.
     /// </summary>
@@ -218,6 +226,9 @@ public sealed class Result
 
     /// <summary>Detail behind <see cref="IsMobproxy"/>. Empty when it is false. On a paid plan.</summary>
     public ProxyDetail? Mobproxy => raw.Mobproxy;
+
+    /// <summary>Detail behind <see cref="IsIspproxy"/>. Empty when it is false. On a paid plan.</summary>
+    public IspproxyDetail? Ispproxy => raw.Ispproxy;
 
     /// <summary>Detail behind <see cref="IsPubproxy"/>. Empty when it is false. On a paid plan.</summary>
     public PubproxyDetail? Pubproxy => raw.Pubproxy;
