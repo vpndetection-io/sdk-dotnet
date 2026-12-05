@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.2.4 are described by their release commits.
 
+## 7.2.0 - 2026-12-05
+
+### Features
+
+- ISP Proxy IP: is_ispproxy and ispproxy on every answer: `Result.IsIspproxy` and `Result.Ispproxy` (provider, provider name, first and last day listed, and a `Confidence` of high, medium or low, read as served when the API adds a value), null where the plan does not carry them ([`43299d1`](https://github.com/vpndetection-io/sdk-dotnet/commit/43299d180d0a6b721f183aa2833c52f6b4123844))
+- Middleware: log a spent quota (429 quota_exceeded) once a minute: a key past its quota is logged through `OnError` at error level, as a capped answer is, at most once a minute per middleware; the request still passes with nothing attached ([`254c93f`](https://github.com/vpndetection-io/sdk-dotnet/commit/254c93fa479c3d9be330afad555bdfccca1897e3))
+
 ## 7.1.0 - 2026-11-29
 
 ### Features
