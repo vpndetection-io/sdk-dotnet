@@ -149,18 +149,19 @@ public sealed class Result
     /// <summary>Whether the address belongs to a CDN. On a paid plan.</summary>
     public bool? IsCdn => raw.IsCdn;
 
-    /// <summary>Whether the address was seen in a residential proxy pool. On a paid plan.</summary>
+    /// <summary>Whether the address was seen in a residential proxy pool in the last 90 days. On a paid plan.</summary>
     public bool? IsResproxy => raw.IsResproxy;
 
-    /// <summary>Whether the address is one a datacenter proxy service sells or runs on, a proxy company's own ranges included. On a paid plan.</summary>
+    /// <summary>Whether the address is one a datacenter proxy service sells or runs on, a proxy company's own ranges included, seen in the last 90 days. On a paid plan.</summary>
     public bool? IsDcproxy => raw.IsDcproxy;
 
-    /// <summary>Whether the address was seen in a mobile proxy pool. On a paid plan.</summary>
+    /// <summary>Whether the address was seen in a mobile proxy pool in the last 90 days. On a paid plan.</summary>
     public bool? IsMobproxy => raw.IsMobproxy;
 
     /// <summary>
     /// Whether the address is one an ISP proxy service sells or runs on: a proxy server in a datacenter,
-    /// on address space an internet service provider registers or announces. On a paid plan.
+    /// on address space an internet service provider registers or announces, listed in the last 90 days.
+    /// On a paid plan.
     /// </summary>
     public bool? IsIspproxy => raw.IsIspproxy;
 

@@ -699,6 +699,16 @@ namespace VPNDetection
                             throw new WireException<Error>("The key was sent over plain HTTP (`KEY_OVER_HTTP`), refused whatever it is. By then it has crossed in the clear, so use `https://` and replace a key that did", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
+                        if (status_ == 503)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<Error>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<Error>("Your key could not be checked just now (`UNAVAILABLE`), which says nothing about the key, so try again shortly", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
                         {
                             var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
                             throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
@@ -867,7 +877,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("Licensed, but today\'s copy has not been published yet", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("Licensed, but today\'s copy has not been published yet (`NOT_AVAILABLE`); or your key could not be checked just now (`UNAVAILABLE`), so try again shortly", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
 
@@ -1020,7 +1030,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("Today\'s copy has not been published yet", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("Today\'s copy has not been published yet (`NOT_AVAILABLE`); or your key could not be checked just now (`UNAVAILABLE`), so try again shortly", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1170,7 +1180,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("Today\'s copy has not been published yet", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("Today\'s copy has not been published yet (`NOT_AVAILABLE`); or your key could not be checked just now (`UNAVAILABLE`), so try again shortly", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1289,6 +1299,16 @@ namespace VPNDetection
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<Error>("The key was sent over plain HTTP (`KEY_OVER_HTTP`), refused whatever it is. By then it has crossed in the clear, so use `https://` and replace a key that did", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 503)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<Error>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<Error>("Your key could not be checked just now (`UNAVAILABLE`), which says nothing about the key, so try again shortly", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -3489,25 +3509,25 @@ namespace VPNDetection
         public bool? IsBot { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address was seen in a residential proxy pool. On a paid plan.
+        /// Whether the address was seen in a residential proxy pool in the last 90 days. On a paid plan.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_resproxy")]
         public bool? IsResproxy { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address is one a datacenter proxy service sells or runs on, a proxy company's own ranges included. On a paid plan.
+        /// Whether the address is one a datacenter proxy service sells or runs on, a proxy company's own ranges included, seen in the last 90 days. On a paid plan.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_dcproxy")]
         public bool? IsDcproxy { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address was seen in a mobile proxy pool. On a paid plan.
+        /// Whether the address was seen in a mobile proxy pool in the last 90 days. On a paid plan.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_mobproxy")]
         public bool? IsMobproxy { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address is one an ISP proxy service sells or runs on: a proxy server in a datacenter, on address space an internet service provider registers or announces. On a paid plan.
+        /// Whether the address is one an ISP proxy service sells or runs on: a proxy server in a datacenter, on address space an internet service provider registers or announces, listed in the last 90 days. On a paid plan.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_ispproxy")]
         public bool? IsIspproxy { get; set; } = default!;
@@ -3586,9 +3606,9 @@ namespace VPNDetection
         public ClassDetail? Relay { get; set; } = default!;
 
         /// <summary>
-        /// Detail for `is_tor`. Empty when false. Every answer, with or without a
-        /// <br/>key. The tor dataset carries no provider, so `provider` and
-        /// <br/>`provider_name` are always empty strings.
+        /// Detail for `is_tor`. Empty when false. Every answer. The tor dataset
+        /// <br/>carries no provider, so `provider` and `provider_name` are always
+        /// <br/>empty strings.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("tor")]
@@ -3918,10 +3938,10 @@ namespace VPNDetection
 
     /// <summary>
     /// The shared detail shape for the residential, datacenter and mobile proxy
-    /// <br/>families, measured over a rolling 90 day window. An address that leaves
-    /// <br/>the window keeps its flag and the values of its last day in it, so
-    /// <br/>`last_seen` is what says how recent they are. Every key is present when
-    /// <br/>the object is populated; the object is `{}` when its flag is false.
+    /// <br/>families, measured over a rolling 90-day window. An address leaves the
+    /// <br/>window, and its flag turns false, 90 days after its `last_seen`. Every key
+    /// <br/>is present when the object is populated; the object is `{}` when its flag
+    /// <br/>is false.
     /// <br/>
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -3943,36 +3963,29 @@ namespace VPNDetection
         public string? ProviderName { get; set; } = default!;
 
         /// <summary>
-        /// The earliest date within the window this address was seen in the
-        /// <br/>pool, as of its last day in the window once it has left.
-        /// <br/>
+        /// The earliest date within the window this address was seen in the pool.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("first_seen")]
         public System.DateOnly? FirstSeen { get; set; } = default!;
 
         /// <summary>
-        /// The most recent date this address was seen in the pool. An address
-        /// <br/>that leaves the window keeps its flag, so this date is what says how
-        /// <br/>recent the sighting is.
-        /// <br/>
+        /// The most recent date this address was seen in the pool, no more than 90 days ago.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("last_seen")]
         public System.DateOnly? LastSeen { get; set; } = default!;
 
         /// <summary>
-        /// How many times the address was observed in the pool during the
-        /// <br/>window, as of its last day in it once it has left.
-        /// <br/>
+        /// How many times the address was observed in the pool during the window.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("hits")]
         public int? Hits { get; set; } = default!;
 
         /// <summary>
         /// The highest share of the window's days, in percent, on which any
-        /// <br/>one proxy network saw the address, as of its last day in it once it
-        /// <br/>has left. An address several networks share reads its busiest
-        /// <br/>network's share, not the days they saw it on together. A high value
-        /// <br/>means a stable pool member rather than a one-off sighting.
+        /// <br/>one proxy network saw the address. An address several networks share
+        /// <br/>reads its busiest network's share, not the days they saw it on
+        /// <br/>together. A high value means a stable pool member rather than a
+        /// <br/>one-off sighting.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("hits_days_pct")]
@@ -3998,9 +4011,9 @@ namespace VPNDetection
     /// <summary>
     /// The address in ISP Proxy IP: a proxy server in a datacenter, on address space an
     /// <br/>internet service provider registers or announces, listed at least once in the
-    /// <br/>last 90 days. An address no longer listed keeps its flag and the values of its
-    /// <br/>last day listed, so `last_seen` is what says how recent they are. Every key is
-    /// <br/>present when the object is populated; the object is `{}` when its flag is false.
+    /// <br/>last 90 days. Its flag turns false 90 days after the last day it was listed. Every
+    /// <br/>key is present when the object is populated; the object is `{}` when its flag is
+    /// <br/>false.
     /// <br/>
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -4058,12 +4071,11 @@ namespace VPNDetection
 
     /// <summary>
     /// The address in Public Proxy IP, open proxies anyone can connect
-    /// <br/>through, measured over a rolling 90 day window. An address that leaves
-    /// <br/>the window keeps its flag and the values of its last day in it, so
-    /// <br/>`last_seen` is what says how recent they are. An address is either
-    /// <br/>end of a proxy, or both: where it listens, and where its traffic
-    /// <br/>leaves from. Every key is present when the object is populated; the
-    /// <br/>object is `{}` when `is_pubproxy` is false.
+    /// <br/>through, measured over a rolling 90-day window. An address leaves the
+    /// <br/>window, and its flag turns false, 90 days after its `last_seen`. An
+    /// <br/>address is either end of a proxy, or both: where it listens, and where
+    /// <br/>its traffic leaves from. Every key is present when the object is
+    /// <br/>populated; the object is `{}` when `is_pubproxy` is false.
     /// <br/>
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -4108,10 +4120,7 @@ namespace VPNDetection
         public int? NumProxies { get; set; } = default!;
 
         /// <summary>
-        /// The most recent date a proxy on this address was seen. An address
-        /// <br/>that leaves the window keeps its flag, so this date is what says how
-        /// <br/>recent the sighting is.
-        /// <br/>
+        /// The most recent date a proxy on this address was seen, no more than 90 days ago.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("last_seen")]
         public System.DateOnly? LastSeen { get; set; } = default!;
@@ -4119,7 +4128,7 @@ namespace VPNDetection
         /// <summary>
         /// The most recent date within the window a request through a proxy on
         /// <br/>this address was answered, as YYYY-MM-DD, or an empty string when
-        /// <br/>none was, as of its last day in the window once it has left.
+        /// <br/>none was.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("last_usable")]
