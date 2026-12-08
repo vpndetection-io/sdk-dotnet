@@ -3533,7 +3533,7 @@ namespace VPNDetection
         public bool? IsIspproxy { get; set; } = default!;
 
         /// <summary>
-        /// Whether a public proxy, one anyone can connect through, listens on the address or sends its traffic out from it. On a paid plan.
+        /// Whether a public proxy, one anyone can connect through, was seen listening on the address or sending its traffic out from it in the last 90 days. On a paid plan.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_pubproxy")]
         public bool? IsPubproxy { get; set; } = default!;
