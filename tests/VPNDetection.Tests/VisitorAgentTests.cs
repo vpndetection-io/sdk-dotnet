@@ -111,7 +111,12 @@ public class VisitorAgentTests
 
         var sent = Assert.Single(origin.Seen);
         Assert.Equal(
-            new Dictionary<string, string> { ["8.8.8.8"] = "Googlebot", ["1.1.1.1"] = "bingbot", [Spelled] = "Applebot" },
+            new Dictionary<string, string>
+            {
+                ["8.8.8.8"] = "Googlebot",
+                ["1.1.1.1"] = "bingbot",
+                ["2001:4860:4801:10::1"] = "Applebot",
+            },
             sent.Agents);
         Assert.Equal("Googlebot", got["8.8.8.8"].Result?.UserAgent?.Agent);
         Assert.Equal("bingbot", got["::ffff:1.1.1.1"].Result?.UserAgent?.Agent);

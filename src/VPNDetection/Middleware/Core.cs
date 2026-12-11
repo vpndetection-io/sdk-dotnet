@@ -198,7 +198,7 @@ public sealed class Core<TRequest>
         // looked up with at most MaxAgentsPerAddress of them an hour.
         var header = options.AllowBots ? userAgent?.Trim() : null;
         var crawler = !string.IsNullOrEmpty(header) && CrawlerAgents.NamesCrawler(header);
-        var agent = crawler ? AgentsOf().Claim(ip, header!) : null;
+        var agent = crawler ? AgentsOf().Claim(Bogon.Canonical(Bogon.Unmapped(ip)), header!) : null;
         Result result;
         try
         {

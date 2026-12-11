@@ -78,6 +78,27 @@ public static class Bogon
                 ? addr.MapToIPv4().ToString()
                 : ip;
 
+    /// <summary>
+    /// An IPv6 address as one text, whatever its spelling, and any other string as given.
+    /// </summary>
+    /// <remarks>
+    /// <c>2606:4700:4700:0:0:0:0:1111</c> and <c>2606:4700:4700::1111</c> are one address, which
+    /// the cache and the shared requests would otherwise count as two. A bracket, a zone or a
+    /// prefix length is no spelling of an address to the API, so a string with one is left for it
+    /// to refuse. <see cref="IPAddress.ToString()"/> writes RFC 5952 text but for an embedded IPv4
+    /// address (<c>::1.2.3.4</c>), which it spells the same way every time.
+    /// </remarks>
+    internal static string Canonical(string ip)
+        => ip.Contains(':', StringComparison.Ordinal)
+            && ip.All(IsAddressChar)
+            && IPAddress.TryParse(ip, out var addr)
+            && addr.AddressFamily == AddressFamily.InterNetworkV6
+                ? addr.ToString()
+                : ip;
+
+    private static bool IsAddressChar(char c)
+        => c is >= '0' and <= '9' or >= 'a' and <= 'f' or >= 'A' and <= 'F' or ':' or '.';
+
     // Parsed on first use rather than at load: a consumer that never looks up an address should
     // not pay for the table.
     private static readonly Range32[] V4 = Bogons.V4.Select(ParseV4).ToArray();
