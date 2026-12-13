@@ -2,6 +2,21 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.2.4 are described by their release commits.
 
+## 7.2.1 - 2026-12-13
+
+### Fixes
+
+- Cache: refuse a TTL or size it cannot hold when the client is built ([`e3ac35e`](https://github.com/vpndetection-io/sdk-dotnet/commit/e3ac35e6063c70f9b66d8e9f4f91e12f05675c37))
+- Middleware: AllowBots sends the agents of 4 more crawlers ([`da0e6eb`](https://github.com/vpndetection-io/sdk-dotnet/commit/da0e6eb2fb55fcdadf8aeb182d1a7b19079d82f0))
+- Middleware: AllowBots sends the agents of 7 more crawlers ([`55ceab9`](https://github.com/vpndetection-io/sdk-dotnet/commit/55ceab98be7664284facec6ff0bd02f5d6a62a1f))
+- Cache: one entry for every spelling of an IPv6 address ([`0ad0cde`](https://github.com/vpndetection-io/sdk-dotnet/commit/0ad0cdea3f89cecfc42de860f14abbd0471f3a9d))
+- Middleware: AllowBots sends the agents of 9 more crawlers ([`8eb27f4`](https://github.com/vpndetection-io/sdk-dotnet/commit/8eb27f438fcd90038aed0e7b2bee4101c8381e58))
+- Middleware: allow_bots sends the agents of 5 more crawlers ([`2d43b71`](https://github.com/vpndetection-io/sdk-dotnet/commit/2d43b711d719ffb2bfc8caf33efd08e5ac49fa3f))
+- Middleware: allow_bots sends the agents of 5 more crawlers ([`71fcc4f`](https://github.com/vpndetection-io/sdk-dotnet/commit/71fcc4f2a48b734077e10c3ed1e10474cea4c3d8))
+- Spec 2026.12.06: a public proxy flag turns false 90 days after the last sighting ([`3f4be57`](https://github.com/vpndetection-io/sdk-dotnet/commit/3f4be57c219fa60cdea381fb6bc61d8e19042d60))
+- Middleware: allow_bots sends the agents of 36 more crawlers ([`2fea21f`](https://github.com/vpndetection-io/sdk-dotnet/commit/2fea21f5a3321f11bd84598785c6680727a69c32))
+- Spec 2026.12.05.2: a proxy flag turns false 90 days after the last sighting ([`79d4360`](https://github.com/vpndetection-io/sdk-dotnet/commit/79d436071cd643862c6ea031489c663123f66676))
+
 ## 7.2.0 - 2026-12-05
 
 ### Features
