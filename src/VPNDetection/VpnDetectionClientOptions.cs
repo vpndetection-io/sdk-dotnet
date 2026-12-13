@@ -21,14 +21,15 @@ public sealed class VpnDetectionClientOptions
     /// <summary>Set false to answer every lookup from the network.</summary>
     public bool CacheEnabled { get; set; } = true;
 
-    /// <summary>Maximum number of addresses held. Default 10000.</summary>
+    /// <summary>Maximum number of addresses held, 1 or more. Default 10000.</summary>
     public long CacheSize { get; set; } = 10_000;
 
     /// <summary>
     /// How long an answer stays fresh. Default 1 hour. An answer whose
     /// <see cref="Result.CapReached"/> is true (none is today) stays a minute at most, since it can
     /// change as soon as the quota resets or the plan or cap does; each lookup it answers raises
-    /// <see cref="CappedAnswerException"/> again.
+    /// <see cref="CappedAnswerException"/> again. At least 1 ms; <see cref="Timeout.InfiniteTimeSpan"/>,
+    /// or anything longer than 100 years, keeps an answer 100 years.
     /// </summary>
     public TimeSpan CacheTtl { get; set; } = TimeSpan.FromHours(1);
 
