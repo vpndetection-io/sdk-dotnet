@@ -4051,8 +4051,8 @@ namespace VPNDetection
         /// <summary>
         /// How strongly the address is known to be an ISP proxy: `high` where a proxy
         /// <br/>service is known to sell or run it, `medium` where it runs as a proxy server
-        /// <br/>whose seller isn't known, `low` where it shares a leased block with such
-        /// <br/>addresses.
+        /// <br/>that no proxy service is confirmed to sell (`provider`, where set, names the
+        /// <br/>likely one), `low` where it shares a leased block with such addresses.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("confidence")]
