@@ -7,6 +7,7 @@ internal static class Crawlers
 {
     internal static readonly string[] Terms =
     [
+        "(nava/",
         "+http",
         "accessstatus",
         "adretriever",
@@ -101,6 +102,8 @@ internal static class Crawlers
         "sansec security monitor",
         "screaming frog",
         "securityheaders",
+        "semonto/",
+        "sendcloud/",
         "shopify-captain-hook",
         "simpay-ipn",
         "sistrix optimizer",
@@ -108,7 +111,9 @@ internal static class Crawlers
         "skypeuripreview",
         "slack-imgproxy",
         "slurp",
+        "snipcart/",
         "sogou",
+        "solarwinds/",
         "spider",
         "stape",
         "statuscake",
