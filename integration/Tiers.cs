@@ -16,9 +16,10 @@ internal sealed record Rung(string Tier, string? Secret, bool Widens)
     /// <summary>
     /// Ascending, one rung per plan tier. <see cref="Widens"/> is what a rung promises against
     /// whichever observable rung sits below it: the first paid tier serves strictly more than the
-    /// rung below it; every paid plan answers the same fields, so a higher paid tier only keeps what
-    /// the one under it serves. The free rung's key is on the free plan: it answers the core answer on
-    /// its organization's quota, so it promises nothing beyond the rung below it.
+    /// rung below it; each paid plan answers its own tier's fields, and a higher paid tier is only
+    /// asserted to keep what the one under it serves. The free rung's key is on the free plan: it
+    /// answers the core answer on its organization's quota, so it promises nothing beyond the rung
+    /// below it.
     /// </summary>
     /// <remarks>
     /// Field COUNTS are deliberately absent. Pinning "starter answers seven fields" turns a pricing
