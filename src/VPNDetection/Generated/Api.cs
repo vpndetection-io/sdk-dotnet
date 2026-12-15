@@ -81,14 +81,14 @@ namespace VPNDetection
         /// Answers what is known about a single IPv4 or IPv6 address. Which fields
         /// <br/>come back is decided by the presented key: on the free plan `ip`,
         /// <br/>`is_vpn`, the Tor and relay members, `is_anycast`, `hostname`,
-        /// <br/>`location` and `asn`, on a paid plan every field, each until its
-        /// <br/>organization's quota is used.
+        /// <br/>`location` and `asn`, on a paid plan its field tier's fields, each
+        /// <br/>until its organization's quota is used.
         /// </remarks>
         /// <param name="ip">The IPv4 or IPv6 address to classify.</param>
-        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. With
-        /// <br/>every field, on a paid plan, the answer then carries
-        /// <br/>`user_agent`: the agent it names, and whether this address bears
-        /// <br/>that out. Never kept, and nothing sent with a lookup feeds our data.</param>
+        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. From
+        /// <br/>the scale tier, the answer then carries `user_agent`: the agent it
+        /// <br/>names, and whether this address bears that out. Never kept, and
+        /// <br/>nothing sent with a lookup feeds our data.</param>
         /// <returns>The classification. Present fields are those your plan includes; see
         /// <br/>the tier table in the API description.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
@@ -105,14 +105,14 @@ namespace VPNDetection
         /// Answers what is known about a single IPv4 or IPv6 address. Which fields
         /// <br/>come back is decided by the presented key: on the free plan `ip`,
         /// <br/>`is_vpn`, the Tor and relay members, `is_anycast`, `hostname`,
-        /// <br/>`location` and `asn`, on a paid plan every field, each until its
-        /// <br/>organization's quota is used.
+        /// <br/>`location` and `asn`, on a paid plan its field tier's fields, each
+        /// <br/>until its organization's quota is used.
         /// </remarks>
         /// <param name="ip">The IPv4 or IPv6 address to classify.</param>
-        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. With
-        /// <br/>every field, on a paid plan, the answer then carries
-        /// <br/>`user_agent`: the agent it names, and whether this address bears
-        /// <br/>that out. Never kept, and nothing sent with a lookup feeds our data.</param>
+        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. From
+        /// <br/>the scale tier, the answer then carries `user_agent`: the agent it
+        /// <br/>names, and whether this address bears that out. Never kept, and
+        /// <br/>nothing sent with a lookup feeds our data.</param>
         /// <returns>The classification. Present fields are those your plan includes; see
         /// <br/>the tier table in the API description.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
@@ -256,10 +256,10 @@ namespace VPNDetection
         /// <br/>or a VPN reports the exit it left through rather than the machine that
         /// <br/>made it. That is usually the point of asking.
         /// </remarks>
-        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. With
-        /// <br/>every field, on a paid plan, the answer then carries
-        /// <br/>`user_agent`: the agent it names, and whether this address bears
-        /// <br/>that out. Never kept, and nothing sent with a lookup feeds our data.</param>
+        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. From
+        /// <br/>the scale tier, the answer then carries `user_agent`: the agent it
+        /// <br/>names, and whether this address bears that out. Never kept, and
+        /// <br/>nothing sent with a lookup feeds our data.</param>
         /// <returns>The classification of your own address. Present fields are those
         /// <br/>your plan includes; see the tier table in the API description.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
@@ -282,10 +282,10 @@ namespace VPNDetection
         /// <br/>or a VPN reports the exit it left through rather than the machine that
         /// <br/>made it. That is usually the point of asking.
         /// </remarks>
-        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. With
-        /// <br/>every field, on a paid plan, the answer then carries
-        /// <br/>`user_agent`: the agent it names, and whether this address bears
-        /// <br/>that out. Never kept, and nothing sent with a lookup feeds our data.</param>
+        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. From
+        /// <br/>the scale tier, the answer then carries `user_agent`: the agent it
+        /// <br/>names, and whether this address bears that out. Never kept, and
+        /// <br/>nothing sent with a lookup feeds our data.</param>
         /// <returns>The classification of your own address. Present fields are those
         /// <br/>your plan includes; see the tier table in the API description.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
@@ -3717,8 +3717,8 @@ namespace VPNDetection
         public AbuseContact? Abuse { get; set; } = default!;
 
         /// <summary>
-        /// When the request sent `user_agent`, with every field: the agent it
-        /// <br/>names and whether this address bears it out. Absent otherwise.
+        /// When the request sent `user_agent`, from the scale tier: the agent
+        /// <br/>it names and whether this address bears it out. Absent otherwise.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("user_agent")]
@@ -3759,7 +3759,7 @@ namespace VPNDetection
 
         /// <summary>
         /// Each address's `User-Agent`, keyed by the string it is sent as in
-        /// <br/>`ips`. With every field, that address's answer then carries
+        /// <br/>`ips`. From the scale tier, that address's answer then carries
         /// <br/>`user_agent`, as a single lookup's does. Never kept.
         /// <br/>
         /// </summary>
@@ -5605,8 +5605,8 @@ namespace VPNDetection
         /// <summary>
         /// The plan the organization is on, as an identifier that is never
         /// <br/>renamed or reused: `free` for the free plan, or a paid plan's key.
-        /// <br/>Compare against it and show `name`. The Data plan is a key
-        /// <br/>per quota (`data_1`, `data_2` and on), each named Data.
+        /// <br/>Compare against it and show `name`. A paid plan is a key per
+        /// <br/>quota, every quota's key carrying its plan's `name`.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("key")]
