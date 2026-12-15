@@ -6,8 +6,8 @@ public sealed class VpnDetectionClientOptions
     /// <summary>
     /// Your API key: create a free one in the console at https://app.vpndetection.io. A free key
     /// answers the core answer on its organization's quota, and past it each lookup raises
-    /// <see cref="ErrorKind.QuotaExceeded"/> until the quota resets. The Data plan answers every
-    /// field. A batch needs a key on a paid plan.
+    /// <see cref="ErrorKind.QuotaExceeded"/> until the quota resets. A paid plan answers more
+    /// fields. A batch needs a key on a paid plan.
     /// </summary>
     public string? ApiKey { get; set; }
 
@@ -87,11 +87,11 @@ public sealed class LookupOptions
     /// <see cref="VpnDetectionClient.MyIpAsync(LookupOptions?, CancellationToken)"/>.
     /// </summary>
     /// <remarks>
-    /// With every field the answer then carries <see cref="Result.UserAgent"/>: the agent it names
-    /// and whether this address bears it out. The answer is cached on the address and the agent
-    /// together, apart from the address's plain answer and from another agent's. An empty agent is
-    /// none, one longer than the API's 1024 characters is sent as it is, and a bogon is answered
-    /// locally with no verdict. <see cref="VpnDetectionClient.MyEntitlementAsync(LookupOptions?, CancellationToken)"/>
+    /// On a plan that answers it, the answer then carries <see cref="Result.UserAgent"/>: the agent
+    /// it names and whether this address bears it out. The answer is cached on the address and the
+    /// agent together, apart from the address's plain answer and from another agent's. An empty
+    /// agent is none, one longer than the API's 1024 characters is sent as it is, and a bogon is
+    /// answered locally with no verdict. <see cref="VpnDetectionClient.MyEntitlementAsync(LookupOptions?, CancellationToken)"/>
     /// takes none.
     /// </remarks>
     public string? UserAgent { get; init; }

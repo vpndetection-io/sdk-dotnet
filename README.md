@@ -17,7 +17,7 @@ Targets .NET 8 and newer.
 
 ## Usage
 
-**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io) and pass it in. A free key answers the core answer on its organization's quota: `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname`, `location` to the country and `asn` (the AS's country and RPKI status included, its `type` not). Past the quota, each lookup throws a `VpnDetectionException` of kind `QuotaExceeded` until the quota resets ([Errors](#errors)). The Data plan answers every field, at the volume you need ([pricing](https://vpndetection.io/pricing)). A field an answer leaves out is `null`, never `false`: [Absent is not false](#absent-is-not-false) explains.
+**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io) and pass it in. A free key answers the core answer on its organization's quota: `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname`, `location` to the country and `asn` (the AS's country and RPKI status included, its `type` not). Past the quota, each lookup throws a `VpnDetectionException` of kind `QuotaExceeded` until the quota resets ([Errors](#errors)). A paid plan answers more fields, at the volume you need ([pricing](https://vpndetection.io/pricing)). A field an answer leaves out is `null`, never `false`: [Absent is not false](#absent-is-not-false) explains.
 
 ```csharp
 using VPNDetection;
@@ -43,15 +43,15 @@ catch (VpnDetectionException e) when (e.Kind == ErrorKind.QuotaExceeded)
 
 An answer whose `CapReached` is true (none is today) is never returned: it raises a `CappedAnswerException`, so an integration never carries on without the fields it was built on. See [A capped answer raises](#a-capped-answer-raises).
 
-### On the Data plan
+### On a paid plan
 
-The Data plan answers every field: `is_hosting`, `is_cdn` and the five proxy flags as well (`is_ispproxy`, with its `ispproxy` detail, is an ISP proxy: a proxy server in a datacenter, on address space an internet service provider registers or announces), and the provider (its ID and its name), confidence and last-seen detail behind each flag; `is_carrier`, `is_satellite`, `is_ssh`, `is_smtp`, `is_web`, `is_dns_resolver` and `is_bittorrent`, with the detail behind each; `is_bot` (whether a bot such as a crawler uses the address) and `bot` (whose bot it is and whether its operator vouches for the address); the AS's `type`; `user_agent`, when you send the user agent of the request you are deciding on (below); the location's region, city, postal code and coordinates; and the address's `company` and `abuse` contact. A lookup throws `QuotaExceeded` once a key's organization has spent its quota, or a paid key has reached its overage cap ([Errors](#errors)).
+A paid plan answers more fields, each plan its own set ([pricing](https://vpndetection.io/pricing)): `is_hosting`, `is_cdn` and the five proxy flags as well (`is_ispproxy`, with its `ispproxy` detail, is an ISP proxy: a proxy server in a datacenter, on address space an internet service provider registers or announces), and the provider (its ID and its name), confidence and last-seen detail behind each flag; `is_carrier`, `is_satellite`, `is_ssh`, `is_smtp`, `is_web`, `is_dns_resolver` and `is_bittorrent`, with the detail behind each; `is_bot` (whether a bot such as a crawler uses the address) and `bot` (whose bot it is and whether its operator vouches for the address); the AS's `type`; `user_agent`, when you send the user agent of the request you are deciding on (below); the location's region, city, postal code and coordinates; and the address's `company` and `abuse` contact. A lookup throws `QuotaExceeded` once a key's organization has spent its quota, or a paid key has reached its overage cap ([Errors](#errors)). A field your plan does not answer is absent from the answer.
 
 ```csharp
 var result = await client.LookupAsync("45.83.91.1");
 Console.WriteLine(result.IsVpn);              // True
-Console.WriteLine(result.IsHosting);          // True, on a paid plan
-Console.WriteLine(result.Vpn?.Provider);      // nordvpn, on a paid plan
+Console.WriteLine(result.IsHosting);          // True, on a plan that answers it
+Console.WriteLine(result.Vpn?.Provider);      // nordvpn, on a plan that answers it
 ```
 
 ### Your own address
@@ -65,7 +65,7 @@ Same answer `LookupAsync` would give for that address, and the same cost against
 
 ### A visitor's user agent
 
-Pass the `User-Agent` of the request you are deciding on, and on a paid plan the answer says whether this address bears it out: a crawler claiming to be Googlebot from an address Google does not vouch for comes back `Spoofed`.
+Pass the `User-Agent` of the request you are deciding on, and on a plan that answers it, the answer says whether this address bears it out: a crawler claiming to be Googlebot from an address Google does not vouch for comes back `Spoofed`.
 
 ```csharp
 var result = await client.LookupAsync(visitorIp, new LookupOptions { UserAgent = visitorUserAgent });
