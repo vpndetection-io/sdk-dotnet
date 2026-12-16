@@ -20,7 +20,7 @@ public class CappedAnswerTests
     private const string Ip = "146.70.116.130";
 
     private const string Message =
-        "the organization's lookups with every field are used; this answer has the basics";
+        "the organization's quota is used up; this answer has the basics";
 
     private static string Capped(string ip = Ip) => $$"""
         {"ip":"{{ip}}","is_relay":false,"is_tor":false,"relay":{},"tor":{},

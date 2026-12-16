@@ -129,7 +129,7 @@ public class ConformanceTests
                 Assert.Equal(raises.GetProperty("retryable").GetBoolean(), error.Retryable);
                 Assert.Equal(raises.GetProperty("status").GetInt32(), error.StatusCode);
                 Assert.Equal(
-                    "the organization's lookups with every field are used; this answer has the basics", error.Message);
+                    "the organization's quota is used up; this answer has the basics", error.Message);
                 result = error.Result ?? throw new Xunit.Sdk.XunitException($"{name}: the error carries no result");
             }
             else

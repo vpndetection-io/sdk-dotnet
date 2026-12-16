@@ -114,7 +114,7 @@ public sealed class CappedAnswerException : VpnDetectionException
     internal CappedAnswerException(Result result)
         : base(
             ErrorKind.QuotaExceeded,
-            "the organization's lookups with every field are used; this answer has the basics",
+            "the organization's quota is used up; this answer has the basics",
             200,
             result: result)
     {
