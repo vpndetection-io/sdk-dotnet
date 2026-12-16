@@ -83,8 +83,8 @@ if (result.UserAgent?.Verdict == Verdict.Verified)
 
 ```csharp
 var acct = await client.MyEntitlementAsync();
-Console.WriteLine(acct.Plan.Name);        // Data, what to show
-Console.WriteLine(acct.Plan.Key);         // data_4, what to compare against
+Console.WriteLine(acct.Plan.Name);        // the plan's name, what to show
+Console.WriteLine(acct.Plan.Key);         // the plan's key, what to compare against
 Console.WriteLine(acct.Usage.Requests);   // 580
 Console.WriteLine(acct.Usage.WindowEnd);  // when the quota resets
 ```
