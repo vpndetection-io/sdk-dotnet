@@ -17,7 +17,7 @@ Targets .NET 8 and newer.
 
 ## Usage
 
-**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io) and pass it in. A free key answers the core answer on its organization's quota: `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname`, `location` to the country and `asn` (the AS's country and RPKI status included, its `type` not). Past the quota, each lookup throws a `VpnDetectionException` of kind `QuotaExceeded` until the quota resets ([Errors](#errors)). A paid plan answers more fields, at the volume you need ([pricing](https://vpndetection.io/pricing)). A field an answer leaves out is `null`, never `false`: [Absent is not false](#absent-is-not-false) explains.
+**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io) and pass it in. A free key returns the core fields on its organization's quota: `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname`, `location` to the country and `asn` (the AS's country and RPKI status included, its `type` not). Past the quota, each lookup throws a `VpnDetectionException` of kind `QuotaExceeded` until the quota resets ([Errors](#errors)). A paid plan answers more fields, at the volume you need ([pricing](https://vpndetection.io/pricing)). A field an answer leaves out is `null`, never `false`: [Absent is not false](#absent-is-not-false) explains.
 
 ```csharp
 using VPNDetection;
