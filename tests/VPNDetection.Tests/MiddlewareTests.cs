@@ -95,6 +95,30 @@ public class MiddlewareTests
         Assert.True(Condition.Matches(conditions, result), $"{corpusCase}: {condition}");
     }
 
+    // Every comparison with NaN is false, so Gte(NaN) held for every answer and blocked them all.
+    [Fact]
+    public void ABoundWithANaNLimitIsRefusedWhenBuilt()
+    {
+        Func<Bound>[] builds =
+        {
+            () => Bound.Gte(double.NaN),
+            () => Bound.Gt(double.NaN),
+            () => Bound.Lte(double.NaN),
+            () => Bound.Lt(double.NaN),
+            () => Bound.Gte(1).AndGte(double.NaN),
+            () => Bound.Gte(1).AndGt(double.NaN),
+            () => Bound.Gte(1).AndLte(double.NaN),
+            () => Bound.Gte(1).AndLt(double.NaN),
+        };
+
+        foreach (var build in builds)
+        {
+            var refused = Assert.Throws<ArgumentException>(build);
+            Assert.Contains("NaN", refused.Message);
+        }
+        Assert.True(Bound.Gte(double.NegativeInfinity).AndLt(double.PositiveInfinity).Matches(5));
+    }
+
     [Fact]
     public void CorpusRefusesAConditionThatConstrainsNothing()
     {

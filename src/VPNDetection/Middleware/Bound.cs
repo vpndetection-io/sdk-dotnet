@@ -2,7 +2,7 @@ namespace VPNDetection.Middleware;
 
 /// <summary>
 /// A bound on a numeric member. Every side set must hold, so two of them are a range:
-/// <c>Bound.Gte(5).AndLt(100)</c>.
+/// <c>Bound.Gte(5).AndLt(100)</c>. A NaN limit is refused with <see cref="System.ArgumentException"/>.
 /// </summary>
 public sealed class Bound
 {
@@ -20,28 +20,41 @@ public sealed class Bound
     }
 
     /// <summary>At or above <paramref name="value"/>.</summary>
-    public static Bound Gte(double value) => new(value, null, null, null);
+    public static Bound Gte(double value) => new(Limit(value, "gte"), null, null, null);
 
     /// <summary>Strictly above <paramref name="value"/>.</summary>
-    public static Bound Gt(double value) => new(null, value, null, null);
+    public static Bound Gt(double value) => new(null, Limit(value, "gt"), null, null);
 
     /// <summary>At or below <paramref name="value"/>.</summary>
-    public static Bound Lte(double value) => new(null, null, value, null);
+    public static Bound Lte(double value) => new(null, null, Limit(value, "lte"), null);
 
     /// <summary>Strictly below <paramref name="value"/>.</summary>
-    public static Bound Lt(double value) => new(null, null, null, value);
+    public static Bound Lt(double value) => new(null, null, null, Limit(value, "lt"));
 
     /// <summary>Narrows this bound, so <c>Gte(5).AndLt(100)</c> is a range.</summary>
-    public Bound AndGte(double value) => new(value, gt, lte, lt);
+    public Bound AndGte(double value) => new(Limit(value, "gte"), gt, lte, lt);
 
     /// <summary>Narrows this bound.</summary>
-    public Bound AndGt(double value) => new(gte, value, lte, lt);
+    public Bound AndGt(double value) => new(gte, Limit(value, "gt"), lte, lt);
 
     /// <summary>Narrows this bound.</summary>
-    public Bound AndLte(double value) => new(gte, gt, value, lt);
+    public Bound AndLte(double value) => new(gte, gt, Limit(value, "lte"), lt);
 
     /// <summary>Narrows this bound.</summary>
-    public Bound AndLt(double value) => new(gte, gt, lte, value);
+    public Bound AndLt(double value) => new(gte, gt, lte, Limit(value, "lt"));
+
+    // Every comparison with NaN is false, so a NaN lower limit held for every answer carrying
+    // the member, blocking all of them, and a NaN upper limit for none.
+    private static double Limit(double value, string side)
+    {
+        if (double.IsNaN(value))
+        {
+            throw new System.ArgumentException(
+                $"vpndetection: a bound's {side} limit is NaN, which no answer can be compared with",
+                nameof(value));
+        }
+        return value;
+    }
 
     internal bool Matches(object? got)
     {
