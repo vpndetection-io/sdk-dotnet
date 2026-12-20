@@ -2,6 +2,23 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.2.4 are described by their release commits.
 
+## 7.2.2 - 2026-12-20
+
+### Fixes
+
+- Middleware: a bound with a NaN limit is refused when it is built ([`a976044`](https://github.com/vpndetection-io/sdk-dotnet/commit/a9760442d8e3b83108f34831eaeee8726734f8d4))
+- A redirect to a database file without a link is a retried server error ([`9c1e429`](https://github.com/vpndetection-io/sdk-dotnet/commit/9c1e429403b081e003698c9d212a2bae9d7d8385))
+- Capped answer: say the organization's quota is used up ([`49ab903`](https://github.com/vpndetection-io/sdk-dotnet/commit/49ab903f9838116a35f1aa78937103992e0918c2))
+- Crawler terms: six more bots ([`d9608c0`](https://github.com/vpndetection-io/sdk-dotnet/commit/d9608c007be352e36027f6ef92ecc4debe179202))
+- Crawler terms: seven more bots ([`6aaaaaf`](https://github.com/vpndetection-io/sdk-dotnet/commit/6aaaaaf646e324c29a32c015f6e4d8a978528617))
+- Crawler terms: Adyen and AlertSite ([`5ac6af8`](https://github.com/vpndetection-io/sdk-dotnet/commit/5ac6af845346632f56f80d1285fd47cf4db05e0c))
+- Crawler terms: four more bots ([`41339f5`](https://github.com/vpndetection-io/sdk-dotnet/commit/41339f576fc351f7192d8ad0881660ff5dc62522))
+- Crawler terms: nine more bots ([`090160e`](https://github.com/vpndetection-io/sdk-dotnet/commit/090160ed1aa48f97755e4c34276c1157c718b1d2))
+- Crawler terms: daum/ and www.deadlinkchecker.com ([`c9993f5`](https://github.com/vpndetection-io/sdk-dotnet/commit/c9993f5361ef62c6b3323cb742f001c1d03f5335))
+- Middleware: AllowBots sends the agents of 5 more crawlers ([`ae55886`](https://github.com/vpndetection-io/sdk-dotnet/commit/ae55886d9f6946166a609ee2d5e6242586ab0704))
+- Spec 2026.12.14.3: a paid plan answers its own fields ([`bad1485`](https://github.com/vpndetection-io/sdk-dotnet/commit/bad148592aad7b61c4d0d0362f47782296efc75c))
+- Spec 2026.12.14: an ISP proxy's medium confidence names no confirmed seller ([`73573fa`](https://github.com/vpndetection-io/sdk-dotnet/commit/73573fad6e52147db6efa72d847fb508b2fb7896))
+
 ## 7.2.1 - 2026-12-13
 
 ### Fixes
