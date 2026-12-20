@@ -118,10 +118,12 @@ public sealed class DatabaseApi
                 // The generated method treats any non-2xx as a failure, so the SUCCESS case for
                 // this endpoint arrives as an exception carrying the Location header.
                 var location = LocationOf(e);
-                if (location is null)
+                if (string.IsNullOrWhiteSpace(location))
                 {
-                    throw new VpnDetectionException(
-                        ErrorKind.ServerError, "the API redirected without a Location header", 302, null, e);
+                    // A redirect carrying no link is an answer the client cannot read, so it is
+                    // retried as one; an empty Location went back as the link through 7.2.1.
+                    throw new ClassifiedException(new VpnDetectionException(
+                        ErrorKind.ServerError, "the API redirected without a Location header", 302, null, e));
                 }
                 return location;
             }

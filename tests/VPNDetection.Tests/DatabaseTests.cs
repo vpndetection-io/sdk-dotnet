@@ -105,6 +105,34 @@ public class DatabaseTests
         Assert.Equal("https://s3.example.test/vpn_ip_extended_v1.mmdb?sig=abc", url);
     }
 
+    // Through 7.2.1 a redirect with no Location failed once though it said it was retryable,
+    // and an empty one came back as the link.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public async Task ARedirectWithoutALinkIsARetriedServerError(string? location)
+    {
+        var handler = new StubHandler(_ =>
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.Redirect);
+            if (location is not null)
+            {
+                response.Headers.TryAddWithoutValidation("Location", location);
+            }
+            return response;
+        });
+        using var client = Stub.Client(handler, new VpnDetectionClientOptions { ApiKey = "k", Retries = 2 });
+
+        var error = await Assert.ThrowsAnyAsync<VpnDetectionException>(
+            () => client.Database.DownloadUrlAsync("vpn_ip_extended_v1", DatabaseFormat.Mmdb));
+
+        Assert.Equal(ErrorKind.ServerError, error.Kind);
+        Assert.Equal(302, error.StatusCode);
+        Assert.True(error.Retryable);
+        Assert.Equal(3, handler.Calls.Count);
+    }
+
     [Fact]
     public async Task DownloadUrlAsksForTheLiveBuildUnlessGivenOne()
     {
