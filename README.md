@@ -1,9 +1,9 @@
-# [<img src="https://s3.vpndetection.io/vpndetection-public/brand/mark.svg" alt="VPNDetection" height="28"/>](https://vpndetection.io/) VPNDetection .NET Client Library
+# [<img src="https://s3.vpndetection.io/vpndetection-public/brand/mark.svg" alt="VPNDetection" height="28"/>](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet) VPNDetection .NET Client Library
 
 [![NuGet](https://img.shields.io/nuget/v/VPNDetection.svg)](https://www.nuget.org/packages/VPNDetection)
 [![license](https://img.shields.io/nuget/l/VPNDetection.svg)](LICENSE)
 
-The official .NET client library for the [VPNDetection](https://vpndetection.io) API.
+The official .NET client library for the [VPNDetection](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet) API.
 
 It tells you whether an IP address is a VPN, residential proxy, Tor node, relay or hosting server.
 
@@ -17,7 +17,7 @@ Targets .NET 8 and newer.
 
 ## Usage
 
-**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io) and pass it in. A free key returns the core fields on its organization's quota: `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname`, `location` to the country and `asn` (the AS's country and RPKI status included, its `type` not). Past the quota, each lookup throws a `VpnDetectionException` of kind `QuotaExceeded` until the quota resets ([Errors](#errors)). A paid plan answers more fields, at the volume you need ([pricing](https://vpndetection.io/pricing)). A field an answer leaves out is `null`, never `false`: [Absent is not false](#absent-is-not-false) explains.
+**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet) and pass it in. A free key returns the core fields on its organization's quota: `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname`, `location` to the country and `asn` (the AS's country and RPKI status included, its `type` not). Past the quota, each lookup throws a `VpnDetectionException` of kind `QuotaExceeded` until the quota resets ([Errors](#errors)). A paid plan answers more fields, at the volume you need ([pricing](https://vpndetection.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet)). A field an answer leaves out is `null`, never `false`: [Absent is not false](#absent-is-not-false) explains.
 
 ```csharp
 using VPNDetection;
@@ -45,7 +45,7 @@ An answer whose `CapReached` is true (none is today) is never returned: it raise
 
 ### On a paid plan
 
-A paid plan answers more fields, each plan its own set ([pricing](https://vpndetection.io/pricing)): `is_hosting`, `is_cdn` and the five proxy flags as well (`is_ispproxy`, with its `ispproxy` detail, is an ISP proxy: a proxy server in a datacenter, on address space an internet service provider registers or announces), and the provider (its ID and its name), confidence and last-seen detail behind each flag; `is_carrier`, `is_satellite`, `is_ssh`, `is_smtp`, `is_web`, `is_dns_resolver` and `is_bittorrent`, with the detail behind each; `is_bot` (whether a bot such as a crawler uses the address) and `bot` (whose bot it is and whether its operator vouches for the address); the AS's `type`; `user_agent`, when you send the user agent of the request you are deciding on (below); the location's region, city, postal code and coordinates; and the address's `company` and `abuse` contact. A lookup throws `QuotaExceeded` once a key's organization has spent its quota, or a paid key has reached its overage cap ([Errors](#errors)). A field your plan does not answer is absent from the answer.
+A paid plan answers more fields, each plan its own set ([pricing](https://vpndetection.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet)): `is_hosting`, `is_cdn` and the five proxy flags as well (`is_ispproxy`, with its `ispproxy` detail, is an ISP proxy: a proxy server in a datacenter, on address space an internet service provider registers or announces), and the provider (its ID and its name), confidence and last-seen detail behind each flag; `is_carrier`, `is_satellite`, `is_ssh`, `is_smtp`, `is_web`, `is_dns_resolver` and `is_bittorrent`, with the detail behind each; `is_bot` (whether a bot such as a crawler uses the address) and `bot` (whose bot it is and whether its operator vouches for the address); the AS's `type`; `user_agent`, when you send the user agent of the request you are deciding on (below); the location's region, city, postal code and coordinates; and the address's `company` and `abuse` contact. A lookup throws `QuotaExceeded` once a key's organization has spent its quota, or a paid key has reached its overage cap ([Errors](#errors)). A field your plan does not answer is absent from the answer.
 
 ```csharp
 var result = await client.LookupAsync("45.83.91.1");
@@ -370,7 +370,7 @@ There are official VPNDetection client libraries available for many languages in
 
 VPN Detection API: Accurate anonymity detection identifying VPNs, residential proxies, hosting servers, Tor nodes, CDNs, relays and more.
 
-[<picture><source media="(prefers-color-scheme: dark)" srcset="https://s3.vpndetection.io/vpndetection-public/brand/logo-dark.svg"><img src="https://s3.vpndetection.io/vpndetection-public/brand/logo.svg" alt="VPNDetection" height="40"/></picture>](https://vpndetection.io/)
+[<picture><source media="(prefers-color-scheme: dark)" srcset="https://s3.vpndetection.io/vpndetection-public/brand/logo-dark.svg"><img src="https://s3.vpndetection.io/vpndetection-public/brand/logo.svg" alt="VPNDetection" height="40"/></picture>](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet)
 
 ## License
 
