@@ -211,7 +211,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("A rate limit with `Retry-After`, or without it a spent quota: the\nkey\'s organization has used its quota, or a paid plan\'s overage cap,\nuntil it resets or the organization turns on overage or raises the\ncap in Billing.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("A rate limit with `Retry-After`, or without it a spent allowance:\nthe key\'s organization has used its quota, or a paid plan\'s overage\ncap, until it resets or the organization turns on overage or raises\nthe cap in Billing; with no key, the address\'s lookups for the UTC\nday are used until 00:00 UTC, and a free key answers.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -371,7 +371,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("A rate limit with `Retry-After`, or without it a spent quota: the\nkey\'s organization has used its quota, or a paid plan\'s overage cap,\nuntil it resets or the organization turns on overage or raises the\ncap in Billing.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("A rate limit with `Retry-After`, or without it a spent allowance:\nthe key\'s organization has used its quota, or a paid plan\'s overage\ncap, until it resets or the organization turns on overage or raises\nthe cap in Billing; with no key, the address\'s lookups for the UTC\nday are used until 00:00 UTC, and a free key answers.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -582,7 +582,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("The rate limit refused the whole call, transient and with\n`Retry-After`; a spent quota refuses each entry in a `200` instead.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("The rate limit refused the whole call, transient and with\n`Retry-After`; a spent allowance refuses each entry in a `200` instead.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -4021,7 +4021,7 @@ namespace VPNDetection
     {
 
         /// <summary>
-        /// The proxy network's ID, or an empty string where unattributed.
+        /// The proxy network's ID, or an empty string where unattributed, and the likely one below `high` confidence.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("provider")]
         public string? Provider { get; set; } = default!;
@@ -4049,10 +4049,9 @@ namespace VPNDetection
         public System.DateOnly? LastSeen { get; set; } = default!;
 
         /// <summary>
-        /// How strongly the address is known to be an ISP proxy: `high` where a proxy
-        /// <br/>service is known to sell or run it, `medium` where it runs as a proxy server
-        /// <br/>that no proxy service is confirmed to sell (`provider`, where set, names the
-        /// <br/>likely one), `low` where it shares a leased block with such addresses.
+        /// How sure we are that the address is an ISP proxy: `high` where we're sure,
+        /// <br/>`medium` where it likely is, and `low` where it may be, on evidence too weak to
+        /// <br/>block it on alone.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("confidence")]
