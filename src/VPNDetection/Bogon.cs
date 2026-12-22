@@ -91,7 +91,13 @@ public static class Bogon
     private static string Unzoned(string ip)
     {
         var at = ip.IndexOf('%', StringComparison.Ordinal);
-        return at >= 0 && at < ip.Length - 1 && ip.AsSpan(0, at).Contains(':') ? ip[..at] : ip;
+        if (at < 0 || at == ip.Length - 1 || !ip.AsSpan(0, at).Contains(':'))
+        {
+            return ip;
+        }
+        // .NET also reads [address], port and all, where the zone ends at the bracket.
+        var close = ip[0] == '[' ? ip.IndexOf(']', at) : -1;
+        return close < 0 ? ip[..at] : ip[..at] + ip[close..];
     }
 
     /// <summary>

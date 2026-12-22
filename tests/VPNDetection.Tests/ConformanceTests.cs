@@ -31,6 +31,7 @@ public class ConformanceTests
     [InlineData("fe80::1%12")]
     [InlineData("::ffff:10.0.0.1%eth0")]
     [InlineData("fe80::1%eth0/64")]
+    [InlineData("[fe80::1%5]:443")]
     public async Task AZonedBogonSendsNoRequestAndKeepsItsText(string ip)
     {
         var handler = StubHandler.Lookups(new Dictionary<string, Route>());
