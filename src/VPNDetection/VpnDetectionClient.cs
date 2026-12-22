@@ -219,8 +219,9 @@ public sealed class VpnDetectionClient : IDisposable
         Wire.CheckRetries(options?.Retries);
         var timeout = Wire.TimeoutFor(options?.RequestTimeout, requestTimeout);
         // Judged, cached and sent as the IPv4 address it carries, if it is mapped, and as one text
-        // whatever the spelling of an IPv6 address; a bogon answers with the address as it was read.
-        ip = Bogon.Unmapped(ip);
+        // whatever the spelling of an IPv6 address; a bogon answers with the address as it was read,
+        // and a zoned one with the text as passed.
+        ip = Bogon.AsLookedUp(ip);
         if (Bogon.IsBogon(ip))
         {
             return Result.Bogon(ip);
@@ -471,7 +472,7 @@ public sealed class VpnDetectionClient : IDisposable
             {
                 continue;
             }
-            var carried = Bogon.Unmapped(ip);
+            var carried = Bogon.AsLookedUp(ip);
             if (!Bogon.IsBogon(carried))
             {
                 carried = Bogon.Canonical(carried);

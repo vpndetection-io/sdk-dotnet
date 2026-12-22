@@ -23,6 +23,32 @@ public class ConformanceTests
         }
     }
 
+    // The zone names the caller's own interface, so the answer and a batch's key keep the text as
+    // passed. The last zone is one .NET's parser refuses, so only the text cut before it answers.
+    [Theory]
+    [InlineData("fe80::1%eth0")]
+    [InlineData("::1%lo")]
+    [InlineData("fe80::1%12")]
+    [InlineData("::ffff:10.0.0.1%eth0")]
+    [InlineData("fe80::1%eth0/64")]
+    public async Task AZonedBogonSendsNoRequestAndKeepsItsText(string ip)
+    {
+        var handler = StubHandler.Lookups(new Dictionary<string, Route>());
+        using var client = Stub.Client(handler, new VpnDetectionClientOptions { Retries = 0 });
+
+        Assert.True(Bogon.IsBogon(ip));
+        var result = await client.LookupAsync(ip);
+        Assert.True(result.IsBogon);
+        Assert.Equal(ip, result.Ip);
+
+        // Beside the plain address it carries, which is an entry of its own.
+        var got = await client.LookupBatchAsync(new[] { "10.0.0.1", ip });
+        Assert.Equal(new[] { "10.0.0.1", ip }, got.Keys.ToArray());
+        Assert.Equal(ip, got[ip].Result?.Ip);
+        Assert.Equal("10.0.0.1", got["10.0.0.1"].Result?.Ip);
+        Assert.Empty(handler.Calls);
+    }
+
     // A server listening on :: sees every IPv4 visitor as ::ffff:a.b.c.d. Read whole that is inside
     // ::ffff:0:0/96, so an SDK that did not unmap answered each one locally as a bogon.
     [Fact]
