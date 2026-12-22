@@ -252,6 +252,40 @@ public class MiddlewareTests
         Assert.Contains("not a public address", warnings[0]);
     }
 
+    // A header a visitor writes can name a new private address on every request, so the warning is
+    // said once for its kind rather than once an address.
+    [Fact]
+    public async Task ThePrivateAddressWarningIsSaidOnceWhateverTheAddress()
+    {
+        var corpus = Middleware.GetProperty("bogonWarning");
+        var ips = corpus.GetProperty("ips").EnumerateArray().Select(e => e.GetString()!).ToList();
+        var handler = StubHandler.Lookups(Stub.Route(PublicIp, Stub.LookupBody(PublicIp)));
+        var warnings = new List<string>();
+        var core = CoreFor(new MiddlewareOptions<Req>
+        {
+            Client = Stub.Client(handler, new VpnDetectionClientOptions { Retries = 0 }),
+            IpSelector = Select.Header("CF-Connecting-IP"),
+            BlockCondition = new[] { new Condition { ["is_hosting"] = true } },
+            OnWarn = warnings.Add,
+        });
+        static Req From(string ip) => Req.Of(headers: new() { ["CF-Connecting-IP"] = ip });
+
+        foreach (var ip in ips)
+        {
+            var lookup = await core.EvaluateAsync(From(ip));
+            Assert.True(lookup!.Result!.IsBogon, ip);
+        }
+
+        Assert.Equal(corpus.GetProperty("warnings").GetInt32(), warnings.Count);
+        Assert.Contains($"as {ips[0]}, which is not a public address", warnings[0]);
+        Assert.Empty(handler.Calls);
+
+        // A warning of another kind is still said.
+        await core.EvaluateAsync(From(PublicIp));
+        Assert.Equal(corpus.GetProperty("warnings").GetInt32() + 1, warnings.Count);
+        Assert.Contains("is_hosting", warnings[^1]);
+    }
+
     [Fact]
     public async Task AMissingMemberWarnsOnceOrThrowsOnRequest()
     {

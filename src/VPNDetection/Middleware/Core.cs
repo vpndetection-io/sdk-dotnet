@@ -192,7 +192,7 @@ public sealed class Core<TRequest>
             // own address is what reached us.
             Warn($"resolved the client address as {ip}, which is not a public address. If this "
                 + "application runs behind a proxy or load balancer, configure its trusted-proxy "
-                + "setting or pass an IpSelector that reads your edge's header.");
+                + "setting or pass an IpSelector that reads your edge's header.", "bogon");
         }
 
         // Only a crawler's agent can be answered a verdict other than not_bot, and one address is
@@ -303,10 +303,11 @@ public sealed class Core<TRequest>
     private static readonly TimeSpan CappedLogEvery = TimeSpan.FromMinutes(1);
 
     // A misconfiguration is the same on every request, so saying so once is a warning and saying
-    // so a million times is an outage of its own.
-    private void Warn(string message)
+    // so a million times is an outage of its own. A message holding what a visitor wrote is keyed on
+    // its kind, or a new value on every request would be a new warning, kept for good.
+    private void Warn(string message, string? kind = null)
     {
-        if (!warned.TryAdd(message, true))
+        if (!warned.TryAdd(kind ?? message, true))
         {
             return;
         }
