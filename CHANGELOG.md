@@ -2,6 +2,15 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.2.4 are described by their release commits.
 
+## 7.2.3 - 2026-12-22
+
+### Fixes
+
+- Bogon: judge a zoned IPv6 address without its zone ([`a11d382`](https://github.com/vpndetection-io/sdk-dotnet/commit/a11d382005f69fcf0ffb90e110c9f23af37c41d8))
+- Middleware: warn of a non-public client address once ([`827e573`](https://github.com/vpndetection-io/sdk-dotnet/commit/827e573a50b83813f87c67bdfe92d8ac8b0dbb19))
+- Spec 2026.12.22: the ISP proxy confidence levels reworded ([`3eaf21a`](https://github.com/vpndetection-io/sdk-dotnet/commit/3eaf21a6d10d90f74fef123630109da017cd5f02))
+- Crawler terms: six more bots ([`77cb573`](https://github.com/vpndetection-io/sdk-dotnet/commit/77cb573aac5868fa2ab447803d8c72cfe8fd1e9c))
+
 ## 7.2.2 - 2026-12-20
 
 ### Fixes
