@@ -51,7 +51,7 @@ Console.WriteLine(await ReviewAsync("77.243.191.195")); // ask: a VPN server in 
 
 All three flags come with a free key, and so do `renter.Location?.CountryName` and `renter.Asn?.Name`. Proxies, servers and the name of the VPN (`renter.Vpn?.ProviderName`) take [a paid plan that answers them](https://vpndetection.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet).
 
-For a web app there's [middleware for ASP.NET Core](https://docs.vpndetection.io/integrations/aspnet-core?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet), which has the answer ready before your endpoint runs.
+For a web app there's [middleware for ASP.NET Core](https://docs.vpndetection.io/sdks/aspnet-core?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet), which has the answer ready before your endpoint runs.
 
 ## A `bool?` has a third value
 
