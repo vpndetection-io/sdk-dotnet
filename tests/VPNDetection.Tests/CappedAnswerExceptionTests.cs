@@ -36,7 +36,7 @@ public class CappedAnswerExceptionTests
         Assert.Equal("AT", basics.Location!.Country);
     }
 
-    // What the README's sample writes: a catch of the base error on its kind.
+    // What most callers write: a catch of the base error on its kind.
     private static async Task<VpnDetectionException> CaughtByTheBaseErrorAsync(Func<Task> call)
     {
         try

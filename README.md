@@ -3,9 +3,7 @@
 [![NuGet](https://img.shields.io/nuget/v/VPNDetection.svg)](https://www.nuget.org/packages/VPNDetection)
 [![license](https://img.shields.io/nuget/l/VPNDetection.svg)](LICENSE)
 
-The official .NET client library for the [VPNDetection](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet) API.
-
-It tells you whether an IP address is a VPN, residential proxy, Tor node, relay or hosting server.
+VPN, proxy, Tor and relay checks for .NET services: one async client you register once, with cancellation, a cache and typed answers. Give it the IP address somebody came from, and [VPNDetection](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet) says what that person is behind, so your code can let them through or ask a question first.
 
 ## Getting Started
 
@@ -13,11 +11,9 @@ It tells you whether an IP address is a VPN, residential proxy, Tor node, relay 
 dotnet add package VPNDetection
 ```
 
-Targets .NET 8 and newer.
+It needs .NET 8 or newer, so it won't load in .NET Framework. The code reads your API key from `VPNDETECTION_API_KEY`. [A free key](https://app.vpndetection.io/auth/signup?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet) asks for no card, and runs everything below that isn't marked as a paid plan's.
 
-## Usage
-
-**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet) and pass it in. A free key returns the core fields on its organization's quota: `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname`, `location` to the country and `asn` (the AS's country and RPKI status included, its `type` not). Past the quota, each lookup throws a `VpnDetectionException` of kind `QuotaExceeded` until the quota resets ([Errors](#errors)). A paid plan answers more fields, at the volume you need ([pricing](https://vpndetection.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet)). A field an answer leaves out is `null`, never `false`: [Absent is not false](#absent-is-not-false) explains.
+Say you rent out vans. Somebody books one at midnight, the site says thank you, and the van leaves at nine. A background job has all night to work out whether the desk should ring them first:
 
 ```csharp
 using VPNDetection;
@@ -27,340 +23,302 @@ using var client = new VpnDetectionClient(new VpnDetectionClientOptions
     ApiKey = Environment.GetEnvironmentVariable("VPNDETECTION_API_KEY"),
 });
 
-try
+async Task<string> ReviewAsync(string ip, CancellationToken ct = default)
 {
-    var result = await client.LookupAsync("45.83.91.1");
-    Console.WriteLine(result.IsVpn);              // True
-    Console.WriteLine(result.Location?.Country);  // the ISO 3166 country code
-    Console.WriteLine(result.Asn?.Name);          // who runs the announcing network
-}
-catch (VpnDetectionException e) when (e.Kind == ErrorKind.QuotaExceeded)
-{
-    // The organization's quota is spent: every lookup fails like this until the quota resets.
-    Console.WriteLine(e.Message);
-}
-```
-
-An answer whose `CapReached` is true (none is today) is never returned: it raises a `CappedAnswerException`, so an integration never carries on without the fields it was built on. See [A capped answer raises](#a-capped-answer-raises).
-
-### On a paid plan
-
-A paid plan answers more fields, each plan its own set ([pricing](https://vpndetection.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet)): `is_hosting`, `is_cdn` and the five proxy flags as well (`is_ispproxy`, with its `ispproxy` detail, is an ISP proxy: a proxy server in a datacenter, on address space an internet service provider registers or announces), and the provider (its ID and its name), confidence and last-seen detail behind each flag; `is_carrier`, `is_satellite`, `is_ssh`, `is_smtp`, `is_web`, `is_dns_resolver` and `is_bittorrent`, with the detail behind each; `is_bot` (whether a bot such as a crawler uses the address) and `bot` (whose bot it is and whether its operator vouches for the address); the AS's `type`; `user_agent`, when you send the user agent of the request you are deciding on (below); the location's region, city, postal code and coordinates; and the address's `company` and `abuse` contact. A lookup throws `QuotaExceeded` once a key's organization has spent its quota, or a paid key has reached its overage cap ([Errors](#errors)). A field your plan does not answer is absent from the answer.
-
-```csharp
-var result = await client.LookupAsync("45.83.91.1");
-Console.WriteLine(result.IsVpn);              // True
-Console.WriteLine(result.IsHosting);          // True, on a plan that answers it
-Console.WriteLine(result.Vpn?.Provider);      // nordvpn, on a plan that answers it
-```
-
-### Your own address
-
-```csharp
-var result = await client.MyIpAsync();
-Console.WriteLine(result.Ip);   // the address we saw this call come from
-```
-
-Same answer `LookupAsync` would give for that address, and the same cost against your quota. It is deliberately not cached: which address you are is the whole question, and a machine that moves between networks would otherwise be told where it used to be.
-
-### A visitor's user agent
-
-Pass the `User-Agent` of the request you are deciding on, and on a plan that answers it, the answer says whether this address bears it out: a crawler claiming to be Googlebot from an address Google does not vouch for comes back `Spoofed`.
-
-```csharp
-var result = await client.LookupAsync(visitorIp, new LookupOptions { UserAgent = visitorUserAgent });
-Console.WriteLine(result.UserAgent?.Agent);     // Googlebot
-Console.WriteLine(result.UserAgent?.Kind);      // bot
-if (result.UserAgent?.Verdict == Verdict.Verified)
-{
-    // the agent's operator vouches for this address
-}
-```
-
-`Verdict` is `Verified`, `Spoofed`, `Unverifiable` (a bot no published list can confirm) or `Not_bot` (a browser, an app or a script). `MyIpAsync` takes one too, and a batch takes each address's in `BatchOptions.UserAgents`, keyed by the address as you list it. The answer is cached on the address and the agent together. `UserAgent` is `null` when none was sent, on an answer from a plan that does not serve it, and for a private address, which is answered locally. The [ASP.NET Core middleware](https://www.nuget.org/packages/VPNDetection.AspNetCore) sends each request's own with `AllowBots` when it names a crawler, and never refuses a verified crawler. Any other agent, or none, is not sent, since its verdict could only be `Not_bot`, and none is sent unless the client address is a public IP address, with no zone, port or bracket. One address is looked up with at most four crawler agents an hour: past those its lookup sends none, and a request passes as a crawler only where the answer's `Bot.Verified` is true.
-
-### Your plan and usage
-
-```csharp
-var acct = await client.MyEntitlementAsync();
-Console.WriteLine(acct.Plan.Name);        // the plan's name, what to show
-Console.WriteLine(acct.Plan.Key);         // the plan's key, what to compare against
-Console.WriteLine(acct.Usage.Requests);   // 580
-Console.WriteLine(acct.Usage.WindowEnd);  // when the quota resets
-```
-
-Usage counts against your organization's quota, from `WindowStart` to `WindowEnd`: the same number a lookup is gated on. `HardLimit` is where answers stop (on the free plan, the quota); `null` means never, the normal state of a paid plan with no overage cap, which is not the same as zero.
-
-Show `Plan.Name` and compare against `Plan.Key`: a plan's name can change, and its key never does.
-
-### Batch lookup
-
-Look up many addresses at once. Bogons and cached answers are handled locally, and everything else goes to the batch endpoint in chunks of up to 1000 addresses, in parallel. The batch endpoint needs a paid plan:
-
-```csharp
-var results = await client.LookupBatchAsync(new[] { "45.83.91.1", "8.8.8.8", "1.1.1.1" });
-
-foreach (var (ip, answer) in results)
-{
-    if (!answer.IsSuccess)
+    Result renter;
+    try
     {
-        Console.Error.WriteLine($"{ip}: {answer.Error!.Message}");
-        continue;
+        renter = await client.LookupAsync(ip, ct);
     }
-    Console.WriteLine($"{ip}: {answer.Result!.IsVpn}");
+    catch (VpnDetectionException e)
+    {
+        Console.Error.WriteLine($"booking not checked: {e.Kind}");
+        return "record"; // no answer: keep the booking, and note that nobody checked it
+    }
+
+    return renter switch
+    {
+        { IsRelay: true } => "allow",                // an iPhone on Private Relay, or somebody at work
+        { IsTor: true } or { IsVpn: true } => "ask", // the desk rings before the van goes out
+        _ => "allow",
+    };
+}
+
+Console.WriteLine(await ReviewAsync("77.243.191.195")); // ask: a VPN server in Brussels
+```
+
+`IsRelay` is the first arm on purpose. Those people aren't hiding from you, and many of their addresses are flagged as servers too, so a rule that reads `IsHosting` before it turns them away. What suits a booking may not suit a login or a payment, so there's [a table with all of them](https://docs.vpndetection.io/guides?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet).
+
+All three flags come with a free key, and so do `renter.Location?.CountryName` and `renter.Asn?.Name`. Proxies, servers and the name of the VPN (`renter.Vpn?.ProviderName`) take [a paid plan that answers them](https://vpndetection.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet).
+
+For a web app there's [middleware for ASP.NET Core](https://docs.vpndetection.io/integrations/aspnet-core?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet), which has the answer ready before your endpoint runs.
+
+## A `bool?` has a third value
+
+`if (renter.IsVpn)` doesn't compile, because every flag except `IsBogon` is a `bool?`. The third value, `null`, means that your plan doesn't answer this question and nobody looked. The quick cure, `renter.IsHosting ?? false`, turns "nobody looked" into "no" and never tells you.
+
+A property pattern says which of the three you mean:
+
+| Pattern | It matches when |
+| --- | --- |
+| `{ IsHosting: true }` | the address is a server's |
+| `{ IsHosting: false }` | we checked, and it isn't |
+| `{ IsHosting: null }` | your key's plan has no such field |
+
+So refuse on `true` and trust on `false`. A rule written as `IsHosting != true` trusts everybody on a free key. [Which plan has which field](https://docs.vpndetection.io/get-started/plans-and-fields?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet) tells you what yours leaves out.
+
+## Register it once
+
+The cache and the open connections live in the client, so there should be one for the whole app:
+
+```csharp
+builder.Services.AddSingleton(_ => new VpnDetectionClient(new VpnDetectionClientOptions
+{
+    ApiKey = builder.Configuration["VPNDETECTION_API_KEY"]
+        ?? throw new InvalidOperationException("VPNDETECTION_API_KEY is not set"),
+}));
+```
+
+On a server this reads the environment variable. On your own machine `dotnet user-secrets set VPNDETECTION_API_KEY YOUR_API_KEY` answers to the same name, and the key stays out of your repository. (A project without secrets needs `dotnet user-secrets init` first, and they're read in the `Development` environment alone.)
+
+`AddHttpClient<VpnDetectionClient>()` compiles too, but a typed client is made anew wherever it's injected, so it never remembers anybody. Its factory also logs the URL of each request, and the visitor's address is in it. If you need a handler of your own, for a private certificate say, give it to the singleton in its options:
+
+```csharp
+HttpClient = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false })
+{
+    Timeout = TimeSpan.FromSeconds(10), // used in place of RequestTimeout
+},
+```
+
+Redirects have to stay off, or database downloads fail. For an outbound proxy you need none of this, since .NET picks `HTTPS_PROXY` up by itself.
+
+## Catch it inside the loop
+
+Here is the job from the first example as a hosted service, with `ReviewAsync` moved into a class called `Reviewer`:
+
+```csharp
+using System.Threading.Channels;
+
+public sealed class BookingReview(ChannelReader<Booking> bookings, Reviewer reviewer) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stopping)
+    {
+        await foreach (var booking in bookings.ReadAllAsync(stopping))
+        {
+            booking.Outcome = await reviewer.ReviewAsync(booking.Ip, stopping);
+        }
+    }
 }
 ```
 
-Results are keyed by address, in the order you first listed each one, so duplicates in your list collapse into a single entry and one address failing never loses the rest: it carries its error as its value, with the status the API would have given that address on its own. An address the API refuses with a `429` carries its own `QuotaExceeded` error, and the rest of the batch is answered. An answer whose `CapReached` is true (none is today) is that address's `CappedAnswerException`, with the answer as its `Result`.
+An exception that gets out of `ExecuteAsync` stops the whole host, along with any web app in it. That is why `ReviewAsync` does its own catching, one booking at a time.
 
-How many chunks are in flight at once, how many times a failed chunk is retried, and how long each attempt at a chunk may take, are configurable per call:
+It catches `VpnDetectionException` and nothing wider, because a canceled token arrives as the usual `OperationCanceledException`, which has to get through for the host to shut down. A timeout is not one of those. `HttpClient` has taught us all to expect a `TaskCanceledException` there, and here it's a `VpnDetectionException` whose `Kind` is `Network`.
+
+In an endpoint, pass `HttpContext.RequestAborted`, so that a visitor who leaves takes their lookup with them.
+
+## What to do with the job
+
+| `e.Kind` | Try this booking again? |
+| --- | --- |
+| `Network`, `ServerError` | in a few minutes. The client has made three attempts by now |
+| `RateLimited` | once `e.RetryAfter` has passed |
+| `QuotaExceeded` | not until [your quota resets](https://docs.vpndetection.io/get-started/sdks?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet#when-your-quota-is-used). Tell whoever looks after the account |
+| `Unauthorized` | no. The key is wrong, revoked or expired |
+| `Forbidden` | no. The key lacks a permission, or this server isn't on its list of addresses |
+| `BadRequest` | no. The text is no IP address, or the call takes a paid plan |
+
+In code, `e.Retryable` is true for the first two rows. (`CappedAnswerException` counts as `QuotaExceeded`. It's for an answer the API has cut short, and today it sends none.)
+
+Three attempts can take a minute and a half. That's fine for a job and far too long for somebody waiting at a form. For them, pass `new LookupOptions { RequestTimeout = TimeSpan.FromSeconds(2), Retries = 0 }`, and settle beforehand [what happens without one](https://docs.vpndetection.io/get-started/production?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet).
+
+## Go through last month's bookings
 
 ```csharp
-var results = await client.LookupBatchAsync(manyIps, new BatchOptions
+var answers = await client.LookupBatchAsync(File.ReadLines("bookings.txt"));
+
+foreach (var (ip, answer) in answers)
 {
-    Concurrency = 4,
-    Retries = 4,
-    RequestTimeout = TimeSpan.FromSeconds(10),
-});
-```
-
-### Caching
-
-Answers are cached by default, so repeat lookups of the same address are free:
-
-```csharp
-using var client = new VpnDetectionClient(new VpnDetectionClientOptions
-{
-    ApiKey = Environment.GetEnvironmentVariable("VPNDETECTION_API_KEY"),
-});
-
-var result = await client.LookupAsync("45.83.91.1");
-Console.WriteLine(result.IsVpn);    // True, API request
-
-var result2 = await client.LookupAsync("45.83.91.1");
-Console.WriteLine(result2.IsVpn);   // True, no API request, result was cached
-```
-
-You can change the default cache variables (max size, TTL, etc) on initialization, or even disable it:
-
-```csharp
-using var client = new VpnDetectionClient(new VpnDetectionClientOptions
-{
-    ApiKey = Environment.GetEnvironmentVariable("VPNDETECTION_API_KEY"),
-    CacheSize = 50_000,
-    CacheTtl = TimeSpan.FromHours(6),
-});
-
-using var noCache = new VpnDetectionClient(new VpnDetectionClientOptions
-{
-    ApiKey = Environment.GetEnvironmentVariable("VPNDETECTION_API_KEY"),
-    CacheEnabled = false,
-});
-```
-
-An answer whose `CapReached` is true (none is today) is cached for a minute at most, and each lookup it answers raises `CappedAnswerException` again.
-
-The cache belongs to the client instance, never to the process, because two keys can be on different plans and so entitled to different fields.
-
-### Private and reserved addresses
-
-Private, loopback, link-local, documentation and multicast addresses (and their IPv6 equivalents, including the 6to4 and Teredo ranges) can never be VPN or proxy infrastructure. The library answers them locally, so they cost no request and no quota:
-
-```csharp
-var result = await client.LookupAsync("192.168.1.1");
-result.IsBogon;   // True, answered locally with no request
-result.IsVpn;     // False
-```
-
-The check is available on the client, which is handy when your inputs are addresses anyway:
-
-```csharp
-client.IsBogon("10.0.0.1");   // True
-client.IsBogon("8.8.8.8");    // False
-```
-
-It is also available on its own, if you want it without a client:
-
-```csharp
-VPNDetection.Bogon.IsBogon("10.0.0.1");   // True
-```
-
-### Errors
-
-Failures throw a `VpnDetectionException` carrying a `Kind` and a `Retryable` flag:
-
-```csharp
-try
-{
-    await client.LookupAsync("1.1.1.1");
-}
-catch (VpnDetectionException e)
-{
-    Console.Error.WriteLine($"{e.Kind} {e.Retryable} {e.StatusCode}");
+    Console.WriteLine(answer switch
+    {
+        { Error: { } error } => $"{ip}: no answer, {error.Message}",
+        { Result: { IsVpn: true } and not { IsRelay: true } } => $"{ip}: a VPN",
+        _ => $"{ip}: nothing to ask about",
+    });
 }
 ```
 
-`Kind` is one of `BadRequest`, `Unauthorized`, `Forbidden`, `RateLimited`, `QuotaExceeded`, `ServerError` or `Network`.
+What you get back is a dictionary in the order of your file, with each address once. If a line is no address, its entry holds the error and the others hold their answers. When your quota runs out halfway, the addresses it didn't reach have an `Error` whose `Kind` is `QuotaExceeded`, so you can save the rest and ask about those later. `GetResultOrThrow()` on an entry is for when you'd rather it threw.
 
-Note that `RateLimited` and `QuotaExceeded` both arrive as HTTP 429 and are not the same thing. A rate limit is when the API faces extreme traffic bursts and so retrying later works; but a spent quota lasts until the quota resets (or, for a paid key's overage cap, until it is raised). The library retries rate limits for you, but never a spent quota.
+The list can be as long as you like and goes out a thousand addresses at a time. That is for paid plans, though. With a free key every public address comes back as a `BadRequest`, so there you call `LookupAsync` in a loop. `BatchOptions` sets the retries, the timeout and how many requests run at once.
 
-### A capped answer raises
-
-The API answers a spent quota with a `429`, thrown as `QuotaExceeded`. An answer whose `CapReached` is true (none is today) raises a `CappedAnswerException`, a `VpnDetectionException` of kind `QuotaExceeded`, so an integration never runs on without the fields it was built on. It is not retryable and never retried, its `StatusCode` is 200, and `Result` holds the answer:
+## Ask about a crawler
 
 ```csharp
-try
+var caller = await client.LookupAsync(ip, new LookupOptions { UserAgent = userAgent });
+var genuine = caller.UserAgent?.Verdict == Verdict.Verified;
+```
+
+On a plan that answers it, `Verified` means the crawler's owner vouches for this address, and `Spoofed` that somebody has borrowed the name. [What to do about each](https://docs.vpndetection.io/guides/verify-crawlers?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet) is a guide of its own. Send the agent only when it names a crawler, because the same address is looked up again for every agent you send with it. For a batch they go in `BatchOptions.UserAgents`, by address.
+
+`Verdict` looks like an enum and isn't one, so compare it with `==`, since a `case Verdict.Verified:` won't compile. `Standing` and `DatabaseFormat` are made the same way. When the API gains a value your version has never heard of, you get it as text in `Value`, with `IsKnown` false, and the call goes on working.
+
+## What the client does by itself
+
+| `VpnDetectionClientOptions` | Default | What it's for |
+| --- | --- | --- |
+| `CacheTtl`, `CacheSize` | an hour, 10,000 addresses | asking about the same person again uses no quota |
+| `CacheEnabled` | `true` | `false` asks every time |
+| `RequestTimeout` | 30 seconds | the longest one attempt may take |
+| `Retries` | 2 | how often it tries again when the trouble may be over by then |
+| `Concurrency` | 8 | requests in flight during a batch |
+
+It also answers private and reserved addresses itself, with `IsBogon` true and no request. `Bogon.IsBogon(ip)` asks that question on its own. If it's true of your customers, you've stored [your load balancer's address](https://docs.vpndetection.io/get-started/visitor-address?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet) and not theirs.
+
+## Watch the quota from a health check
+
+```csharp
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using VPNDetection;
+
+public sealed class QuotaCheck(VpnDetectionClient client) : IHealthCheck
 {
-    var result = await client.LookupAsync(ip);
+    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken ct = default)
+    {
+        try
+        {
+            var quick = new LookupOptions { RequestTimeout = TimeSpan.FromMilliseconds(500), Retries = 0 };
+            var usage = (await client.MyEntitlementAsync(quick, ct)).Usage;
+            return usage.HardLimit is { } stop && usage.Requests > 0.8 * stop
+                ? HealthCheckResult.Degraded($"VPNDetection quota nearly used, resets {usage.WindowEnd:u}")
+                : HealthCheckResult.Healthy();
+        }
+        catch (VpnDetectionException e)
+        {
+            return HealthCheckResult.Degraded($"VPNDetection: {e.Kind}");
+        }
+    }
 }
-catch (CappedAnswerException e)
+```
+
+Add it with `builder.Services.AddHealthChecks().AddCheck<QuotaCheck>("vpndetection")`. Report `Degraded` and never `Unhealthy`, because ASP.NET Core answers the second with a `503`, and your orchestrator would go and restart a healthy app over a used-up quota. The half second is there for the same reason. Kubernetes gives a probe one second unless you say otherwise, and with the client's own settings this check takes a minute and a half on a day when we can't be reached.
+
+At `HardLimit` you stop getting answers, and a `null` there means you never do. Your plan is in the same answer, with a `Name` to print and a `Key` to compare, since a name can be changed. To [allow a key from your server alone](https://docs.vpndetection.io/api/auth?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet) you need the server's own address as we see it. `MyIpAsync()` looks it up, and counts as a lookup.
+
+## Keep a database file up to date
+
+Some checks can't wait for a network call, or aren't allowed to make one. `client.Database` downloads the lists themselves. Every organization has Tor IP from the start, so the key you were given at sign-up can fetch it today (any other key has to have the `db.download` permission):
+
+```csharp
+using System.Security.Cryptography;
+using VPNDetection;
+
+public sealed class TorFile(VpnDetectionClient client, ILogger<TorFile> log) : BackgroundService
 {
-    var answer = e.Result!;                        // always set on this error
-    Console.WriteLine(answer.Location?.Country);   // the answer is still there
-    Console.WriteLine(answer.IsVpn);               // null if the answer does not carry it
+    protected override async Task ExecuteAsync(CancellationToken stopping)
+    {
+        using var daily = new PeriodicTimer(TimeSpan.FromDays(1));
+        do
+        {
+            try
+            {
+                await RefreshAsync("tor_ip_v1", "tor_ip_v1.mmdb", stopping);
+            }
+            catch (Exception e) when (e is VpnDetectionException or IOException or UnauthorizedAccessException)
+            {
+                log.LogError(e, "Still using the last Tor file");
+            }
+        }
+        while (await daily.WaitForNextTickAsync(stopping));
+    }
+
+    private async Task RefreshAsync(string id, string path, CancellationToken ct)
+    {
+        var published = await client.Database.ChecksumsAsync(id, DatabaseFormat.Mmdb, ct);
+        if (File.Exists(path))
+        {
+            await using var file = File.OpenRead(path);
+            var ours = Convert.ToHexString(await SHA256.HashDataAsync(file, ct));
+            if (ours.Equals(published.Sha256, StringComparison.OrdinalIgnoreCase))
+            {
+                return; // already the newest build
+            }
+        }
+        await client.Database.DownloadAsync(id, DatabaseFormat.Mmdb, path, ct);
+    }
 }
 ```
 
-It covers `LookupAsync`, `MyIpAsync` and each address in a batch, answered fresh or from the cache. A batch entry's value is that error, as a failing address's is, and the batch returns: `answers[ip].Error`, with `answers[ip].Error.Result` as its answer. A `catch (VpnDetectionException)` still catches it, as does a check on `Kind`; a spent quota that arrives as a 429 stays a plain `VpnDetectionException` of the same kind, with no `Result`. A private address never raises it. No client option turns it off.
+`DownloadAsync` writes next to the old file and moves the new one into its place once every byte is there. A transfer that breaks off is an `IOException`, and a folder your app may not write to is an `UnauthorizedAccessException`. In many containers `/app` is such a folder, so give the file a path on a volume. On Windows a file can't be replaced while a reader has it open, so have your reader load the database into memory.
 
-Each attempt is abandoned after 30 seconds by default (`RequestTimeout` on the options), which fails as a retryable `Network` error. One call can set its own, longer or shorter:
+- `ListAsync()` has each database and your `Standing` with it. The IDs to download are in its `Versions`. If one you want isn't licensed, [ask for an evaluation](https://vpndetection.io/contact?purpose=evaluation&subject=Evaluation+license&utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet).
+- `DownloadUrlAsync` returns a link for some other tool, good for a short while. `DownloadBytesAsync` returns the whole file as an array, which is fine for a small one.
+- `new DownloadOptions { Build = ... }` takes the exact build that [a webhook](https://docs.vpndetection.io/integrations/webhooks?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet) announced, for the seven days it's kept.
 
-```csharp
-var result = await client.LookupAsync("45.83.91.1", new LookupOptions { RequestTimeout = TimeSpan.FromSeconds(5) });
-```
+[Fetching files over the API](https://docs.vpndetection.io/integrations/database-api?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet) goes further into this, and [opening one](https://docs.vpndetection.io/database/formats?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet) is a page as well.
 
-### Database downloads
+## For apps that sign people in
 
-If your key carries the `db.download` scope, the licensed databases are available through `client.Database`. A license covers a database FAMILY, so the IDs below come from its versions. `DownloadAsync` fetches one to a path, streaming it straight to disk so that nothing bigger than a chunk is ever held in memory; or take the bytes, or the time-limited link to run the transfer yourself:
-
-```csharp
-var databases = await client.Database.ListAsync();
-var id = databases[0].Versions[0].Id;                                            // "vpn_ip_extended_v1"
-
-var written = await client.Database.DownloadAsync(id, DatabaseFormat.Mmdb, $"{id}.mmdb");
-var bytes = await client.Database.DownloadBytesAsync("cdn_ip_v1", DatabaseFormat.Csvgz);
-var url = await client.Database.DownloadUrlAsync(id, DatabaseFormat.Mmdb);
-```
-
-`DownloadBytesAsync` holds the whole file in memory, and the catalog runs from `cdn_ip_v1` at 10 KB to `resproxy_ip_90d_v1` at 1.79 GB, so use `DownloadAsync` for anything you have not measured.
-
-From 5.11.0, each of the three takes a `DownloadOptions` whose `Build` is the build a `database.updated` webhook names, so the file is the one whose `sha256` the webhook carries rather than whatever is live by the time you ask. Without it you get the live build. A build is kept 7 days, and one pruned since is an `ErrorKind.BadRequest` with status 410:
-
-```csharp
-var data = webhook.GetProperty("data"); // a database.updated webhook's JsonElement
-var dataset = data.GetProperty("dataset").GetString()!;
-await client.Database.DownloadAsync(dataset, DatabaseFormat.Mmdb, $"{dataset}.mmdb",
-    new DownloadOptions { Build = data.GetProperty("build").GetString() });
-```
+Skip this if the key is yours. `client.Oauth` is for software that other people run, each with a VPNDetection account of their own, so that they sign in rather than paste a key. Its calls send no key, which means `new VpnDetectionClient()` will do. [This table](https://docs.vpndetection.io/api/auth?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet#scopes) says what each scope allows.
 
 ### Sign in with OAuth (device flow)
 
-A program running on the person's own machine can let them sign in with a browser and pick one of their API keys, instead of asking them to paste it:
+For a console program, which shows a code that the person types in on another screen:
 
 ```csharp
-using var client = new VpnDetectionClient(new VpnDetectionClientOptions
-{
-    ApiKey = Environment.GetEnvironmentVariable("VPNDETECTION_API_KEY"),
-});
-
 var device = await client.Oauth.DeviceAuthorizationAsync(
     "your-client-id", new DeviceAuthorizationOptions { Scope = "account.read apikeys.read apikeys.reveal" });
 Console.WriteLine($"Open {device.VerificationUri} and enter {device.UserCode}");
 
-var token = await client.Oauth.PollDeviceTokenAsync("your-client-id", device);
-if (token.Apikey is null)
+var tokens = await client.Oauth.PollDeviceTokenAsync("your-client-id", device);
+if (tokens.Apikey is null)
 {
-    throw new InvalidOperationException("no API key came back: none was picked, or it can't be shown again");
+    throw new InvalidOperationException("Signed in, but no API key came back");
 }
-using var keyed = new VpnDetectionClient(new VpnDetectionClientOptions { ApiKey = token.Apikey });
+using var theirs = new VpnDetectionClient(new VpnDetectionClientOptions { ApiKey = tokens.Apikey });
 ```
 
-A denied sign-in throws `OauthAccessDeniedException` and a code that ran out `OauthExpiredTokenException`. `client.Oauth.RevokeAsync("your-client-id", token.RefreshToken)` signs the machine out again. Only a client we registered, such as our CLI, can use the device flow: an app of your own signs people in with the authorization code flow below.
-
-### Dependency injection
-
-Register one shared client. The answer cache lives in the client, so one built per request scope starts empty every time and pays for a lookup the last scope already made. In a web app, bound each lookup tightly too, so an unreachable API costs a request seconds rather than minutes:
-
-```csharp
-services.AddSingleton(new VpnDetectionClient(new VpnDetectionClientOptions
-{
-    ApiKey = builder.Configuration["VpnDetection:ApiKey"],
-    RequestTimeout = TimeSpan.FromSeconds(2),
-    Retries = 0,
-}));
-```
-
-The client also takes an `HttpClient`, so it can register as a typed client and pick up your handler pipeline, pooling and resilience policies:
-
-```csharp
-services.AddSingleton(new VpnDetectionClientOptions { ApiKey = builder.Configuration["VpnDetection:ApiKey"] });
-services.AddHttpClient<VpnDetectionClient>(http => http.Timeout = TimeSpan.FromSeconds(2))
-    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
-```
-
-A typed client is transient, so each scope gets a new `VpnDetectionClient` with a cache of its own. `AllowAutoRedirect = false` matters: the database download endpoint answers `302` with the link this library hands back, and .NET's default handler would follow it and fetch the whole database instead. A client that follows redirects is refused with a clear error rather than quietly downloading gigabytes.
-
-A borrowed `HttpClient` keeps its own `Timeout`, 100 seconds unless you set one, so `RequestTimeout` on the options does not apply to it; a per-call `RequestTimeout` still does.
+This is reserved for clients we registered, as we did our own CLI. The poll ends in an `OauthAccessDeniedException` when they say no and an `OauthExpiredTokenException` when they take too long. `RevokeAsync("your-client-id", tokens.RefreshToken)` signs them out.
 
 ### Sign in with OAuth (authorization code)
 
-An app that can take a browser redirect signs the person in there instead, with a PKCE pair made for that one sign-in:
+For everything else, as long as a browser can come back to it:
 
 ```csharp
-using var client = new VpnDetectionClient(new VpnDetectionClientOptions
-{
-    ApiKey = Environment.GetEnvironmentVariable("VPNDETECTION_API_KEY"),
-});
-var redirectUri = "http://127.0.0.1:8765/callback";
 var pkce = client.Oauth.CreatePkce();
+var state = Guid.NewGuid().ToString("N");
+var url = client.Oauth.AuthorizationUrl(clientId, redirectUri, pkce.Challenge,
+    new AuthorizationUrlOptions { Scope = "apikeys.use", State = state });
 
-var url = client.Oauth.AuthorizationUrl("your-client-id", redirectUri, pkce.Challenge,
-    new AuthorizationUrlOptions { Scope = "apikeys.use", State = "your-state" });
-// Open url in the browser. Its redirect to redirectUri carries code and state.
-var token = await client.Oauth.ExchangeAuthorizationCodeAsync("your-client-id", code, pkce.Verifier, redirectUri);
+// Send the browser to url. It returns to redirectUri with a code and a state: compare the state first.
+var tokens = await client.Oauth.ExchangeAuthorizationCodeAsync(clientId, code, pkce.Verifier, redirectUri);
 ```
 
-Check that `state` came back as you sent it before you exchange `code`, which works once. The client ID can also be the https URL of a client metadata document your app serves, and such an app is never handed a key, so `token.Apikey` stays `null`.
+A code can be exchanged once. `tokens.AccessToken` works at our [MCP server](https://docs.vpndetection.io/integrations/mcp?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet), where the lookups count on that person's quota, and your app never gets their key, so `tokens.Apikey` is `null`. When the token runs out, `ExchangeRefreshTokenAsync(clientId, tokens.RefreshToken)` returns the next pair. Save it, because each refresh token works once.
 
 ### Register a client
 
-An app with no client ID, and no client metadata document to use as one, registers itself, then signs in with the `ClientId` it gets back as the client ID for `AuthorizationUrl` and `ExchangeAuthorizationCodeAsync`:
+If your app publishes a client metadata document, that document's https URL is the `clientId`. Otherwise ask us for one:
 
 ```csharp
-using var client = new VpnDetectionClient(new VpnDetectionClientOptions
-{
-    ApiKey = Environment.GetEnvironmentVariable("VPNDETECTION_API_KEY"),
-});
-var registration = await client.Oauth.RegisterAsync(new[] { "http://127.0.0.1:8765/callback" },
-    new RegisterOptions { ClientName = "Your App" });
+var registration = await client.Oauth.RegisterAsync(
+    ["http://127.0.0.1:8765/callback"], new RegisterOptions { ClientName = "Your App" });
+var clientId = registration.ClientId;
 ```
 
-Each redirect URI must be https on a public host name, or http on a loopback address, which then matches any port. Nothing is kept until a person approves the client, so an app with no client ID saved can simply register again.
+The redirect may be an https address anybody can reach, or plain http back to the same machine, on whatever port is free. We store nothing until somebody approves the app, so register again if the ID is lost.
 
-### Absent is not false
+## Before you publish trimmed
 
-A free key's answer leaves out `IsHosting`, `IsCdn`, the five proxy flags (`IsIspproxy` and `Ispproxy` among them), the seven network and service flags from `IsCarrier` to `IsBittorrent`, `IsBot`, `Bot`, `Company`, `Abuse`, the AS's `Type` and the location's finer fields, and of the detail behind each flag it answers only Tor's and relay's. An answer carries `CapReached`: `false` on every answer today; one whose `CapReached` is true is raised, as [A capped answer raises](#a-capped-answer-raises) says. The flags, `IsVpn` and `Asn.Type` are nullable (`bool?`, `string?`), where `null` means "not in this answer" rather than "checked, and no".
+The library reads JSON by reflection, and the trimmer can't see that. An app published with `PublishTrimmed` still starts and still looks people up, but fields go missing from the answers without an error, and a batch throws. This line in the project file keeps the library whole:
 
-```csharp
-result.IsHosting ?? false   // when you only want the flag
-result.IsHosting is null    // on a free key: not in your plan
-result.IsBot is null        // on a free key: not in your plan
-result.IsVpn is null        // the answer does not carry it: unknown, never clean
-result.Asn?.Type            // null on an answer without it
+```xml
+<ItemGroup>
+  <TrimmerRootAssembly Include="VPNDetection" />
+</ItemGroup>
 ```
 
-### A value the API adds
-
-A plan's tier, a database's standing and license type, a format and a download's outcome are each a class with a property per value this release knows. A value the API adds later reads as itself rather than failing the call, so compare with `==` and keep a fallback:
-
-```csharp
-if (database.Standing == Standing.Licensed) { /* download it */ }
-database.Standing.Value    // "licensed", as the API spells it
-database.Standing.IsKnown  // false for a value added after this release
-Standing.Known             // every value this release knows
-```
-
-A format you pass in must be one of `DatabaseFormat.Known`; any other is an `ArgumentOutOfRangeException` before a request is made.
+With Native AOT not even that helps: every lookup throws a `NotSupportedException`, which slips past a `catch (VpnDetectionException)`.
 
 ## Other Libraries
 
