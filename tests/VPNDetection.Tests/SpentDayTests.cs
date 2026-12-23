@@ -3,21 +3,22 @@ using Xunit;
 namespace VPNDetection.Tests;
 
 /// <summary>
-/// A <c>429</c> without <c>Retry-After</c> is a lookup with no key past its address's daily
-/// allowance: a spent allowance that a free API key answers past, so it is sent once and reaches the
-/// caller as <see cref="ErrorKind.QuotaExceeded"/> with the API's own message, never as a throttle.
+/// A <c>429</c> without <c>Retry-After</c> is a lookup with no key past its address's quota, spent
+/// until it resets, which a free API key answers past, so it is sent once and reaches the caller as
+/// <see cref="ErrorKind.QuotaExceeded"/> with the API's own message, never as a throttle.
 /// </summary>
 public class SpentDayTests
 {
     private const string Message =
-        "lookups without an API key are used up for today; a free key answers on: https://app.vpndetection.io/auth/signup";
+        "this address's quota without an API key is used until it resets; a free key answers on: "
+        + "https://app.vpndetection.io/auth/signup?utm_source=api&utm_medium=referral&utm_campaign=keyless-limit";
 
     private static readonly string Body = $$"""{"error":"{{Message}}"}""";
 
     private static StubHandler Origin() => new(_ => StubHandler.Json(new Route(Body, 429)));
 
     [Fact]
-    public async Task ALookupWithNoKeyPastItsDayIsSentOnceAndIsQuotaExceeded()
+    public async Task ALookupWithNoKeyPastItsQuotaIsSentOnceAndIsQuotaExceeded()
     {
         var handler = Origin();
         using var client = Stub.Client(handler, new VpnDetectionClientOptions { Retries = 3 });
@@ -33,7 +34,7 @@ public class SpentDayTests
     }
 
     [Fact]
-    public async Task ABatchWithNoKeyPastItsDayIsSentOnceAndEveryAddressIsQuotaExceeded()
+    public async Task ABatchWithNoKeyPastItsQuotaIsSentOnceAndEveryAddressIsQuotaExceeded()
     {
         var handler = Origin();
         using var client = Stub.Client(handler, new VpnDetectionClientOptions { Retries = 3 });
@@ -51,7 +52,7 @@ public class SpentDayTests
         }
     }
 
-    // The header is what separates a throttle from a spent allowance: the same body with it is
+    // The header is what separates a throttle from a spent quota: the same body with it is
     // waited out and sent again.
     [Fact]
     public async Task TheSameAnswerWithRetryAfterIsARateLimitAndIsRetried()

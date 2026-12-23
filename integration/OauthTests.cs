@@ -59,7 +59,7 @@ public class OauthTests
         }
         catch (OauthException e) when (e.ErrorCode == "slow_down")
         {
-            // Other runs on this address used the minute's allowance. The refusal is still the
+            // Other runs on this address used up the minute's limit. The refusal is still the
             // accessor working.
         }
     }

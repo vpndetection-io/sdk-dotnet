@@ -492,7 +492,7 @@ public class ConformanceTests
         }
     }
 
-    // A per-entry failure carries no headers, so its 429 can only be a spent allowance, and a 500
+    // A per-entry failure carries no headers, so its 429 can only be a spent quota, and a 500
     // is the server's; neither is retried per entry, because retries belong to the call and the
     // call succeeded.
     [Fact]
