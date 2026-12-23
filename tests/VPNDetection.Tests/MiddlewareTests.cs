@@ -286,6 +286,33 @@ public class MiddlewareTests
         Assert.Contains("is_hosting", warnings[^1]);
     }
 
+    // Any text may follow a zone's %, and a visitor can write the header it is in.
+    [Theory]
+    [InlineData("fe80::1%\u001b[2J forged log text", "fe80::1")]
+    [InlineData("[fe80::1%\u001b[2J forged log text]:443", "[fe80::1]:443")]
+    [InlineData("::ffff:10.0.0.1%\u001b[2J forged log text", "::ffff:10.0.0.1")]
+    public async Task ThePrivateAddressWarningNamesTheAddressWithoutItsZone(string zoned, string named)
+    {
+        var handler = StubHandler.Lookups(Stub.Route(PublicIp, Stub.LookupBody(PublicIp)));
+        var warnings = new List<string>();
+        var core = CoreFor(new MiddlewareOptions<Req>
+        {
+            Client = Stub.Client(handler, new VpnDetectionClientOptions { Retries = 0 }),
+            IpSelector = Select.Header("CF-Connecting-IP"),
+            OnWarn = warnings.Add,
+        });
+
+        var lookup = await core.EvaluateAsync(Req.Of(headers: new() { ["CF-Connecting-IP"] = zoned }));
+
+        var warning = Assert.Single(warnings);
+        Assert.Contains($"as {named}, which is not a public address", warning, StringComparison.Ordinal);
+        Assert.DoesNotContain("forged", warning, StringComparison.Ordinal);
+        Assert.DoesNotContain("\u001b", warning, StringComparison.Ordinal);
+        // The answer keeps the text as passed.
+        Assert.Equal(zoned, lookup!.Result!.Ip);
+        Assert.Empty(handler.Calls);
+    }
+
     [Fact]
     public async Task AMissingMemberWarnsOnceOrThrowsOnRequest()
     {

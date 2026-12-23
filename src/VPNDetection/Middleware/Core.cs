@@ -189,8 +189,9 @@ public sealed class Core<TRequest>
         if (Bogon.IsBogon(ip))
         {
             // Expected in local development. Anywhere else it means a proxy sits in front and its
-            // own address is what reached us.
-            Warn($"resolved the client address as {ip}, which is not a public address. If this "
+            // own address is what reached us. A zone is left out: any text may follow its %, a
+            // visitor's included.
+            Warn($"resolved the client address as {Bogon.Unzoned(ip)}, which is not a public address. If this "
                 + "application runs behind a proxy or load balancer, configure its trusted-proxy "
                 + "setting or pass an IpSelector that reads your edge's header.", "bogon");
         }

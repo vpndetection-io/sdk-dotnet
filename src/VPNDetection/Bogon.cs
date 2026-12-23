@@ -88,7 +88,7 @@ public static class Bogon
     // A zone names one of the caller's interfaces and is no part of the address. It is cut from the
     // text, since .NET's parser looks a named one up on this machine. It follows an address holding a
     // colon and is never empty; any other string is as given.
-    private static string Unzoned(string ip)
+    internal static string Unzoned(string ip)
     {
         var at = ip.IndexOf('%', StringComparison.Ordinal);
         if (at < 0 || at == ip.Length - 1 || !ip.AsSpan(0, at).Contains(':'))
