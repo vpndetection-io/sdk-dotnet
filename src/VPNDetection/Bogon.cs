@@ -121,6 +121,23 @@ public static class Bogon
     private static bool IsAddressChar(char c)
         => c is >= '0' and <= '9' or >= 'a' and <= 'f' or >= 'A' and <= 'F' or ':' or '.';
 
+    /// <summary>
+    /// The one text a public address is sent as, and null for a bogon, a zoned address or any
+    /// other text.
+    /// </summary>
+    internal static string? PublicAddress(string ip)
+    {
+        // .NET's parser also reads brackets, a zone and short forms (8.8.8 as 8.8.0.8).
+        if (!ip.All(IsAddressChar))
+        {
+            return null;
+        }
+        var sent = Canonical(Unmapped(ip));
+        return IPAddress.TryParse(sent, out var address) && address.ToString() == sent && !IsBogon(sent)
+            ? sent
+            : null;
+    }
+
     // Parsed on first use rather than at load: a consumer that never looks up an address should
     // not pay for the table.
     private static readonly Range32[] V4 = Bogons.V4.Select(ParseV4).ToArray();

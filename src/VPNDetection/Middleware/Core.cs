@@ -92,7 +92,8 @@ public class MiddlewareOptions<TRequest>
     /// </summary>
     /// <remarks>
     /// Off by default, so the cache holds one answer per address rather than one per agent. Any
-    /// other agent, or none, is not sent, since its verdict could only be <c>Not_bot</c>. One
+    /// other agent, or none, is not sent, since its verdict could only be <c>Not_bot</c>, and none
+    /// is sent unless the selector answers a public IP address, with no zone, port or bracket. One
     /// address is looked up with at most <see cref="CrawlerAgents.MaxAgentsPerAddress"/> crawler
     /// agents an hour: past those its lookup sends none, and a request passes as a crawler only
     /// where the answer's <c>Bot.Verified</c> is true. A <c>user_agent</c> verdict comes only with a
@@ -197,10 +198,13 @@ public sealed class Core<TRequest>
         }
 
         // Only a crawler's agent can be answered a verdict other than not_bot, and one address is
-        // looked up with at most MaxAgentsPerAddress of them an hour.
+        // looked up with at most MaxAgentsPerAddress of them an hour. Any text but a public address
+        // is remembered nowhere and sends none: a visitor who can write the header it is read from
+        // would earn four more per spelling or zone, and have each text kept whole.
         var header = options.AllowBots ? userAgent?.Trim() : null;
         var crawler = !string.IsNullOrEmpty(header) && CrawlerAgents.NamesCrawler(header);
-        var agent = crawler ? AgentsOf().Claim(Bogon.Canonical(Bogon.Unmapped(ip)), header!) : null;
+        var address = crawler ? Bogon.PublicAddress(ip) : null;
+        var agent = address is null ? null : AgentsOf().Claim(address, header!);
         Result result;
         try
         {

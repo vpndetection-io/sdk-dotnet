@@ -1,5 +1,7 @@
+using System.Reflection;
 using System.Text.Json.Nodes;
 
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Internal;
 
 using VPNDetection.Middleware;
@@ -338,6 +340,87 @@ public class AllowBotsTests
         Assert.Empty(origin.Agents);
         Assert.DoesNotContain(warnings, message => message.Contains("does not include", StringComparison.Ordinal));
         Assert.Empty(Condition.MissingMembers(forged, lookup.Result));
+    }
+
+    // How many addresses the core holds agents for. The record is private, so it is read by name.
+    private static int Remembered(Core<Req> core)
+    {
+        const BindingFlags Field = BindingFlags.NonPublic | BindingFlags.Instance;
+        var record = typeof(Core<Req>).GetField("agents", Field)!.GetValue(core);
+        return record is null ? 0 : ((MemoryCache)record.GetType().GetField("seen", Field)!.GetValue(record)!).Count;
+    }
+
+    // A selector can answer any text a visitor wrote into a header, so only a public address is
+    // remembered, and only its lookup carries an agent.
+    [Fact]
+    public async Task OnlyAPublicAddressIsRememberedAndSendsAnAgent()
+    {
+        var origin = new Origin(new(), any: "verified");
+        var core = CoreFor(origin, allowBots: true, condition: IsBot);
+        var long8k = new string('z', 8192);
+        string[] texts =
+        [
+            long8k, $"9.9.9.9 {long8k}", $"2606:4700:4700::1111%{long8k}", "2606:4700:4700::1111%eth0",
+            "::ffff:8.8.8.8%eth0", "[2606:4700:4700::1111]", "[::ffff:8.8.8.8]:443", "9.9.9.9:443", "8.8.8",
+            "0x08.8.8.8", "example.com", "10.0.0.1", "::1", "::ffff:10.0.0.1", "fe80::1%eth0",
+        ];
+
+        foreach (var text in texts)
+        {
+            await core.EvaluateAsync(new Req(text), Googlebot);
+        }
+
+        Assert.Equal(0, Remembered(core));
+        Assert.All(origin.Agents, Assert.Null);
+    }
+
+    [Fact]
+    public async Task AnotherTextForAnAddressEarnsNoFreshAgents()
+    {
+        var origin = new Origin(new(), any: "verified");
+        var core = CoreFor(origin, allowBots: true, condition: IsBot);
+        var n = 0;
+        async Task Visit(params string[] texts)
+        {
+            foreach (var text in texts)
+            {
+                await core.EvaluateAsync(new Req(text), Crawler(++n));
+            }
+        }
+
+        await Visit("2606:4700:4700::1111", "2606:4700:4700::1111", "2606:4700:4700::1111", "2606:4700:4700::1111");
+        await Visit("2606:4700:4700::1111%eth1", "2606:4700:4700::1111%2", "[2606:4700:4700::1111]",
+            "2606:4700:4700:0:0:0:0:1111");
+
+        Assert.Equal(4, origin.Agents.Count(agent => agent is not null));
+        Assert.Equal(1, Remembered(core));
+
+        // An IPv4-mapped spelling spends the four of the IPv4 address it carries.
+        await Visit("8.8.8.8", "::ffff:8.8.8.8", "::FFFF:808:808", "8.8.8.8", "::ffff:8.8.8.8");
+
+        Assert.Equal(8, origin.Agents.Count(agent => agent is not null));
+        Assert.Equal(2, Remembered(core));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ATextThatIsNoAddressStillFailsItsLookupAsConfigured(bool failClosed)
+    {
+        var handler = StubHandler.Lookups(new Dictionary<string, Route>());
+        var core = new Core<Req>(new MiddlewareOptions<Req>
+        {
+            Client = Stub.Client(handler, new VpnDetectionClientOptions { Retries = 0 }),
+            AllowBots = true,
+            FailClosed = failClosed,
+        }, request => request.Ip);
+
+        var lookup = await core.EvaluateAsync(new Req("9.9.9.9:443"), Googlebot);
+
+        Assert.Equal(ErrorKind.BadRequest, lookup!.Error!.Kind);
+        Assert.Equal(400, lookup.Error.StatusCode);
+        Assert.Equal(failClosed, lookup.Blocked);
+        Assert.Single(handler.Calls);
     }
 
     [Fact]
