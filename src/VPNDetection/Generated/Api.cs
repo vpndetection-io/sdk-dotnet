@@ -211,7 +211,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("A rate limit with `Retry-After`, or without it a spent allowance:\nthe key\'s organization has used its quota, or a paid plan\'s overage\ncap, until it resets or the organization turns on overage or raises\nthe cap in Billing; with no key, the address\'s lookups for the UTC\nday are used until 00:00 UTC, and a free key answers.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("A rate limit with `Retry-After`, or without it a spent quota:\nthe key\'s organization has used its quota, or a paid plan\'s overage\ncap, until it resets or the organization turns on overage or raises\nthe cap in Billing; with no key, the address has used its own quota,\nand a free key answers.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -371,7 +371,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("A rate limit with `Retry-After`, or without it a spent allowance:\nthe key\'s organization has used its quota, or a paid plan\'s overage\ncap, until it resets or the organization turns on overage or raises\nthe cap in Billing; with no key, the address\'s lookups for the UTC\nday are used until 00:00 UTC, and a free key answers.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("A rate limit with `Retry-After`, or without it a spent quota:\nthe key\'s organization has used its quota, or a paid plan\'s overage\ncap, until it resets or the organization turns on overage or raises\nthe cap in Billing; with no key, the address has used its own quota,\nand a free key answers.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -582,7 +582,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("The rate limit refused the whole call, transient and with\n`Retry-After`; a spent allowance refuses each entry in a `200` instead.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("The rate limit refused the whole call, transient and with\n`Retry-After`; a spent quota refuses each entry in a `200` instead.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
