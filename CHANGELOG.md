@@ -2,6 +2,15 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.2.4 are described by their release commits.
 
+## 7.2.4 - 2026-12-23
+
+### Fixes
+
+- Middleware: name a non-public client address without its zone ([`c6ae672`](https://github.com/vpndetection-io/sdk-dotnet/commit/c6ae672f1f3e5e394bf20dcf0d67da0d322acf4d))
+- Middleware: allowBots remembers only a public address ([`bf2b087`](https://github.com/vpndetection-io/sdk-dotnet/commit/bf2b087265950e598a1f93142a1f943c53574897))
+- Middleware: allowBots sends the User-Agent of 14 more named crawlers ([`5f781cb`](https://github.com/vpndetection-io/sdk-dotnet/commit/5f781cb379979c775cd45816168961287fd3a5a8))
+- Spec 2026.12.22.2: a spent quota, in place of an allowance ([`ed6ddff`](https://github.com/vpndetection-io/sdk-dotnet/commit/ed6ddffcc7326ce796e64caf943f18054481c6bc))
+
 ## 7.2.3 - 2026-12-22
 
 ### Fixes
