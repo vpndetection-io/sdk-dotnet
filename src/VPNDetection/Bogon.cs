@@ -19,7 +19,8 @@ public static class Bogon
     /// <remarks>
     /// These can never be VPN or proxy infrastructure, so the client answers them itself and they
     /// never cost a request. An IPv6 zone (<c>fe80::1%eth0</c>) is ignored. Anything that is not an
-    /// address at all is false: this is a classification, not a validator.
+    /// address at all is false, a bare number (<c>9009</c>) and a short form (<c>10.1</c>) included:
+    /// this is a classification, not a validator.
     /// </remarks>
     public static bool IsBogon(string ip)
     {
@@ -47,7 +48,7 @@ public static class Bogon
             return false;
         }
 
-        if (!IPAddress.TryParse(ip, out var v4) || v4.AddressFamily != AddressFamily.InterNetwork)
+        if (!IsDottedQuad(ip) || !IPAddress.TryParse(ip, out var v4) || v4.AddressFamily != AddressFamily.InterNetwork)
         {
             return false;
         }
@@ -60,6 +61,15 @@ public static class Bogon
             }
         }
         return false;
+    }
+
+    // Four decimal parts with no leading zero, the one spelling of IPv4 the API reads. .NET's parser
+    // also takes 9009, 10.1 and 1.2.3 as addresses, and reads a part with a leading zero as octal.
+    private static bool IsDottedQuad(string ip)
+    {
+        var parts = ip.Split('.');
+        return parts.Length == 4 && parts.All(part =>
+            part.Length is >= 1 and <= 3 && part.All(char.IsAsciiDigit) && (part.Length == 1 || part[0] != '0'));
     }
 
     /// <summary>
