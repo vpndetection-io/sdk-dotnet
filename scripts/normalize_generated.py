@@ -28,17 +28,10 @@ INTERNAL_TYPES = [
     "Response3",
 ]
 
-# The spec's one csvgz/mmdb enum is reached from five places, and an inline enum
-# gets a name per place, so the generator emits five copies of it. They are
-# folded into the single DatasetFormat a caller passes to the Database methods
-# and reads back off LicensedVersion.Formats[].Format.
+# A type keeps the name NSwag builds unless it is given one here. An inline enum is named after the
+# schema and member it was reached through, and one reached from several places gets a name per
+# place: give each the same name here, so the copies below fold into one.
 TYPE_RENAMES = {
-    "DatasetFormatSizeFormat": "DatasetFormat",
-    "Format": "DatasetFormat",
-    "Format2": "DatasetFormat",
-    "SampleFormats": "DatasetFormat",
-    "Checksums": "DatasetChecksums",
-    "LicensedDatasetLicenseType": "DatasetLicenseType",
     # The user agent's verdict is read as `result.UserAgent?.Verdict == Verdict.Verified`.
     "UserAgentVerdictVerdict": "Verdict",
 }

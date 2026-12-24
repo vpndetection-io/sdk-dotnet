@@ -78,19 +78,22 @@ namespace VPNDetection
         /// Lookup
         /// </summary>
         /// <remarks>
-        /// Answers what is known about a single IPv4 or IPv6 address. Which fields
-        /// <br/>come back is decided by the presented key: on the free plan `ip`,
-        /// <br/>`is_vpn`, the Tor and relay members, `is_anycast`, `hostname`,
-        /// <br/>`location` and `asn`, on a paid plan its field tier's fields, each
-        /// <br/>until its organization's quota is used.
+        /// Says what an IP address hides behind: a VPN, Tor, a proxy, a privacy
+        /// <br/>relay, a server, or nothing. What to do about it is up to you, and it
+        /// <br/>changes with the moment: the same VPN is nothing on a public page and
+        /// <br/>a reason to ask for an email code at a sign-up.
+        /// <br/>
+        /// <br/>Read `is_relay` first, then `is_tor` and `is_vpn`, then the proxy
+        /// <br/>flags, and `is_hosting` last. Many relay addresses look like a
+        /// <br/>server's as well, so a rule on servers that comes first refuses iPhone
+        /// <br/>users.
+        /// <br/>
+        /// <br/>Your plan decides which fields come back. An answer takes one lookup
+        /// <br/>from your organization's quota, and an error takes none.
         /// </remarks>
-        /// <param name="ip">The IPv4 or IPv6 address to classify.</param>
-        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. From
-        /// <br/>the scale tier, the answer then carries `user_agent`: the agent it
-        /// <br/>names, and whether this address bears that out. Never kept, and
-        /// <br/>nothing sent with a lookup feeds our data.</param>
-        /// <returns>The classification. Present fields are those your plan includes; see
-        /// <br/>the tier table in the API description.</returns>
+        /// <param name="ip">Your visitor's IPv4 or IPv6 address. Behind a load balancer or a CDN, read it from the header your own proxy writes, or you end up looking up the proxy.</param>
+        /// <param name="user_agent">The `User-Agent` header your visitor sent, so that the answer can tell a real crawler from a visitor using its name. From the `scale` tier the answer judges it, in `user_agent`. It is read for this one answer and never goes into our data.</param>
+        /// <returns>What we know about the address. A field your plan doesn't answer is missing, which is not the same as `false`: see [every field by plan](https://docs.vpndetection.io/api#what-each-plan-answers).</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<LookupResponse> LookupIpAsync(string ip, string? user_agent)
         {
@@ -102,19 +105,22 @@ namespace VPNDetection
         /// Lookup
         /// </summary>
         /// <remarks>
-        /// Answers what is known about a single IPv4 or IPv6 address. Which fields
-        /// <br/>come back is decided by the presented key: on the free plan `ip`,
-        /// <br/>`is_vpn`, the Tor and relay members, `is_anycast`, `hostname`,
-        /// <br/>`location` and `asn`, on a paid plan its field tier's fields, each
-        /// <br/>until its organization's quota is used.
+        /// Says what an IP address hides behind: a VPN, Tor, a proxy, a privacy
+        /// <br/>relay, a server, or nothing. What to do about it is up to you, and it
+        /// <br/>changes with the moment: the same VPN is nothing on a public page and
+        /// <br/>a reason to ask for an email code at a sign-up.
+        /// <br/>
+        /// <br/>Read `is_relay` first, then `is_tor` and `is_vpn`, then the proxy
+        /// <br/>flags, and `is_hosting` last. Many relay addresses look like a
+        /// <br/>server's as well, so a rule on servers that comes first refuses iPhone
+        /// <br/>users.
+        /// <br/>
+        /// <br/>Your plan decides which fields come back. An answer takes one lookup
+        /// <br/>from your organization's quota, and an error takes none.
         /// </remarks>
-        /// <param name="ip">The IPv4 or IPv6 address to classify.</param>
-        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. From
-        /// <br/>the scale tier, the answer then carries `user_agent`: the agent it
-        /// <br/>names, and whether this address bears that out. Never kept, and
-        /// <br/>nothing sent with a lookup feeds our data.</param>
-        /// <returns>The classification. Present fields are those your plan includes; see
-        /// <br/>the tier table in the API description.</returns>
+        /// <param name="ip">Your visitor's IPv4 or IPv6 address. Behind a load balancer or a CDN, read it from the header your own proxy writes, or you end up looking up the proxy.</param>
+        /// <param name="user_agent">The `User-Agent` header your visitor sent, so that the answer can tell a real crawler from a visitor using its name. From the `scale` tier the answer judges it, in `user_agent`. It is read for this one answer and never goes into our data.</param>
+        /// <returns>What we know about the address. A field your plan doesn't answer is missing, which is not the same as `false`: see [every field by plan](https://docs.vpndetection.io/api#what-each-plan-answers).</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<LookupResponse> LookupIpAsync(string ip, string? user_agent, System.Threading.CancellationToken cancellationToken)
         {
@@ -181,7 +187,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("The path segment is not a valid IP address.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("What you sent isn\'t an IP address, or it has a zone at its end (`fe80::1%eth0`). Sending it again won\'t help.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 401)
@@ -191,7 +197,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("The presented API key is unknown, revoked, or expired.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("The key is wrong, revoked or past its expiry date, and `error` says which. Sending it again won\'t help.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -201,7 +207,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("The key restricts which source addresses may use it and this\nrequest came from none of them, or the key lacks the `ip.lookup`\nscope (IP lookup, in the console\'s key settings), or the key was\nsent over plain HTTP, where anyone on the network path could read\nit. Rotate a key that was.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("The key can\'t be used like this, and `error` says why: it was sent from an address outside its allowed list, it lacks the `ip.lookup` permission (IP lookup, in the console), or it went over `http://`. A key that went over `http://` has crossed the network in the clear, so rotate it.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 429)
@@ -211,7 +217,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("A rate limit with `Retry-After`, or without it a spent quota:\nthe key\'s organization has used its quota, or a paid plan\'s overage\ncap, until it resets or the organization turns on overage or raises\nthe cap in Billing; with no key, the address has used its own quota,\nand a free key answers.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("Look for a `Retry-After` header. If it is there, you sent a lot at once: wait that many seconds and send the lookup again. If it isn\'t, your organization\'s quota is used, and no retry helps until the quota resets. To go on sooner, move from the free plan to a paid one, or on a paid plan turn on overage or raise its cap in Billing.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -221,7 +227,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("The VPN dataset could not be consulted.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("The lookup failed on our side, so nothing is known about this visitor, which isn\'t the same as a clean answer. Try again a few times, a little apart.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -247,21 +253,17 @@ namespace VPNDetection
         /// My IP
         /// </summary>
         /// <remarks>
-        /// Answers what is known about the address this request came from, which is
-        /// <br/>the same answer `GET /{ip}` gives for that address: the presented key
-        /// <br/>decides which fields come back, and the request counts against the same
-        /// <br/>limits.
+        /// Looks up the address your request comes from. On a server that is the
+        /// <br/>server's own address, never your visitor's, so it finds the one to put
+        /// <br/>on a key's allowed list, or shows what other sites see of your
+        /// <br/>machine.
         /// <br/>
-        /// <br/>The address is the one our edge observed, so a request through a proxy
-        /// <br/>or a VPN reports the exit it left through rather than the machine that
-        /// <br/>made it. That is usually the point of asking.
+        /// <br/>Through a VPN or a proxy, it answers for the address the request comes
+        /// <br/>out of, which makes it a quick way to test one. It counts against your
+        /// <br/>quota like any other lookup.
         /// </remarks>
-        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. From
-        /// <br/>the scale tier, the answer then carries `user_agent`: the agent it
-        /// <br/>names, and whether this address bears that out. Never kept, and
-        /// <br/>nothing sent with a lookup feeds our data.</param>
-        /// <returns>The classification of your own address. Present fields are those
-        /// <br/>your plan includes; see the tier table in the API description.</returns>
+        /// <param name="user_agent">A `User-Agent` header to have judged along with the address. From the `scale` tier the verdict is in `user_agent`. It is read for this one answer and never goes into our data.</param>
+        /// <returns>What we know about the address you called from, in the fields your plan answers: see [every field by plan](https://docs.vpndetection.io/api#what-each-plan-answers).</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<LookupResponse> LookupMyIpAsync(string? user_agent)
         {
@@ -273,21 +275,17 @@ namespace VPNDetection
         /// My IP
         /// </summary>
         /// <remarks>
-        /// Answers what is known about the address this request came from, which is
-        /// <br/>the same answer `GET /{ip}` gives for that address: the presented key
-        /// <br/>decides which fields come back, and the request counts against the same
-        /// <br/>limits.
+        /// Looks up the address your request comes from. On a server that is the
+        /// <br/>server's own address, never your visitor's, so it finds the one to put
+        /// <br/>on a key's allowed list, or shows what other sites see of your
+        /// <br/>machine.
         /// <br/>
-        /// <br/>The address is the one our edge observed, so a request through a proxy
-        /// <br/>or a VPN reports the exit it left through rather than the machine that
-        /// <br/>made it. That is usually the point of asking.
+        /// <br/>Through a VPN or a proxy, it answers for the address the request comes
+        /// <br/>out of, which makes it a quick way to test one. It counts against your
+        /// <br/>quota like any other lookup.
         /// </remarks>
-        /// <param name="user_agent">The `User-Agent` header of the request you are deciding on. From
-        /// <br/>the scale tier, the answer then carries `user_agent`: the agent it
-        /// <br/>names, and whether this address bears that out. Never kept, and
-        /// <br/>nothing sent with a lookup feeds our data.</param>
-        /// <returns>The classification of your own address. Present fields are those
-        /// <br/>your plan includes; see the tier table in the API description.</returns>
+        /// <param name="user_agent">A `User-Agent` header to have judged along with the address. From the `scale` tier the verdict is in `user_agent`. It is read for this one answer and never goes into our data.</param>
+        /// <returns>What we know about the address you called from, in the fields your plan answers: see [every field by plan](https://docs.vpndetection.io/api#what-each-plan-answers).</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<LookupResponse> LookupMyIpAsync(string? user_agent, System.Threading.CancellationToken cancellationToken)
         {
@@ -351,7 +349,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("The presented API key is unknown, revoked, or expired.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("The key is wrong, revoked or past its expiry date, and `error` says which. Sending it again won\'t help.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -361,7 +359,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("The key restricts which source addresses may use it and this\nrequest came from none of them, or the key lacks the `ip.lookup`\nscope (IP lookup, in the console\'s key settings), or the key was\nsent over plain HTTP, where anyone on the network path could read\nit. Rotate a key that was.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("The key can\'t be used like this, and `error` says why: it was sent from an address outside its allowed list, it lacks the `ip.lookup` permission (IP lookup, in the console), or it went over `http://`. A key that went over `http://` has crossed the network in the clear, so rotate it.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 429)
@@ -371,7 +369,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("A rate limit with `Retry-After`, or without it a spent quota:\nthe key\'s organization has used its quota, or a paid plan\'s overage\ncap, until it resets or the organization turns on overage or raises\nthe cap in Billing; with no key, the address has used its own quota,\nand a free key answers.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("Look for a `Retry-After` header. If it is there, you sent a lot at once: wait that many seconds and send the lookup again. If it isn\'t, your organization\'s quota is used, and no retry helps until the quota resets. To go on sooner, move from the free plan to a paid one, or on a paid plan turn on overage or raise its cap in Billing.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 500)
@@ -381,7 +379,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("The VPN dataset could not be consulted.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("The lookup failed on our side, so nothing is known about the address. Try again a few times, a little apart.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -407,31 +405,23 @@ namespace VPNDetection
         /// Batch
         /// </summary>
         /// <remarks>
-        /// Answers up to 1000 addresses in one call. Each distinct string in `ips`
-        /// <br/>is one lookup: it costs exactly what `GET /{ip}` costs for that address
-        /// <br/>and comes back with exactly the fields that call would carry for your
-        /// <br/>plan. Exact duplicates collapse to one entry and one lookup.
+        /// Looks up as many as 1,000 addresses in one call, for a month of
+        /// <br/>sign-ups or a log you are reading back. Each address counts as one
+        /// <br/>lookup and gets the answer `GET /{ip}` would give it. One that is
+        /// <br/>listed twice is looked up, and counted, once.
         /// <br/>
-        /// <br/>Both maps in the answer are keyed by the string you sent, so nothing has
-        /// <br/>to be lined up by position; the `ip` inside each result is the
-        /// <br/>normalized form. An address that could not be answered sits in `errors`
-        /// <br/>with the status and message the single lookup would have given, and
-        /// <br/>never disturbs the others: a string that is not an address is a `400`
-        /// <br/>there. A quota or overage cap reached part way through refuses each
-        /// <br/>remaining entry, a `429` in `errors`, as the single lookup would.
+        /// <br/>The answers are in `results` and the failures in `errors`, both keyed
+        /// <br/>by the address as you wrote it, so one bad line never spoils the rest.
+        /// <br/>Read `errors` as well: when the quota runs out part way, the call
+        /// <br/>still says `200`, and each address it no longer covered is a `429` in
+        /// <br/>there. A `429` for the whole call is the rate limit, and always has
+        /// <br/>`Retry-After`.
         /// <br/>
-        /// <br/>The call itself fails only for the reasons below, and a `429` on the
-        /// <br/>call always carries `Retry-After`: the batch is admitted or refused
-        /// <br/>whole by the rate limit, never per entry.
-        /// <br/>
-        /// <br/>A batch needs a paid plan: a key on the free plan is refused with `402`,
-        /// <br/>unless the batch names one address,
-        /// <br/>which is answered as `GET /{ip}` would answer it, under the same rate
-        /// <br/>limit. The free plan looks up one address at a time.
+        /// <br/>A batch needs a paid plan. On the free plan it is refused with a
+        /// <br/>`402`, unless it holds a single address, which is answered like any
+        /// <br/>lookup.
         /// </remarks>
-        /// <returns>One entry per distinct input string, in `results` or in `errors`.
-        /// <br/>Present fields within a result are those your plan includes; see the
-        /// <br/>tier table in the API description.</returns>
+        /// <returns>An entry for every different address you sent, in `results` or in `errors`, even when the quota ran out on the way. What a result holds depends on your plan: see [every field by plan](https://docs.vpndetection.io/api#what-each-plan-answers).</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<BatchLookupResponse> LookupBatchAsync(BatchLookupRequest body)
         {
@@ -443,31 +433,23 @@ namespace VPNDetection
         /// Batch
         /// </summary>
         /// <remarks>
-        /// Answers up to 1000 addresses in one call. Each distinct string in `ips`
-        /// <br/>is one lookup: it costs exactly what `GET /{ip}` costs for that address
-        /// <br/>and comes back with exactly the fields that call would carry for your
-        /// <br/>plan. Exact duplicates collapse to one entry and one lookup.
+        /// Looks up as many as 1,000 addresses in one call, for a month of
+        /// <br/>sign-ups or a log you are reading back. Each address counts as one
+        /// <br/>lookup and gets the answer `GET /{ip}` would give it. One that is
+        /// <br/>listed twice is looked up, and counted, once.
         /// <br/>
-        /// <br/>Both maps in the answer are keyed by the string you sent, so nothing has
-        /// <br/>to be lined up by position; the `ip` inside each result is the
-        /// <br/>normalized form. An address that could not be answered sits in `errors`
-        /// <br/>with the status and message the single lookup would have given, and
-        /// <br/>never disturbs the others: a string that is not an address is a `400`
-        /// <br/>there. A quota or overage cap reached part way through refuses each
-        /// <br/>remaining entry, a `429` in `errors`, as the single lookup would.
+        /// <br/>The answers are in `results` and the failures in `errors`, both keyed
+        /// <br/>by the address as you wrote it, so one bad line never spoils the rest.
+        /// <br/>Read `errors` as well: when the quota runs out part way, the call
+        /// <br/>still says `200`, and each address it no longer covered is a `429` in
+        /// <br/>there. A `429` for the whole call is the rate limit, and always has
+        /// <br/>`Retry-After`.
         /// <br/>
-        /// <br/>The call itself fails only for the reasons below, and a `429` on the
-        /// <br/>call always carries `Retry-After`: the batch is admitted or refused
-        /// <br/>whole by the rate limit, never per entry.
-        /// <br/>
-        /// <br/>A batch needs a paid plan: a key on the free plan is refused with `402`,
-        /// <br/>unless the batch names one address,
-        /// <br/>which is answered as `GET /{ip}` would answer it, under the same rate
-        /// <br/>limit. The free plan looks up one address at a time.
+        /// <br/>A batch needs a paid plan. On the free plan it is refused with a
+        /// <br/>`402`, unless it holds a single address, which is answered like any
+        /// <br/>lookup.
         /// </remarks>
-        /// <returns>One entry per distinct input string, in `results` or in `errors`.
-        /// <br/>Present fields within a result are those your plan includes; see the
-        /// <br/>tier table in the API description.</returns>
+        /// <returns>An entry for every different address you sent, in `results` or in `errors`, even when the quota ran out on the way. What a result holds depends on your plan: see [every field by plan](https://docs.vpndetection.io/api#what-each-plan-answers).</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<BatchLookupResponse> LookupBatchAsync(BatchLookupRequest body, System.Threading.CancellationToken cancellationToken)
         {
@@ -532,7 +514,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("The body is not a batch, or names too few or too many addresses.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("The body isn\'t JSON with a list of strings in `ips`, or the list is empty or longer than 1,000.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 401)
@@ -542,7 +524,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("No API key was presented, or the one presented is unknown, revoked,\nor expired.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("No key came with the batch, or the key is wrong, revoked or past its expiry date. `error` says which.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 402)
@@ -552,7 +534,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("The key is on the free plan and the batch names more than one\naddress: a batch needs a paid plan.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("Your organization is on the free plan, and the batch has more than one address. Look them up one at a time with `GET /{ip}`, or move to a paid plan.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -562,7 +544,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("The key restricts which source addresses may use it and this\nrequest came from none of them, or the key lacks the `ip.lookup`\nscope (IP lookup, in the console\'s key settings), or the key was\nsent over plain HTTP, where anyone on the network path could read\nit. Rotate a key that was.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("The key can\'t be used like this, and `error` says why: it was sent from an address outside its allowed list, it lacks the `ip.lookup` permission (IP lookup, in the console), or it went over `http://`. A key that went over `http://` has crossed the network in the clear, so rotate it.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 413)
@@ -572,7 +554,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("The body is larger than any batch of 1000 addresses can be.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("The body is bigger than 1,000 addresses need, even with a `User-Agent` for each. Send fewer at a time.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 429)
@@ -582,7 +564,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<LookupError>("The rate limit refused the whole call, transient and with\n`Retry-After`; a spent quota refuses each entry in a `200` instead.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<LookupError>("You sent a lot at once, and the whole batch was refused: wait as many seconds as `Retry-After` says, then send it again. A used quota isn\'t reported here but in a `200`, on each address it left without an answer.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -608,11 +590,9 @@ namespace VPNDetection
         /// List
         /// </summary>
         /// <remarks>
-        /// Every database this organization can see, licensed or not. `standing`
-        /// <br/>says where its license stands: `licensed`, `expired`, or `unlicensed`
-        /// <br/>for one never bought.
+        /// Every database your organization can see, whether it has a license for it or not. `standing` says how you stand with each one: `licensed`, `expired` or `unlicensed`. The IDs that the other database calls take are in `versions`.
         /// </remarks>
-        /// <returns>OK</returns>
+        /// <returns>The databases, an entry for each family.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<Response> ListDatabasesAsync()
         {
@@ -624,11 +604,9 @@ namespace VPNDetection
         /// List
         /// </summary>
         /// <remarks>
-        /// Every database this organization can see, licensed or not. `standing`
-        /// <br/>says where its license stands: `licensed`, `expired`, or `unlicensed`
-        /// <br/>for one never bought.
+        /// Every database your organization can see, whether it has a license for it or not. `standing` says how you stand with each one: `licensed`, `expired` or `unlicensed`. The IDs that the other database calls take are in `versions`.
         /// </remarks>
-        /// <returns>OK</returns>
+        /// <returns>The databases, an entry for each family.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<Response> ListDatabasesAsync(System.Threading.CancellationToken cancellationToken)
         {
@@ -686,7 +664,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("Missing or invalid key, or the key lacks the db.download scope", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("`UNAUTHORIZED` covers every way a key can fail here: it is missing, wrong, revoked or expired, it lacks the `db.download` permission (Download databases, in the console), or it was sent from an address outside its allowed list. Ask `GET /api/v1/entitlement` with the same key: it names the trouble in words, and when it finds none, the permission is what is missing.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -696,7 +674,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("The key was sent over plain HTTP (`KEY_OVER_HTTP`), refused whatever it is. By then it has crossed in the clear, so use `https://` and replace a key that did", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("The key was sent over `http://` (`KEY_OVER_HTTP`), which is refused even when the key is good. It has crossed the network in the clear, so rotate it, and use `https://`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 503)
@@ -706,7 +684,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("Your key could not be checked just now (`UNAVAILABLE`), which says nothing about the key, so try again shortly", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("We can\'t check your key right now (`UNAVAILABLE`). That is our trouble and not the key\'s, so try again in a few minutes.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -732,15 +710,17 @@ namespace VPNDetection
         /// Download
         /// </summary>
         /// <remarks>
-        /// Redirects (`302`) to a time-limited link to the database file. The link only has to be valid when the download starts, so a long one isn't cut off when it expires.
+        /// Sends you to the file: a `302` whose `Location` is a link to it, good
+        /// <br/>for a short time. Follow the link at once (`curl -L`) and keep the
+        /// <br/>file, never the link. A download that has started isn't cut off when
+        /// <br/>the link runs out.
+        /// <br/>
+        /// <br/>For a file you fetch on a schedule, ask for its checksums first, and
+        /// <br/>skip a file you already have.
         /// </remarks>
-        /// <param name="id">Dataset ID, e.g. vpn_ip_extended_v1</param>
-        /// <param name="format">Not every database is built in every format. The `_provider`
-        /// <br/>catalogs are keyed by provider ID rather than by IP range, so no
-        /// <br/>MMDB exists for them.</param>
-        /// <param name="build">One build of the database, by the name a `database.updated` webhook
-        /// <br/>gives it, so the file is the one whose `sha256` the webhook carries.
-        /// <br/>Without it, the build that is live.</param>
+        /// <param name="id">Which database, by the `id` it has in the list's `versions`, such as `vpn_ip_v1`.</param>
+        /// <param name="format">`csvgz` for a gzipped CSV, or `mmdb` for a file that MMDB readers open. Not every database comes as both: the provider catalogs, for one, have no addresses to look up, so they are CSV alone. The list says what each one has, in `formats`.</param>
+        /// <param name="build">A single build, by the name a `database.updated` webhook gives it, so that the file is the one the webhook's `sha256` is of. Leave it out for the current one.</param>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task DownloadDatabaseAsync(string id, DatabaseFormat format, string? build)
         {
@@ -752,15 +732,17 @@ namespace VPNDetection
         /// Download
         /// </summary>
         /// <remarks>
-        /// Redirects (`302`) to a time-limited link to the database file. The link only has to be valid when the download starts, so a long one isn't cut off when it expires.
+        /// Sends you to the file: a `302` whose `Location` is a link to it, good
+        /// <br/>for a short time. Follow the link at once (`curl -L`) and keep the
+        /// <br/>file, never the link. A download that has started isn't cut off when
+        /// <br/>the link runs out.
+        /// <br/>
+        /// <br/>For a file you fetch on a schedule, ask for its checksums first, and
+        /// <br/>skip a file you already have.
         /// </remarks>
-        /// <param name="id">Dataset ID, e.g. vpn_ip_extended_v1</param>
-        /// <param name="format">Not every database is built in every format. The `_provider`
-        /// <br/>catalogs are keyed by provider ID rather than by IP range, so no
-        /// <br/>MMDB exists for them.</param>
-        /// <param name="build">One build of the database, by the name a `database.updated` webhook
-        /// <br/>gives it, so the file is the one whose `sha256` the webhook carries.
-        /// <br/>Without it, the build that is live.</param>
+        /// <param name="id">Which database, by the `id` it has in the list's `versions`, such as `vpn_ip_v1`.</param>
+        /// <param name="format">`csvgz` for a gzipped CSV, or `mmdb` for a file that MMDB readers open. Not every database comes as both: the provider catalogs, for one, have no addresses to look up, so they are CSV alone. The list says what each one has, in `formats`.</param>
+        /// <param name="build">A single build, by the name a `database.updated` webhook gives it, so that the file is the one the webhook's `sha256` is of. Leave it out for the current one.</param>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task DownloadDatabaseAsync(string id, DatabaseFormat format, string? build, System.Threading.CancellationToken cancellationToken)
         {
@@ -817,7 +799,7 @@ namespace VPNDetection
                         if (status_ == 302)
                         {
                             string responseText_ = ( response_.Content == null ) ? string.Empty : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
-                            throw new WireException("Follow the Location header to object storage", status_, responseText_, headers_, null);
+                            throw new WireException("The file is at the link in `Location`.", status_, responseText_, headers_, null);
                         }
                         else
                         if (status_ == 400)
@@ -827,7 +809,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("The database is not built in the requested format (`INVALID_FORMAT`), or `build` is not a build\'s name (`INVALID_BUILD`)", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("The database isn\'t built in that format (`INVALID_FORMAT`), or `build` isn\'t the name of a build (`INVALID_BUILD`).", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 401)
@@ -837,7 +819,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("Missing or invalid key, or the key lacks the db.download scope", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("`UNAUTHORIZED` covers every way a key can fail here: it is missing, wrong, revoked or expired, it lacks the `db.download` permission (Download databases, in the console), or it was sent from an address outside its allowed list. Ask `GET /api/v1/entitlement` with the same key: it names the trouble in words, and when it finds none, the permission is what is missing.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -847,7 +829,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("Your organization holds no license for this database (`NOT_LICENSED`), or its license term has ended, so renew it (`LICENSE_EXPIRED`); or the key was sent over plain HTTP (`KEY_OVER_HTTP`), so use `https://`", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("Your organization has no license for this database (`NOT_LICENSED`), or has one that ended or hasn\'t started (`LICENSE_EXPIRED`). `KEY_OVER_HTTP` is a key sent over `http://`: use `https://`, and rotate the key.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 404)
@@ -857,7 +839,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("No such database", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("No database has this ID (`UNKNOWN_DATASET`).", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 410)
@@ -867,7 +849,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("The build named in `build` is no longer kept (`BUILD_GONE`); builds are kept 7 days. Download without `build` for the live one", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("You can\'t have that build anymore (`BUILD_GONE`). Each is kept for 7 days, and a weekly or monthly license covers only the builds that its current period and the one before started with. Leave `build` out to get the current one.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 503)
@@ -877,7 +859,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("Licensed, but today\'s copy has not been published yet (`NOT_AVAILABLE`); or your key could not be checked just now (`UNAVAILABLE`), so try again shortly", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("There is no build to give you yet (`NOT_AVAILABLE`), so try again later. Or we can\'t check your key right now (`UNAVAILABLE`), which says nothing about the key: try again in a few minutes.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
 
@@ -910,14 +892,17 @@ namespace VPNDetection
         /// Metadata
         /// </summary>
         /// <remarks>
-        /// Poll this to decide whether today's build is worth fetching: it carries
-        /// <br/>`updated` and `entries` without downloading anything.
+        /// Tells you about the current build without a download: `updated` is the
+        /// <br/>day it was made, and `entries` is its number of rows. A monitor that
+        /// <br/>compares `updated` with the day of your copy notices when the job that
+        /// <br/>fetches it has stopped.
         /// <br/>
-        /// <br/>No `format` parameter - one document describes every format the database
-        /// <br/>is built in. Needs no license: it answers for every database `list`
-        /// <br/>returns, whatever its `standing`.
+        /// <br/>One answer covers every format the database is built in, so there is
+        /// <br/>no `format` to send. It takes a key and no license: it answers for
+        /// <br/>each database in your list.
         /// </remarks>
-        /// <returns>OK</returns>
+        /// <param name="id">Which database, by the `id` it has in the list's `versions`, such as `vpn_ip_v1`.</param>
+        /// <returns>The current build's day, size and columns, and a few of its rows.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<DatabaseMetadata> DatabaseMetadataAsync(string id)
         {
@@ -929,14 +914,17 @@ namespace VPNDetection
         /// Metadata
         /// </summary>
         /// <remarks>
-        /// Poll this to decide whether today's build is worth fetching: it carries
-        /// <br/>`updated` and `entries` without downloading anything.
+        /// Tells you about the current build without a download: `updated` is the
+        /// <br/>day it was made, and `entries` is its number of rows. A monitor that
+        /// <br/>compares `updated` with the day of your copy notices when the job that
+        /// <br/>fetches it has stopped.
         /// <br/>
-        /// <br/>No `format` parameter - one document describes every format the database
-        /// <br/>is built in. Needs no license: it answers for every database `list`
-        /// <br/>returns, whatever its `standing`.
+        /// <br/>One answer covers every format the database is built in, so there is
+        /// <br/>no `format` to send. It takes a key and no license: it answers for
+        /// <br/>each database in your list.
         /// </remarks>
-        /// <returns>OK</returns>
+        /// <param name="id">Which database, by the `id` it has in the list's `versions`, such as `vpn_ip_v1`.</param>
+        /// <returns>The current build's day, size and columns, and a few of its rows.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<DatabaseMetadata> DatabaseMetadataAsync(string id, System.Threading.CancellationToken cancellationToken)
         {
@@ -1000,7 +988,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("Missing or invalid key, or the key lacks the db.download scope", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("`UNAUTHORIZED` covers every way a key can fail here: it is missing, wrong, revoked or expired, it lacks the `db.download` permission (Download databases, in the console), or it was sent from an address outside its allowed list. Ask `GET /api/v1/entitlement` with the same key: it names the trouble in words, and when it finds none, the permission is what is missing.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -1010,7 +998,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("The key was sent over plain HTTP (`KEY_OVER_HTTP`), refused whatever it is. By then it has crossed in the clear, so use `https://` and replace a key that did", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("The key was sent over `http://` (`KEY_OVER_HTTP`), which is refused even when the key is good. It has crossed the network in the clear, so rotate it, and use `https://`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 404)
@@ -1020,7 +1008,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("No such database", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("No database has this ID (`UNKNOWN_DATASET`). The list has those you can ask about.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 503)
@@ -1030,7 +1018,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("Today\'s copy has not been published yet (`NOT_AVAILABLE`); or your key could not be checked just now (`UNAVAILABLE`), so try again shortly", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("There is no build to tell you about yet (`NOT_AVAILABLE`), so try again later. Or we can\'t check your key right now (`UNAVAILABLE`), which says nothing about the key: try again in a few minutes.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1056,9 +1044,11 @@ namespace VPNDetection
         /// Checksums
         /// </summary>
         /// <remarks>
-        /// Checksums for one published file, so a download can be verified after it lands.
+        /// The digests of one file of the current build. Ask for them before you download: when one matches your copy, there is nothing new to fetch. Check a new file against them too, before you put it to use. If it doesn't match, a new build may have come out in between, so fetch both again before you suspect the file.
         /// </remarks>
-        /// <returns>OK</returns>
+        /// <param name="id">Which database, by the `id` it has in the list's `versions`, such as `vpn_ip_v1`.</param>
+        /// <param name="format">The format of your copy, `csvgz` or `mmdb`: each file has digests of its own.</param>
+        /// <returns>The digests of that file.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<Response2> DatabaseChecksumAsync(string id, DatabaseFormat format)
         {
@@ -1070,9 +1060,11 @@ namespace VPNDetection
         /// Checksums
         /// </summary>
         /// <remarks>
-        /// Checksums for one published file, so a download can be verified after it lands.
+        /// The digests of one file of the current build. Ask for them before you download: when one matches your copy, there is nothing new to fetch. Check a new file against them too, before you put it to use. If it doesn't match, a new build may have come out in between, so fetch both again before you suspect the file.
         /// </remarks>
-        /// <returns>OK</returns>
+        /// <param name="id">Which database, by the `id` it has in the list's `versions`, such as `vpn_ip_v1`.</param>
+        /// <param name="format">The format of your copy, `csvgz` or `mmdb`: each file has digests of its own.</param>
+        /// <returns>The digests of that file.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<Response2> DatabaseChecksumAsync(string id, DatabaseFormat format, System.Threading.CancellationToken cancellationToken)
         {
@@ -1140,7 +1132,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("The database is not built in the requested format", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("The database isn\'t built in that format (`INVALID_FORMAT`).", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 401)
@@ -1150,7 +1142,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("Missing or invalid key, or the key lacks the db.download scope", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("`UNAUTHORIZED` covers every way a key can fail here: it is missing, wrong, revoked or expired, it lacks the `db.download` permission (Download databases, in the console), or it was sent from an address outside its allowed list. Ask `GET /api/v1/entitlement` with the same key: it names the trouble in words, and when it finds none, the permission is what is missing.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -1160,7 +1152,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("Your organization holds no license for this database (`NOT_LICENSED`), or its license term has ended, so renew it (`LICENSE_EXPIRED`); or the key was sent over plain HTTP (`KEY_OVER_HTTP`), so use `https://`", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("Your organization has no license for this database (`NOT_LICENSED`), or has one that ended or hasn\'t started (`LICENSE_EXPIRED`). `KEY_OVER_HTTP` is a key sent over `http://`: use `https://`, and rotate the key.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 404)
@@ -1170,7 +1162,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("No such database", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("No database has this ID (`UNKNOWN_DATASET`). The list has those you can ask about.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 503)
@@ -1180,7 +1172,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("Today\'s copy has not been published yet (`NOT_AVAILABLE`); or your key could not be checked just now (`UNAVAILABLE`), so try again shortly", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("There is no build to tell you about yet (`NOT_AVAILABLE`), so try again later. Or we can\'t check your key right now (`UNAVAILABLE`), which says nothing about the key: try again in a few minutes.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1206,10 +1198,10 @@ namespace VPNDetection
         /// History
         /// </summary>
         /// <remarks>
-        /// Recent download attempts for this organization, newest first. Refusals are listed too, so a failed transfer can be accounted for.
+        /// What your organization has fetched lately, newest first, refusals included. When a firewall stopped pulling its list or a license ran out, this is where it shows. Downloads from the console are in it too, and files we delivered to your storage. A request whose key was refused isn't, since nobody knows whose it was.
         /// </remarks>
-        /// <param name="limit">How many attempts to return. Clamped to 1 through 200.</param>
-        /// <returns>OK</returns>
+        /// <param name="limit">How many to return, from `1` to `200`. A number outside that range is brought back into it.</param>
+        /// <returns>The attempts, newest first.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<Response3> ListDownloadsAsync(int? limit)
         {
@@ -1221,10 +1213,10 @@ namespace VPNDetection
         /// History
         /// </summary>
         /// <remarks>
-        /// Recent download attempts for this organization, newest first. Refusals are listed too, so a failed transfer can be accounted for.
+        /// What your organization has fetched lately, newest first, refusals included. When a firewall stopped pulling its list or a license ran out, this is where it shows. Downloads from the console are in it too, and files we delivered to your storage. A request whose key was refused isn't, since nobody knows whose it was.
         /// </remarks>
-        /// <param name="limit">How many attempts to return. Clamped to 1 through 200.</param>
-        /// <returns>OK</returns>
+        /// <param name="limit">How many to return, from `1` to `200`. A number outside that range is brought back into it.</param>
+        /// <returns>The attempts, newest first.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<Response3> ListDownloadsAsync(int? limit, System.Threading.CancellationToken cancellationToken)
         {
@@ -1288,7 +1280,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("Missing or invalid key, or the key lacks the db.download scope", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("`UNAUTHORIZED` covers every way a key can fail here: it is missing, wrong, revoked or expired, it lacks the `db.download` permission (Download databases, in the console), or it was sent from an address outside its allowed list. Ask `GET /api/v1/entitlement` with the same key: it names the trouble in words, and when it finds none, the permission is what is missing.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -1298,7 +1290,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("The key was sent over plain HTTP (`KEY_OVER_HTTP`), refused whatever it is. By then it has crossed in the clear, so use `https://` and replace a key that did", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("The key was sent over `http://` (`KEY_OVER_HTTP`), which is refused even when the key is good. It has crossed the network in the clear, so rotate it, and use `https://`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 503)
@@ -1308,7 +1300,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("Your key could not be checked just now (`UNAVAILABLE`), which says nothing about the key, so try again shortly", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("We can\'t check your key right now (`UNAVAILABLE`). That is our trouble and not the key\'s, so try again in a few minutes.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1334,12 +1326,16 @@ namespace VPNDetection
         /// Plan and usage
         /// </summary>
         /// <remarks>
-        /// Answers what the presented key is, what plan is behind it, and what has
-        /// <br/>been spent against that plan's quota in its current window.
+        /// Says which plan is behind your key, and how much of your
+        /// <br/>organization's quota is used. `usage.requests` is how many lookups
+        /// <br/>have counted so far, `usage.hard_limit` is the count they stop at, and
+        /// <br/>at `usage.window_end` the count starts again. Ask before a large
+        /// <br/>batch.
+        /// <br/>
+        /// <br/>Asking uses none of the quota, and any key of your organization will
+        /// <br/>do, whatever its permissions.
         /// </remarks>
-        /// <returns>The key's entitlements and consumption. On the free plan, Free,
-        /// <br/>usage is the lookups answered with the core answer, against its
-        /// <br/>quota, which is on the pricing page, never fixed here.</returns>
+        /// <returns>The key, its plan and the count so far.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<Entitlement> MyEntitlementAsync()
         {
@@ -1351,12 +1347,16 @@ namespace VPNDetection
         /// Plan and usage
         /// </summary>
         /// <remarks>
-        /// Answers what the presented key is, what plan is behind it, and what has
-        /// <br/>been spent against that plan's quota in its current window.
+        /// Says which plan is behind your key, and how much of your
+        /// <br/>organization's quota is used. `usage.requests` is how many lookups
+        /// <br/>have counted so far, `usage.hard_limit` is the count they stop at, and
+        /// <br/>at `usage.window_end` the count starts again. Ask before a large
+        /// <br/>batch.
+        /// <br/>
+        /// <br/>Asking uses none of the quota, and any key of your organization will
+        /// <br/>do, whatever its permissions.
         /// </remarks>
-        /// <returns>The key's entitlements and consumption. On the free plan, Free,
-        /// <br/>usage is the lookups answered with the core answer, against its
-        /// <br/>quota, which is on the pricing page, never fixed here.</returns>
+        /// <returns>The key, its plan and the count so far.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<Entitlement> MyEntitlementAsync(System.Threading.CancellationToken cancellationToken)
         {
@@ -1414,7 +1414,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<EntitlementError>("No key was presented, or it is unknown, revoked or expired.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<EntitlementError>("No key was sent, or the key is wrong, revoked or past its expiry date. `error` says which.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -1424,7 +1424,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<EntitlementError>("The key restricts which source addresses may use it, and this\nrequest did not come from one of them; or the key was sent over\nplain HTTP, which is refused whatever the key.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<EntitlementError>("The key was sent from an address outside its allowed list, or over `http://`, where anybody on the way could read it. Rotate a key that was.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 503)
@@ -1434,7 +1434,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<EntitlementError>("The usage counters could not be read. Reported rather than guessed\nat: the whole answer is the number, and a confident zero would read\nas \"you have used nothing\".\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<EntitlementError>("We can\'t read the count right now. You get an error and not a zero, which would look like a quota nobody has touched. Try again in a minute.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1460,19 +1460,15 @@ namespace VPNDetection
         /// Identity
         /// </summary>
         /// <remarks>
-        /// The identity behind this credential: what it is, the organization it is
-        /// <br/>scoped to, and the scopes it currently holds.
+        /// Says whom the token acts for: the person in `user`, the organization
+        /// <br/>it is limited to, and in `scopes` what it may do right now, which
+        /// <br/>shrinks when that person's role does. Takes the `account.read` scope,
+        /// <br/>which only an app we registered can hold.
         /// <br/>
-        /// <br/>`user` is the person the token acts for, and `credential.kind` reads
-        /// <br/>`oauth`. An API key holds no account-management scope, so this
-        /// <br/>endpoint answers a key with `403` rather than an identity.
-        /// <br/>
-        /// <br/>`scopes` is what the credential may do now, so a client can check
-        /// <br/>before it calls.
-        /// <br/>
-        /// <br/>Needs the `account.read` scope.
+        /// <br/>This one is for OAuth tokens. An API key gets a `403` here, so
+        /// <br/>`credential.kind` always reads `oauth`.
         /// </remarks>
-        /// <returns>The caller.</returns>
+        /// <returns>The person, the organization and the scopes behind the token.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<Identity> AccountIdentityAsync()
         {
@@ -1484,19 +1480,15 @@ namespace VPNDetection
         /// Identity
         /// </summary>
         /// <remarks>
-        /// The identity behind this credential: what it is, the organization it is
-        /// <br/>scoped to, and the scopes it currently holds.
+        /// Says whom the token acts for: the person in `user`, the organization
+        /// <br/>it is limited to, and in `scopes` what it may do right now, which
+        /// <br/>shrinks when that person's role does. Takes the `account.read` scope,
+        /// <br/>which only an app we registered can hold.
         /// <br/>
-        /// <br/>`user` is the person the token acts for, and `credential.kind` reads
-        /// <br/>`oauth`. An API key holds no account-management scope, so this
-        /// <br/>endpoint answers a key with `403` rather than an identity.
-        /// <br/>
-        /// <br/>`scopes` is what the credential may do now, so a client can check
-        /// <br/>before it calls.
-        /// <br/>
-        /// <br/>Needs the `account.read` scope.
+        /// <br/>This one is for OAuth tokens. An API key gets a `403` here, so
+        /// <br/>`credential.kind` always reads `oauth`.
         /// </remarks>
-        /// <returns>The caller.</returns>
+        /// <returns>The person, the organization and the scopes behind the token.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<Identity> AccountIdentityAsync(System.Threading.CancellationToken cancellationToken)
         {
@@ -1554,7 +1546,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("No credential was presented, or it is not valid.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -1564,7 +1556,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The token lacks the scope this call takes, or an API key was sent in place of a token (`FORBIDDEN`). The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1590,11 +1582,7 @@ namespace VPNDetection
         /// Organization
         /// </summary>
         /// <remarks>
-        /// The organization this credential is scoped to.
-        /// <br/>
-        /// <br/>A credential belongs to one organization, so this takes no ID.
-        /// <br/>
-        /// <br/>Needs the `org.read` scope.
+        /// The organization the token is limited to. A token belongs to one organization and no more, so there is no ID to send, and no other organization to ask about. Takes the `org.read` scope, which only an app we registered can hold.
         /// </remarks>
         /// <returns>The organization.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
@@ -1608,11 +1596,7 @@ namespace VPNDetection
         /// Organization
         /// </summary>
         /// <remarks>
-        /// The organization this credential is scoped to.
-        /// <br/>
-        /// <br/>A credential belongs to one organization, so this takes no ID.
-        /// <br/>
-        /// <br/>Needs the `org.read` scope.
+        /// The organization the token is limited to. A token belongs to one organization and no more, so there is no ID to send, and no other organization to ask about. Takes the `org.read` scope, which only an app we registered can hold.
         /// </remarks>
         /// <returns>The organization.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
@@ -1672,7 +1656,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("No credential was presented, or it is not valid.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -1682,7 +1666,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The token lacks the scope this call takes, or an API key was sent in place of a token (`FORBIDDEN`). The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1708,13 +1692,9 @@ namespace VPNDetection
         /// Members
         /// </summary>
         /// <remarks>
-        /// The members of the organization this credential is scoped to.
-        /// <br/>
-        /// <br/>Read-only. Members are invited by email from the console.
-        /// <br/>
-        /// <br/>Needs the `org.read` scope.
+        /// Everybody in the organization the token is limited to, with their roles, whoever joined first at the top. Reading is all this does: people are invited, given roles and removed in the console. Takes the `org.read` scope, which only an app we registered can hold.
         /// </remarks>
-        /// <returns>The members.</returns>
+        /// <returns>All the members, in one answer.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<AccountOrgMembers> AccountOrgMembersAsync()
         {
@@ -1726,13 +1706,9 @@ namespace VPNDetection
         /// Members
         /// </summary>
         /// <remarks>
-        /// The members of the organization this credential is scoped to.
-        /// <br/>
-        /// <br/>Read-only. Members are invited by email from the console.
-        /// <br/>
-        /// <br/>Needs the `org.read` scope.
+        /// Everybody in the organization the token is limited to, with their roles, whoever joined first at the top. Reading is all this does: people are invited, given roles and removed in the console. Takes the `org.read` scope, which only an app we registered can hold.
         /// </remarks>
-        /// <returns>The members.</returns>
+        /// <returns>All the members, in one answer.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<AccountOrgMembers> AccountOrgMembersAsync(System.Threading.CancellationToken cancellationToken)
         {
@@ -1790,7 +1766,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("No credential was presented, or it is not valid.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -1800,7 +1776,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The token lacks the scope this call takes, or an API key was sent in place of a token (`FORBIDDEN`). The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1826,17 +1802,9 @@ namespace VPNDetection
         /// List
         /// </summary>
         /// <remarks>
-        /// Each key's metadata. A list never carries a secret, here or in the
-        /// <br/>console: `reveal` reads one.
-        /// <br/>
-        /// <br/>`retrievable` says whether the secret could still be read back at all.
-        /// <br/>A key issued before this product stored secrets recoverably was never
-        /// <br/>kept, so `reveal` will refuse it permanently; rotating produces one
-        /// <br/>that can be read.
-        /// <br/>
-        /// <br/>Needs the `apikeys.read` scope.
+        /// Your organization's API keys, described and never shown: `reveal` reads one. The list is whole, newest first, with the revoked ones in it. `retrievable` is `false` for a revoked key and for one made before secrets were kept. Rotating a key of the second kind gives it a secret you can read. Takes the `apikeys.read` scope, which only an app we registered can hold.
         /// </remarks>
-        /// <returns>The organization's keys, newest first.</returns>
+        /// <returns>Every key, newest first.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<ApikeyList> AccountListApikeysAsync()
         {
@@ -1848,17 +1816,9 @@ namespace VPNDetection
         /// List
         /// </summary>
         /// <remarks>
-        /// Each key's metadata. A list never carries a secret, here or in the
-        /// <br/>console: `reveal` reads one.
-        /// <br/>
-        /// <br/>`retrievable` says whether the secret could still be read back at all.
-        /// <br/>A key issued before this product stored secrets recoverably was never
-        /// <br/>kept, so `reveal` will refuse it permanently; rotating produces one
-        /// <br/>that can be read.
-        /// <br/>
-        /// <br/>Needs the `apikeys.read` scope.
+        /// Your organization's API keys, described and never shown: `reveal` reads one. The list is whole, newest first, with the revoked ones in it. `retrievable` is `false` for a revoked key and for one made before secrets were kept. Rotating a key of the second kind gives it a secret you can read. Takes the `apikeys.read` scope, which only an app we registered can hold.
         /// </remarks>
-        /// <returns>The organization's keys, newest first.</returns>
+        /// <returns>Every key, newest first.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<ApikeyList> AccountListApikeysAsync(System.Threading.CancellationToken cancellationToken)
         {
@@ -1916,7 +1876,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("No credential was presented, or it is not valid.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -1926,7 +1886,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The token lacks the scope this call takes, or an API key was sent in place of a token (`FORBIDDEN`). The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1952,14 +1912,15 @@ namespace VPNDetection
         /// Create
         /// </summary>
         /// <remarks>
-        /// Creates a key and returns its secret.
+        /// Makes an API key for your organization and answers with its secret,
+        /// <br/>which is what your server sends. Put it somewhere safe at once, since
+        /// <br/>reading it later takes `reveal` and a scope of its own.
         /// <br/>
-        /// <br/>Store the secret now. Reading it back later takes `reveal` and the
-        /// <br/>`apikeys.reveal` scope.
-        /// <br/>
-        /// <br/>Needs the `apikeys.manage` scope.
+        /// <br/>Say in `allowed_scopes` what the key is for: one made without any can
+        /// <br/>neither look an address up nor download a database. Takes the
+        /// <br/>`apikeys.manage` scope, which only an app we registered can hold.
         /// </remarks>
-        /// <returns>The new key, including its secret.</returns>
+        /// <returns>The key, with its secret.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<AccountCreatedApikey> AccountCreateApikeyAsync(AccountCreateApikeyRequest body)
         {
@@ -1971,14 +1932,15 @@ namespace VPNDetection
         /// Create
         /// </summary>
         /// <remarks>
-        /// Creates a key and returns its secret.
+        /// Makes an API key for your organization and answers with its secret,
+        /// <br/>which is what your server sends. Put it somewhere safe at once, since
+        /// <br/>reading it later takes `reveal` and a scope of its own.
         /// <br/>
-        /// <br/>Store the secret now. Reading it back later takes `reveal` and the
-        /// <br/>`apikeys.reveal` scope.
-        /// <br/>
-        /// <br/>Needs the `apikeys.manage` scope.
+        /// <br/>Say in `allowed_scopes` what the key is for: one made without any can
+        /// <br/>neither look an address up nor download a database. Takes the
+        /// <br/>`apikeys.manage` scope, which only an app we registered can hold.
         /// </remarks>
-        /// <returns>The new key, including its secret.</returns>
+        /// <returns>The key, with its secret.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<AccountCreatedApikey> AccountCreateApikeyAsync(AccountCreateApikeyRequest body, System.Threading.CancellationToken cancellationToken)
         {
@@ -2043,7 +2005,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The request body is missing a required field.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The body has no `name`, or isn\'t JSON (`INVALID`).", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 401)
@@ -2053,7 +2015,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("No credential was presented, or it is not valid.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -2063,7 +2025,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The token lacks the scope this call takes, or an API key was sent in place of a token (`FORBIDDEN`). The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -2089,12 +2051,14 @@ namespace VPNDetection
         /// Rotate
         /// </summary>
         /// <remarks>
-        /// Replaces the secret behind a key, keeping its ID, name and settings.
-        /// <br/>The previous secret stops working immediately. The new secret comes
-        /// <br/>back in the answer, so this needs `apikeys.reveal` as well as
-        /// <br/>`apikeys.manage`.
+        /// Gives a key a new secret and answers with it. Its ID, name and
+        /// <br/>settings stay, and the old secret stops working within seconds,
+        /// <br/>wherever it is still in use. A revoked key can't be rotated.
+        /// <br/>
+        /// <br/>Takes `apikeys.manage`, and `apikeys.reveal` as well, since the answer
+        /// <br/>holds the secret. Only an app we registered can hold them.
         /// </remarks>
-        /// <param name="id">The key's ID, as returned by the list endpoint. Never the key itself.</param>
+        /// <param name="id">The key's `id` from the list, and never the key itself, which has no place in a URL.</param>
         /// <returns>The key, with its new secret.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<AccountCreatedApikey> AccountRotateApikeyAsync(System.Guid id)
@@ -2107,12 +2071,14 @@ namespace VPNDetection
         /// Rotate
         /// </summary>
         /// <remarks>
-        /// Replaces the secret behind a key, keeping its ID, name and settings.
-        /// <br/>The previous secret stops working immediately. The new secret comes
-        /// <br/>back in the answer, so this needs `apikeys.reveal` as well as
-        /// <br/>`apikeys.manage`.
+        /// Gives a key a new secret and answers with it. Its ID, name and
+        /// <br/>settings stay, and the old secret stops working within seconds,
+        /// <br/>wherever it is still in use. A revoked key can't be rotated.
+        /// <br/>
+        /// <br/>Takes `apikeys.manage`, and `apikeys.reveal` as well, since the answer
+        /// <br/>holds the secret. Only an app we registered can hold them.
         /// </remarks>
-        /// <param name="id">The key's ID, as returned by the list endpoint. Never the key itself.</param>
+        /// <param name="id">The key's `id` from the list, and never the key itself, which has no place in a URL.</param>
         /// <returns>The key, with its new secret.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<AccountCreatedApikey> AccountRotateApikeyAsync(System.Guid id, System.Threading.CancellationToken cancellationToken)
@@ -2177,7 +2143,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("No credential was presented, or it is not valid.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -2187,7 +2153,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The token lacks the scope this call takes, or an API key was sent in place of a token (`FORBIDDEN`). The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 404)
@@ -2197,7 +2163,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("No such key in this organization.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("Your organization has no such key, or the key you meant to rotate is revoked (`NOT_FOUND`).", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -2223,14 +2189,10 @@ namespace VPNDetection
         /// Revoke
         /// </summary>
         /// <remarks>
-        /// Stops the key working. Revocation is soft: the key stays listed with a
-        /// <br/>`revoked_at`, because the organization still owns whatever it did while
-        /// <br/>it was alive.
-        /// <br/>
-        /// <br/>Needs the `apikeys.manage` scope.
+        /// Stops a key working, for good. It stays in the list with its `revoked_at`, so whatever it did while it was alive still has a name, and revoking it a second time does no harm. Takes the `apikeys.manage` scope, which only an app we registered can hold.
         /// </remarks>
-        /// <param name="id">The key's ID, as returned by the list endpoint. Never the key itself.</param>
-        /// <returns>Revoked.</returns>
+        /// <param name="id">The key's `id` from the list, and never the key itself, which has no place in a URL.</param>
+        /// <returns>The key is revoked, or already was.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<AccountRc> AccountRevokeApikeyAsync(System.Guid id)
         {
@@ -2242,14 +2204,10 @@ namespace VPNDetection
         /// Revoke
         /// </summary>
         /// <remarks>
-        /// Stops the key working. Revocation is soft: the key stays listed with a
-        /// <br/>`revoked_at`, because the organization still owns whatever it did while
-        /// <br/>it was alive.
-        /// <br/>
-        /// <br/>Needs the `apikeys.manage` scope.
+        /// Stops a key working, for good. It stays in the list with its `revoked_at`, so whatever it did while it was alive still has a name, and revoking it a second time does no harm. Takes the `apikeys.manage` scope, which only an app we registered can hold.
         /// </remarks>
-        /// <param name="id">The key's ID, as returned by the list endpoint. Never the key itself.</param>
-        /// <returns>Revoked.</returns>
+        /// <param name="id">The key's `id` from the list, and never the key itself, which has no place in a URL.</param>
+        /// <returns>The key is revoked, or already was.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<AccountRc> AccountRevokeApikeyAsync(System.Guid id, System.Threading.CancellationToken cancellationToken)
         {
@@ -2313,7 +2271,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("No credential was presented, or it is not valid.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -2323,7 +2281,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The token lacks the scope this call takes, or an API key was sent in place of a token (`FORBIDDEN`). The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 404)
@@ -2333,7 +2291,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("No such key in this organization.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("Your organization has no such key, or the key you meant to rotate is revoked (`NOT_FOUND`).", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -2359,17 +2317,16 @@ namespace VPNDetection
         /// Reveal
         /// </summary>
         /// <remarks>
-        /// Returns an existing key's secret.
+        /// Reads a key's secret back, for the day a server has lost it. It takes
+        /// <br/>a scope of its own, `apikeys.reveal`, which `apikeys.manage` doesn't
+        /// <br/>include: whoever reads a key can spend your quota. Only an app we
+        /// <br/>registered can hold it.
         /// <br/>
-        /// <br/>It needs the `apikeys.reveal` scope, which `apikeys.manage` doesn't
-        /// <br/>include.
-        /// <br/>
-        /// <br/>Refused with `NOT_RETRIEVABLE` for a key issued before we kept secrets.
-        /// <br/>Rotate that key instead.
-        /// <br/>
-        /// <br/>Needs the `apikeys.reveal` scope.
+        /// <br/>A key that was revoked, or made before secrets were kept, answers
+        /// <br/>`NOT_RETRIEVABLE`. Rotate one of the second kind and you can read the
+        /// <br/>new secret.
         /// </remarks>
-        /// <param name="id">The key's ID, as returned by the list endpoint. Never the key itself.</param>
+        /// <param name="id">The key's `id` from the list, and never the key itself, which has no place in a URL.</param>
         /// <returns>The key's secret.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<AccountRevealedApikey> AccountRevealApikeyAsync(System.Guid id)
@@ -2382,17 +2339,16 @@ namespace VPNDetection
         /// Reveal
         /// </summary>
         /// <remarks>
-        /// Returns an existing key's secret.
+        /// Reads a key's secret back, for the day a server has lost it. It takes
+        /// <br/>a scope of its own, `apikeys.reveal`, which `apikeys.manage` doesn't
+        /// <br/>include: whoever reads a key can spend your quota. Only an app we
+        /// <br/>registered can hold it.
         /// <br/>
-        /// <br/>It needs the `apikeys.reveal` scope, which `apikeys.manage` doesn't
-        /// <br/>include.
-        /// <br/>
-        /// <br/>Refused with `NOT_RETRIEVABLE` for a key issued before we kept secrets.
-        /// <br/>Rotate that key instead.
-        /// <br/>
-        /// <br/>Needs the `apikeys.reveal` scope.
+        /// <br/>A key that was revoked, or made before secrets were kept, answers
+        /// <br/>`NOT_RETRIEVABLE`. Rotate one of the second kind and you can read the
+        /// <br/>new secret.
         /// </remarks>
-        /// <param name="id">The key's ID, as returned by the list endpoint. Never the key itself.</param>
+        /// <param name="id">The key's `id` from the list, and never the key itself, which has no place in a URL.</param>
         /// <returns>The key's secret.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<AccountRevealedApikey> AccountRevealApikeyAsync(System.Guid id, System.Threading.CancellationToken cancellationToken)
@@ -2457,7 +2413,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("No credential was presented, or it is not valid.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -2467,7 +2423,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The credential does not hold the scope this endpoint requires\n(`FORBIDDEN`); the missing scope is deliberately not named. Or the\ncredential was sent over plain HTTP, refused whatever it is\n(`KEY_OVER_HTTP`): use `https://`.\n`rc`: `FORBIDDEN`, `KEY_OVER_HTTP`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The token lacks the scope this call takes, or an API key was sent in place of a token (`FORBIDDEN`). The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 404)
@@ -2477,7 +2433,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("No such key in this organization, or its secret was never stored\nrecoverably (`NOT_RETRIEVABLE`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("Your organization has no such key (`NOT_FOUND`), or its secret can\'t be read back (`NOT_RETRIEVABLE`).", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -2503,14 +2459,14 @@ namespace VPNDetection
         /// Discovery
         /// </summary>
         /// <remarks>
-        /// RFC 8414 authorization server metadata: the endpoints, the grant types
-        /// <br/>and the scopes this server supports.
+        /// Where this server's endpoints are, which grants it takes and which
+        /// <br/>scopes it knows, as RFC 8414 lays out. Read it when your app starts, so
+        /// <br/>that no address is written into your code.
         /// <br/>
-        /// <br/>Read this rather than hardcoding endpoints. It is also served at
-        /// <br/>`/.well-known/openid-configuration`, identically, because several
-        /// <br/>clients probe that path first.
+        /// <br/>`/.well-known/openid-configuration` answers the same, for clients that
+        /// <br/>look there first.
         /// </remarks>
-        /// <returns>The server's metadata.</returns>
+        /// <returns>This server's endpoints, grants and scopes.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<OauthMetadata> OauthMetadataAsync()
         {
@@ -2522,14 +2478,14 @@ namespace VPNDetection
         /// Discovery
         /// </summary>
         /// <remarks>
-        /// RFC 8414 authorization server metadata: the endpoints, the grant types
-        /// <br/>and the scopes this server supports.
+        /// Where this server's endpoints are, which grants it takes and which
+        /// <br/>scopes it knows, as RFC 8414 lays out. Read it when your app starts, so
+        /// <br/>that no address is written into your code.
         /// <br/>
-        /// <br/>Read this rather than hardcoding endpoints. It is also served at
-        /// <br/>`/.well-known/openid-configuration`, identically, because several
-        /// <br/>clients probe that path first.
+        /// <br/>`/.well-known/openid-configuration` answers the same, for clients that
+        /// <br/>look there first.
         /// </remarks>
-        /// <returns>The server's metadata.</returns>
+        /// <returns>This server's endpoints, grants and scopes.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<OauthMetadata> OauthMetadataAsync(System.Threading.CancellationToken cancellationToken)
         {
@@ -2603,13 +2559,17 @@ namespace VPNDetection
         /// Device authorization
         /// </summary>
         /// <remarks>
-        /// Starts the device flow. Show the `user_code` to the person and send them
-        /// <br/>to `verification_uri`; `verification_uri_complete` has the code already
-        /// <br/>embedded, which is what to open if you can open a browser at all.
+        /// Starts a sign-in for a program that can't receive a redirect, such as a
+        /// <br/>command line. Show the person the `user_code` and send them to
+        /// <br/>`verification_uri`, or open `verification_uri_complete`, which has the
+        /// <br/>code in it. Then ask `/oauth/token`, never more often than every
+        /// <br/>`interval` seconds, until they have answered.
         /// <br/>
-        /// <br/>Then poll `/oauth/token`, no faster than `interval` seconds.
+        /// <br/>Only clients that we registered ourselves may do this, our own command
+        /// <br/>line tool among them. Any other app is answered `unauthorized_client`,
+        /// <br/>and signs people in at `/oauth/authorize`.
         /// </remarks>
-        /// <returns>A pending device authorization.</returns>
+        /// <returns>The two codes, and where to send the person.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<DeviceAuthorization> OauthDeviceAuthorizationAsync(DeviceAuthorizationRequest body)
         {
@@ -2621,13 +2581,17 @@ namespace VPNDetection
         /// Device authorization
         /// </summary>
         /// <remarks>
-        /// Starts the device flow. Show the `user_code` to the person and send them
-        /// <br/>to `verification_uri`; `verification_uri_complete` has the code already
-        /// <br/>embedded, which is what to open if you can open a browser at all.
+        /// Starts a sign-in for a program that can't receive a redirect, such as a
+        /// <br/>command line. Show the person the `user_code` and send them to
+        /// <br/>`verification_uri`, or open `verification_uri_complete`, which has the
+        /// <br/>code in it. Then ask `/oauth/token`, never more often than every
+        /// <br/>`interval` seconds, until they have answered.
         /// <br/>
-        /// <br/>Then poll `/oauth/token`, no faster than `interval` seconds.
+        /// <br/>Only clients that we registered ourselves may do this, our own command
+        /// <br/>line tool among them. Any other app is answered `unauthorized_client`,
+        /// <br/>and signs people in at `/oauth/authorize`.
         /// </remarks>
-        /// <returns>A pending device authorization.</returns>
+        /// <returns>The two codes, and where to send the person.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<DeviceAuthorization> OauthDeviceAuthorizationAsync(DeviceAuthorizationRequest body, System.Threading.CancellationToken cancellationToken)
         {
@@ -2693,7 +2657,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<OauthError>("`invalid_request`, `unauthorized_client` when the client may not use\nthe device flow, or `slow_down` when this address has started too\nmany authorizations.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<OauthError>("`unauthorized_client`: this app may not use the device flow. `invalid_request`: no `client_id` was sent. `invalid_target`: `resource` isn\'t one of ours. `slow_down`: too many sign-ins were started from your address, so wait a minute.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 401)
@@ -2703,7 +2667,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<OauthError>("`invalid_client`: the `client_id` is not registered.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<OauthError>("`invalid_client`: no app has this `client_id`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -2729,27 +2693,26 @@ namespace VPNDetection
         /// Register
         /// </summary>
         /// <remarks>
-        /// RFC 7591 dynamic client registration, for a client that cannot use a
-        /// <br/>Client ID Metadata Document. Post your client's metadata as JSON, then
-        /// <br/>use the `client_id` in the answer at `/oauth/authorize` and
-        /// <br/>`/oauth/token`. Nothing is kept until a person approves your client, so
-        /// <br/>registering again costs nothing and leaves nothing to clean up.
+        /// Registers an app that can't publish its metadata at a URL of its own
+        /// <br/>(RFC 7591). Post the metadata as JSON and use the `client_id` you get at
+        /// <br/>`/oauth/authorize` and `/oauth/token`. Nothing is kept until a person
+        /// <br/>approves the app, so registering twice does no harm.
         /// <br/>
-        /// <br/>Each redirect URI must be https on a public host name, or http on a
-        /// <br/>loopback address (`127.0.0.1`, `[::1]`, `localhost`), which then
-        /// <br/>matches on any port. A custom URI scheme is refused: use a loopback
-        /// <br/>redirect instead. So is a host on one of our own domains.
+        /// <br/>A redirect address is `https` on a public host, or `http` on
+        /// <br/>`127.0.0.1`, `[::1]` or `localhost`, where any port matches. A custom
+        /// <br/>scheme is refused, and so is a host on one of our domains.
         /// <br/>
-        /// <br/>`client_name` is shown to the person as your client's own claim, with
-        /// <br/>where its redirect goes beside it. A name that renders blank, or mixes
-        /// <br/>Latin letters with Cyrillic or Greek ones, is shown as an unnamed
-        /// <br/>application.
+        /// <br/>The person reads `client_name` as your own claim, beside the host you
+        /// <br/>redirect to. One that is blank, has our name in it, or mixes Latin
+        /// <br/>letters with Cyrillic or Greek, is shown as an unnamed application.
         /// <br/>
-        /// <br/>The client is public whatever you ask for: `token_endpoint_auth_method`
-        /// <br/>comes back `none`, there is no client secret, and every authorization
-        /// <br/>proves itself with PKCE. It may be granted `apikeys.use` at most.
+        /// <br/>There is no client secret, whatever you ask for:
+        /// <br/>`token_endpoint_auth_method` comes back `none`, and PKCE proves each
+        /// <br/>sign-in. The most an app can be granted is `apikeys.use`: our MCP server
+        /// <br/>looks addresses up with the key the person picked, and the app never
+        /// <br/>sees that key.
         /// </remarks>
-        /// <returns>The client, as registered.</returns>
+        /// <returns>The app as it now stands, with its `client_id`.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<ClientRegistration> OauthRegisterAsync(ClientRegistrationRequest body)
         {
@@ -2761,27 +2724,26 @@ namespace VPNDetection
         /// Register
         /// </summary>
         /// <remarks>
-        /// RFC 7591 dynamic client registration, for a client that cannot use a
-        /// <br/>Client ID Metadata Document. Post your client's metadata as JSON, then
-        /// <br/>use the `client_id` in the answer at `/oauth/authorize` and
-        /// <br/>`/oauth/token`. Nothing is kept until a person approves your client, so
-        /// <br/>registering again costs nothing and leaves nothing to clean up.
+        /// Registers an app that can't publish its metadata at a URL of its own
+        /// <br/>(RFC 7591). Post the metadata as JSON and use the `client_id` you get at
+        /// <br/>`/oauth/authorize` and `/oauth/token`. Nothing is kept until a person
+        /// <br/>approves the app, so registering twice does no harm.
         /// <br/>
-        /// <br/>Each redirect URI must be https on a public host name, or http on a
-        /// <br/>loopback address (`127.0.0.1`, `[::1]`, `localhost`), which then
-        /// <br/>matches on any port. A custom URI scheme is refused: use a loopback
-        /// <br/>redirect instead. So is a host on one of our own domains.
+        /// <br/>A redirect address is `https` on a public host, or `http` on
+        /// <br/>`127.0.0.1`, `[::1]` or `localhost`, where any port matches. A custom
+        /// <br/>scheme is refused, and so is a host on one of our domains.
         /// <br/>
-        /// <br/>`client_name` is shown to the person as your client's own claim, with
-        /// <br/>where its redirect goes beside it. A name that renders blank, or mixes
-        /// <br/>Latin letters with Cyrillic or Greek ones, is shown as an unnamed
-        /// <br/>application.
+        /// <br/>The person reads `client_name` as your own claim, beside the host you
+        /// <br/>redirect to. One that is blank, has our name in it, or mixes Latin
+        /// <br/>letters with Cyrillic or Greek, is shown as an unnamed application.
         /// <br/>
-        /// <br/>The client is public whatever you ask for: `token_endpoint_auth_method`
-        /// <br/>comes back `none`, there is no client secret, and every authorization
-        /// <br/>proves itself with PKCE. It may be granted `apikeys.use` at most.
+        /// <br/>There is no client secret, whatever you ask for:
+        /// <br/>`token_endpoint_auth_method` comes back `none`, and PKCE proves each
+        /// <br/>sign-in. The most an app can be granted is `apikeys.use`: our MCP server
+        /// <br/>looks addresses up with the key the person picked, and the app never
+        /// <br/>sees that key.
         /// </remarks>
-        /// <returns>The client, as registered.</returns>
+        /// <returns>The app as it now stands, with its `client_id`.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<ClientRegistration> OauthRegisterAsync(ClientRegistrationRequest body, System.Threading.CancellationToken cancellationToken)
         {
@@ -2846,7 +2808,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<OauthError>("`invalid_redirect_uri` names the redirect URI refused and why, and\n`invalid_client_metadata` anything else, such as a client that\ndoes not use the authorization code flow. `slow_down` means this\naddress registered too many clients in the last minute.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<OauthError>("`invalid_redirect_uri` names the redirect address we refused, and why. `invalid_client_metadata` is anything else wrong with the metadata, such as an app that doesn\'t use authorization codes. `slow_down`: too many apps were registered from your address in the last minute.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -2872,34 +2834,31 @@ namespace VPNDetection
         /// Authorize
         /// </summary>
         /// <remarks>
-        /// The browser entry point for the authorization-code flow. This is a
-        /// <br/>redirect target, not something to call from code.
+        /// Where you send a person's browser so that they can approve your app. Open
+        /// <br/>it there, and never call it from code.
         /// <br/>
-        /// <br/>Any client may sign in without registering first by using a Client ID
-        /// <br/>Metadata Document: make `client_id` an https URL that serves your
-        /// <br/>client's metadata as JSON, naming that same URL as its `client_id`,
-        /// <br/>with `token_endpoint_auth_method` `none` and your `redirect_uris`. An
-        /// <br/>https redirect URI must be on the same origin as the `client_id`; a
-        /// <br/>loopback one (`http://127.0.0.1`, `http://[::1]`, `http://localhost`)
-        /// <br/>matches on any port. Such a client is granted `apikeys.use` at most. A
-        /// <br/>client registered at `/oauth/register` uses the `client_id` it was
-        /// <br/>given and one of the `redirect_uris` it registered.
+        /// <br/>`client_id` is one you registered or, with no registration at all, an
+        /// <br/>`https` URL that serves your app's metadata as JSON: it names that same
+        /// <br/>URL as its `client_id`, sets `token_endpoint_auth_method` to `none` and
+        /// <br/>lists your `redirect_uris`. An `https` redirect has to share that URL's
+        /// <br/>origin, and one on `127.0.0.1`, `[::1]` or `localhost` matches on any
+        /// <br/>port. Such an app is granted `apikeys.use` at most.
         /// <br/>
-        /// <br/>An unknown `client_id` or an unregistered `redirect_uri` is shown to the
-        /// <br/>person and never redirected, because sending an error to an address we
-        /// <br/>have not verified belongs to you is how an open redirector works. Any
-        /// <br/>other error in the request is shown to the person too: anyone can make a
-        /// <br/>client, so its `redirect_uri` is verified only as its own (RFC 9700
-        /// <br/>section 4.11.2). Only the person's answer comes back to your
-        /// <br/>`redirect_uri`: a `code`, or `error` `access_denied`, each with your
+        /// <br/>Anything wrong with the request is shown to the person and never sent to
+        /// <br/>the redirect address. Anybody can register an app, and an error that
+        /// <br/>redirected by itself would let them send people from our address to a
+        /// <br/>site of their own (RFC 9700, section 4.11.2). Only the person's answer
+        /// <br/>comes back to it: a `code`, or `error` `access_denied`, each with your
         /// <br/>`state` and `iss`.
         /// </remarks>
-        /// <param name="code_challenge_method">S256, named explicitly. `plain`, or no method at all, is refused rather than downgraded.</param>
-        /// <param name="state">Returned unchanged. Use it to bind the response to your request.</param>
-        /// <param name="resource">RFC 8707. What the token is FOR, so it cannot be replayed elsewhere:
-        /// <br/>this brand's MCP server, the only resource it issues tokens for.
-        /// <br/>Anything else answers `invalid_target`. A client that names none is
-        /// <br/>given that server.</param>
+        /// <param name="client_id">Which app is asking: the `client_id` you registered, or the `https` URL of its metadata.</param>
+        /// <param name="redirect_uri">Where the person's answer goes. It has to be one your app lists, letter for letter, except for the port of a loopback address.</param>
+        /// <param name="response_type">Always `code`.</param>
+        /// <param name="code_challenge">The SHA-256 of your `code_verifier` in base64url, which is 43 characters. It ties the code to whoever started this sign-in (PKCE), so it is never optional.</param>
+        /// <param name="code_challenge_method">Always `S256`, and it has to be sent: without it, or with `plain`, the request is refused.</param>
+        /// <param name="scope">What you ask for, separated by spaces. What your app may not have is dropped, and the person is shown the rest.</param>
+        /// <param name="state">A value of your own, up to 2,048 characters, which comes back with the answer. Check it there, so that nobody can hand you an answer to a sign-in you never started.</param>
+        /// <param name="resource">What the token is for (RFC 8707). Our MCP server is the one thing tokens are issued for here: leave this out and you get a token for it, name anything else and the request is refused.</param>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task OauthAuthorizeAsync(string client_id, string redirect_uri, Response_type response_type, string code_challenge, Code_challenge_method code_challenge_method, string? scope, string? state, string? resource)
         {
@@ -2911,34 +2870,31 @@ namespace VPNDetection
         /// Authorize
         /// </summary>
         /// <remarks>
-        /// The browser entry point for the authorization-code flow. This is a
-        /// <br/>redirect target, not something to call from code.
+        /// Where you send a person's browser so that they can approve your app. Open
+        /// <br/>it there, and never call it from code.
         /// <br/>
-        /// <br/>Any client may sign in without registering first by using a Client ID
-        /// <br/>Metadata Document: make `client_id` an https URL that serves your
-        /// <br/>client's metadata as JSON, naming that same URL as its `client_id`,
-        /// <br/>with `token_endpoint_auth_method` `none` and your `redirect_uris`. An
-        /// <br/>https redirect URI must be on the same origin as the `client_id`; a
-        /// <br/>loopback one (`http://127.0.0.1`, `http://[::1]`, `http://localhost`)
-        /// <br/>matches on any port. Such a client is granted `apikeys.use` at most. A
-        /// <br/>client registered at `/oauth/register` uses the `client_id` it was
-        /// <br/>given and one of the `redirect_uris` it registered.
+        /// <br/>`client_id` is one you registered or, with no registration at all, an
+        /// <br/>`https` URL that serves your app's metadata as JSON: it names that same
+        /// <br/>URL as its `client_id`, sets `token_endpoint_auth_method` to `none` and
+        /// <br/>lists your `redirect_uris`. An `https` redirect has to share that URL's
+        /// <br/>origin, and one on `127.0.0.1`, `[::1]` or `localhost` matches on any
+        /// <br/>port. Such an app is granted `apikeys.use` at most.
         /// <br/>
-        /// <br/>An unknown `client_id` or an unregistered `redirect_uri` is shown to the
-        /// <br/>person and never redirected, because sending an error to an address we
-        /// <br/>have not verified belongs to you is how an open redirector works. Any
-        /// <br/>other error in the request is shown to the person too: anyone can make a
-        /// <br/>client, so its `redirect_uri` is verified only as its own (RFC 9700
-        /// <br/>section 4.11.2). Only the person's answer comes back to your
-        /// <br/>`redirect_uri`: a `code`, or `error` `access_denied`, each with your
+        /// <br/>Anything wrong with the request is shown to the person and never sent to
+        /// <br/>the redirect address. Anybody can register an app, and an error that
+        /// <br/>redirected by itself would let them send people from our address to a
+        /// <br/>site of their own (RFC 9700, section 4.11.2). Only the person's answer
+        /// <br/>comes back to it: a `code`, or `error` `access_denied`, each with your
         /// <br/>`state` and `iss`.
         /// </remarks>
-        /// <param name="code_challenge_method">S256, named explicitly. `plain`, or no method at all, is refused rather than downgraded.</param>
-        /// <param name="state">Returned unchanged. Use it to bind the response to your request.</param>
-        /// <param name="resource">RFC 8707. What the token is FOR, so it cannot be replayed elsewhere:
-        /// <br/>this brand's MCP server, the only resource it issues tokens for.
-        /// <br/>Anything else answers `invalid_target`. A client that names none is
-        /// <br/>given that server.</param>
+        /// <param name="client_id">Which app is asking: the `client_id` you registered, or the `https` URL of its metadata.</param>
+        /// <param name="redirect_uri">Where the person's answer goes. It has to be one your app lists, letter for letter, except for the port of a loopback address.</param>
+        /// <param name="response_type">Always `code`.</param>
+        /// <param name="code_challenge">The SHA-256 of your `code_verifier` in base64url, which is 43 characters. It ties the code to whoever started this sign-in (PKCE), so it is never optional.</param>
+        /// <param name="code_challenge_method">Always `S256`, and it has to be sent: without it, or with `plain`, the request is refused.</param>
+        /// <param name="scope">What you ask for, separated by spaces. What your app may not have is dropped, and the person is shown the rest.</param>
+        /// <param name="state">A value of your own, up to 2,048 characters, which comes back with the answer. Check it there, so that nobody can hand you an answer to a sign-in you never started.</param>
+        /// <param name="resource">What the token is for (RFC 8707). Our MCP server is the one thing tokens are issued for here: leave this out and you get a token for it, name anything else and the request is refused.</param>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task OauthAuthorizeAsync(string client_id, string redirect_uri, Response_type response_type, string code_challenge, Code_challenge_method code_challenge_method, string? scope, string? state, string? resource, System.Threading.CancellationToken cancellationToken)
         {
@@ -3015,19 +2971,19 @@ namespace VPNDetection
                         if (status_ == 302)
                         {
                             string responseText_ = ( response_.Content == null ) ? string.Empty : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
-                            throw new WireException("A redirect to the consent screen.", status_, responseText_, headers_, null);
+                            throw new WireException("On to the page where the person approves your app.", status_, responseText_, headers_, null);
                         }
                         else
                         if (status_ == 400)
                         {
                             string responseText_ = ( response_.Content == null ) ? string.Empty : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
-                            throw new WireException("Shown to the person. No error in the request is sent to your redirect_uri.", status_, responseText_, headers_, null);
+                            throw new WireException("Something is wrong with the request. The person is told what, and nothing goes to your redirect address.", status_, responseText_, headers_, null);
                         }
                         else
                         if (status_ == 429)
                         {
                             string responseText_ = ( response_.Content == null ) ? string.Empty : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
-                            throw new WireException("Shown to the user. Too many authorizations from one address.", status_, responseText_, headers_, null);
+                            throw new WireException("Too many sign-ins came from the person\'s network. They are asked to wait a minute.", status_, responseText_, headers_, null);
                         }
                         else
 
@@ -3060,25 +3016,22 @@ namespace VPNDetection
         /// Token
         /// </summary>
         /// <remarks>
-        /// Issues tokens for three grant types: a device code, an authorization
-        /// <br/>code and a refresh token.
+        /// Trades a device code, an authorization code or a refresh token for an
+        /// <br/>access token, with a new refresh token beside it.
         /// <br/>
-        /// <br/>`urn:ietf:params:oauth:grant-type:device_code` polls a device
-        /// <br/>authorization. Until the person approves it answers
-        /// <br/>`authorization_pending`; poll faster than `interval` and it answers
-        /// <br/>`slow_down`, which means widen your interval and keep it widened.
+        /// <br/>A device code (`urn:ietf:params:oauth:grant-type:device_code`) answers
+        /// <br/>`authorization_pending` until the person has decided, and `slow_down`
+        /// <br/>when you ask too often: wait longer from then on.
         /// <br/>
-        /// <br/>`authorization_code` exchanges a code from `/oauth/authorize`, with the
-        /// <br/>`code_verifier` matching the challenge you sent and the same
-        /// <br/>`redirect_uri`. A code works once: presenting it again also revokes
-        /// <br/>what the first exchange issued.
+        /// <br/>An authorization code goes with its `code_verifier` and the same
+        /// <br/>`redirect_uri`. It works once, and the first try spends it even when the
+        /// <br/>verifier is wrong. A second use also ends what the first one got.
         /// <br/>
-        /// <br/>`refresh_token` exchanges a refresh token. The presented token is
-        /// <br/>consumed whatever happens next, so store the new one before using it.
-        /// <br/>Presenting a consumed refresh token again ends the whole authorization,
-        /// <br/>since it means the token was copied.
+        /// <br/>A refresh token works once as well, so store the new one before you do
+        /// <br/>anything else. One that comes back after it was spent is refused, and can
+        /// <br/>end the whole authorization, since somebody may have copied it.
         /// </remarks>
-        /// <returns>Tokens.</returns>
+        /// <returns>The new tokens.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<TokenResponse> OauthTokenAsync(TokenRequest body)
         {
@@ -3090,25 +3043,22 @@ namespace VPNDetection
         /// Token
         /// </summary>
         /// <remarks>
-        /// Issues tokens for three grant types: a device code, an authorization
-        /// <br/>code and a refresh token.
+        /// Trades a device code, an authorization code or a refresh token for an
+        /// <br/>access token, with a new refresh token beside it.
         /// <br/>
-        /// <br/>`urn:ietf:params:oauth:grant-type:device_code` polls a device
-        /// <br/>authorization. Until the person approves it answers
-        /// <br/>`authorization_pending`; poll faster than `interval` and it answers
-        /// <br/>`slow_down`, which means widen your interval and keep it widened.
+        /// <br/>A device code (`urn:ietf:params:oauth:grant-type:device_code`) answers
+        /// <br/>`authorization_pending` until the person has decided, and `slow_down`
+        /// <br/>when you ask too often: wait longer from then on.
         /// <br/>
-        /// <br/>`authorization_code` exchanges a code from `/oauth/authorize`, with the
-        /// <br/>`code_verifier` matching the challenge you sent and the same
-        /// <br/>`redirect_uri`. A code works once: presenting it again also revokes
-        /// <br/>what the first exchange issued.
+        /// <br/>An authorization code goes with its `code_verifier` and the same
+        /// <br/>`redirect_uri`. It works once, and the first try spends it even when the
+        /// <br/>verifier is wrong. A second use also ends what the first one got.
         /// <br/>
-        /// <br/>`refresh_token` exchanges a refresh token. The presented token is
-        /// <br/>consumed whatever happens next, so store the new one before using it.
-        /// <br/>Presenting a consumed refresh token again ends the whole authorization,
-        /// <br/>since it means the token was copied.
+        /// <br/>A refresh token works once as well, so store the new one before you do
+        /// <br/>anything else. One that comes back after it was spent is refused, and can
+        /// <br/>end the whole authorization, since somebody may have copied it.
         /// </remarks>
-        /// <returns>Tokens.</returns>
+        /// <returns>The new tokens.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<TokenResponse> OauthTokenAsync(TokenRequest body, System.Threading.CancellationToken cancellationToken)
         {
@@ -3174,7 +3124,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<OauthError>("An RFC 6749 error. `authorization_pending` and `slow_down` are\nnormal answers while polling a device authorization, not failures.\n`access_denied` means the person refused, and `expired_token` that\nthe device code is no longer valid: it expired, or it was already\nexchanged or refused. `invalid_grant` means the code, device code or\nrefresh token is not valid for this `client_id`. `invalid_target`\nmeans `resource` names something other than what was authorized.\n`slow_down` also answers any grant when this address sends too many\nrequests.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<OauthError>("The errors of RFC 6749 and RFC 8628. While the person is deciding, `authorization_pending` and `slow_down` aren\'t failures: ask again, later. `access_denied`: they said no. `expired_token`: the device code ran out or was used up, so start over. `invalid_grant`: the code or token isn\'t good anymore, or isn\'t this app\'s. `invalid_target`: `resource` isn\'t what the person approved. `slow_down` can answer any grant when too much comes from your address.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 401)
@@ -3184,7 +3134,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<OauthError>("`invalid_client`: the `client_id` is not registered.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<OauthError>("`invalid_client`: no app has this `client_id`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -3210,13 +3160,13 @@ namespace VPNDetection
         /// Revoke
         /// </summary>
         /// <remarks>
-        /// RFC 7009. Always answers 200, even for a token that was never valid, so
-        /// <br/>it can't be used to test whether a token is live.
+        /// Ends a token (RFC 7009). A refresh token takes the whole authorization
+        /// <br/>with it, access tokens too, while an access token ends alone.
         /// <br/>
-        /// <br/>Revoking a refresh token ends the whole authorization and takes its
-        /// <br/>access tokens with it. Revoking an access token affects only that token.
+        /// <br/>The answer is `200` for any token, real or not, so that nobody can use
+        /// <br/>this call to learn which ones are alive.
         /// </remarks>
-        /// <returns>Always, whatever was presented.</returns>
+        /// <returns>Always, whatever you sent.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual System.Threading.Tasks.Task<object> OauthRevokeAsync(RevokeRequest body)
         {
@@ -3228,13 +3178,13 @@ namespace VPNDetection
         /// Revoke
         /// </summary>
         /// <remarks>
-        /// RFC 7009. Always answers 200, even for a token that was never valid, so
-        /// <br/>it can't be used to test whether a token is live.
+        /// Ends a token (RFC 7009). A refresh token takes the whole authorization
+        /// <br/>with it, access tokens too, while an access token ends alone.
         /// <br/>
-        /// <br/>Revoking a refresh token ends the whole authorization and takes its
-        /// <br/>access tokens with it. Revoking an access token affects only that token.
+        /// <br/>The answer is `200` for any token, real or not, so that nobody can use
+        /// <br/>this call to learn which ones are alive.
         /// </remarks>
-        /// <returns>Always, whatever was presented.</returns>
+        /// <returns>Always, whatever you sent.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<object> OauthRevokeAsync(RevokeRequest body, System.Threading.CancellationToken cancellationToken)
         {
@@ -3442,258 +3392,242 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// The union of every tier's answer. Every answer carries `ip`, `is_bogon`,
-    /// <br/>the Tor and relay members, `is_anycast`, `hostname`, `location`,
-    /// <br/>`asn` and `is_vpn`;
-    /// <br/>each remaining field is present when your tier includes it, and absent
-    /// <br/>otherwise. A client that must work across plans should treat an absent
-    /// <br/>flag as unknown rather than as `false`.
-    /// <br/>
+    /// What we know about one address. Read `is_relay` first, then `is_tor` and `is_vpn`, then the proxy flags, and `is_hosting` last: many relay addresses look like a server's as well, and iPhone users are behind them. A field your plan doesn't answer is missing, and nobody checked it, so it isn't `false`. Each field below says from which tier it is answered, `starter`, `scale` or `max`, and `plan.tier` in `GET /api/v1/entitlement` is the one you are on. Every field by plan: https://docs.vpndetection.io/api#what-each-plan-answers
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class LookupResponse
     {
 
         /// <summary>
-        /// The address that was looked up, normalized.
+        /// The address that was looked up, in its shortest spelling. An IPv4 address written as IPv6 (`::ffff:1.1.1.1`) comes back as IPv4.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("ip")]
         public string Ip { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address is reserved space (RFC 1918, loopback, link-local,
-        /// <br/>documentation ranges and their IPv6 equivalents), answered from the
-        /// <br/>address alone. Every answer.
-        /// <br/>
+        /// Whether the address is private or reserved, such as `10.0.0.5` or `127.0.0.1`. In production it means that you looked up your own proxy or load balancer rather than your visitor. Every other flag is then `false`. On every plan.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_bogon")]
         public bool? IsBogon { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address is VPN infrastructure. Keys off presence in the
-        /// <br/>VPN dataset, so an unattributed range with no provider is still
-        /// <br/>`true`.
-        /// <br/>
+        /// Whether the address belongs to a VPN. A VPN we can't name counts too: the flag is `true` and `vpn.provider` is empty. On every plan.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_vpn")]
         public bool? IsVpn { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address belongs to a hosting or cloud provider. On a paid plan.
+        /// Whether the address belongs to a hosting or cloud company. The request comes from a server, then, and not from somebody's home or phone: a scraper, perhaps, but also a search engine, a webhook you asked for, a VPN or a relay. From the `starter` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_hosting")]
         public bool? IsHosting { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address is privacy relay or enterprise web gateway egress, such as iCloud Private Relay or Zscaler. Every answer.
+        /// Whether the visitor comes through a privacy relay, such as iCloud Private Relay, or through a company gateway, such as Zscaler. iPhone users or a whole office can share such an address, so let them through before you test any other flag. On every plan.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_relay")]
         public bool? IsRelay { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address is a Tor node. Every answer.
+        /// Whether the address is a Tor node. Every kind of node counts, so now and then it is a volunteer with a node at home, browsing without Tor. On every plan.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_tor")]
         public bool? IsTor { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address belongs to a CDN. On a paid plan.
+        /// Whether the address is a CDN's, such as Cloudflare's or Fastly's. If your visitors keep showing up with this flag, your code is probably looking up your own CDN in place of them. From the `starter` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_cdn")]
         public bool? IsCdn { get; set; } = default!;
 
         /// <summary>
-        /// Whether an automated client uses the address, such as a search engine's or an AI company's crawler, an uptime monitor, an internet scanner or a webhook sender. `bot` says whose, what it does and whether its operator vouches for the address. On a paid plan.
+        /// Whether an automated client works from the address: a search engine's crawler, an AI company's, an uptime monitor, an internet scanner or a webhook sender. The flag is about the address, while `user_agent` judges the request itself. From the `starter` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_bot")]
         public bool? IsBot { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address was seen in a residential proxy pool in the last 90 days. On a paid plan.
+        /// Whether the address was in a residential proxy network in the last 90 days. It is usually somebody's home connection, lent to strangers, often without its owner knowing, and by now it may be another household's. Ask for more before you refuse. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_resproxy")]
         public bool? IsResproxy { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address is one a datacenter proxy service sells or runs on, a proxy company's own ranges included, seen in the last 90 days. On a paid plan.
+        /// Whether a datacenter proxy service sold the address, or ran on it, in the last 90 days. Nobody lives there, which makes this the clearest of the five proxy flags. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_dcproxy")]
         public bool? IsDcproxy { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address was seen in a mobile proxy pool in the last 90 days. On a paid plan.
+        /// Whether the address was in a mobile proxy network in the last 90 days. Phones share addresses by the thousand, so one phone lent to strangers marks all the others. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_mobproxy")]
         public bool? IsMobproxy { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address is one an ISP proxy service sells or runs on: a proxy server in a datacenter, on address space an internet service provider registers or announces, listed in the last 90 days. On a paid plan.
+        /// Whether an ISP proxy service sold the address, or ran on it, in the last 90 days: a server in a datacenter, on addresses that an internet provider registers or announces, so that it passes for a home connection. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_ispproxy")]
         public bool? IsIspproxy { get; set; } = default!;
 
         /// <summary>
-        /// Whether a public proxy, one anyone can connect through, was seen listening on the address or sending its traffic out from it in the last 90 days. On a paid plan.
+        /// Whether a public proxy, one that anybody can use, listened on the address or sent its traffic out from it in the last 90 days. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_pubproxy")]
         public bool? IsPubproxy { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address is announced from many places at once, as a public DNS resolver's or a CDN's edge is. Every answer.
+        /// Whether the address is announced from many places at once, as those of public DNS servers, CDNs and some company gateways are. It has no one place, so don't act on its `location`. On every plan.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_anycast")]
         public bool? IsAnycast { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address is a mobile carrier's, where many phones can share one address. On a paid plan.
+        /// Whether the address belongs to a phone network, where thousands of people can share one. It is a reason to go easier on the visitor: turn the refusal another flag asks for into a question. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_carrier")]
         public bool? IsCarrier { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address is a satellite operator's. On a paid plan.
+        /// Whether the address belongs to a satellite internet operator, such as Starlink: a home far from any cable, a ship, a plane. Many people share few addresses there, as on a phone network. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_satellite")]
         public bool? IsSatellite { get; set; } = default!;
 
         /// <summary>
-        /// Whether an SSH server answered on the address. On a paid plan.
+        /// Whether an SSH server answered at the address in the last 90 days, on port 22. It hints at a machine more than at a person, so weigh it in a review and never refuse on it alone. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_ssh")]
         public bool? IsSsh { get; set; } = default!;
 
         /// <summary>
-        /// Whether a mail server answered on the address. On a paid plan.
+        /// Whether a mail server answered at the address in the last 90 days, on port 587. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_smtp")]
         public bool? IsSmtp { get; set; } = default!;
 
         /// <summary>
-        /// Whether a web server answered on the address, on port 80 or 443. On a paid plan.
+        /// Whether a web server answered at the address in the last 30 days, on port 80 or 443. Plenty of homes and offices have one, in a router or a camera. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_web")]
         public bool? IsWeb { get; set; } = default!;
 
         /// <summary>
-        /// Whether an open DNS resolver answered on the address. On a paid plan.
+        /// Whether a DNS server answered at the address in the last 90 days. Many of them refuse strangers: `dns_resolver.answer_correct` marks the ones that resolve names for anybody. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_dns_resolver")]
         public bool? IsDnsResolver { get; set; } = default!;
 
         /// <summary>
-        /// Whether a BitTorrent client was seen on the address in the last 90 days. On a paid plan.
+        /// Whether a BitTorrent client was seen at the address in the last 90 days. Where many people share an address, on a VPN or a phone network, it says little about the one in front of you. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_bittorrent")]
         public bool? IsBittorrent { get; set; } = default!;
 
         /// <summary>
-        /// Detail for `is_vpn`. Empty when `is_vpn` is false. On a paid plan.
-        /// <br/>
+        /// Which VPN it is, and when it was last seen there. `{}` when `is_vpn` is `false`. From the `starter` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("vpn")]
         public VpnDetail? Vpn { get; set; } = default!;
 
         /// <summary>
-        /// Detail for `is_hosting`. Empty when false. On a paid plan.
+        /// Whose server it is. `{}` when `is_hosting` is `false`. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("hosting")]
         public ClassDetail? Hosting { get; set; } = default!;
 
         /// <summary>
-        /// Detail for `is_relay`. Empty when false. Every answer.
+        /// Which relay or gateway it is. `{}` when `is_relay` is `false`. Behind a company gateway, `location` is the gateway's own, which can be in another country. On every plan.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("relay")]
         public ClassDetail? Relay { get; set; } = default!;
 
         /// <summary>
-        /// Detail for `is_tor`. Empty when false. Every answer. The tor dataset
-        /// <br/>carries no provider, so `provider` and `provider_name` are always
-        /// <br/>empty strings.
-        /// <br/>
+        /// When the node was last seen. `{}` when `is_tor` is `false`. Nobody sells a Tor node, so its `provider` and `provider_name` are always empty. On every plan.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("tor")]
         public ClassDetail? Tor { get; set; } = default!;
 
         /// <summary>
-        /// Detail for `is_cdn`. Empty when false. On a paid plan.
+        /// Whose CDN it is. `{}` when `is_cdn` is `false`. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cdn")]
         public ClassDetail? Cdn { get; set; } = default!;
 
         /// <summary>
-        /// Detail for `is_bot`. Empty when false. On a paid plan.
+        /// Whose bot it is, what it does, and whether to believe it. `{}` when `is_bot` is `false`. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("bot")]
         public BotDetail? Bot { get; set; } = default!;
 
         /// <summary>
-        /// Detail for `is_resproxy`. Empty when false. On a paid plan.
+        /// Which residential proxy network had the address, and how steadily. `{}` when `is_resproxy` is `false`. On the `max` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("resproxy")]
         public ProxyDetail? Resproxy { get; set; } = default!;
 
         /// <summary>
-        /// Detail for `is_dcproxy`. Empty when false. On a paid plan.
+        /// Which datacenter proxy service had the address, and how steadily. `{}` when `is_dcproxy` is `false`. On the `max` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("dcproxy")]
         public ProxyDetail? Dcproxy { get; set; } = default!;
 
         /// <summary>
-        /// Detail for `is_mobproxy`. Empty when false. On a paid plan.
+        /// Which mobile proxy network had the address, and how steadily. `{}` when `is_mobproxy` is `false`. On the `max` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("mobproxy")]
         public ProxyDetail? Mobproxy { get; set; } = default!;
 
         /// <summary>
-        /// Detail for `is_ispproxy`. Empty when false. On a paid plan.
+        /// Which ISP proxy service sells the address, and how sure we are of it. `{}` when `is_ispproxy` is `false`. On the `max` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("ispproxy")]
         public IspproxyDetail? Ispproxy { get; set; } = default!;
 
         /// <summary>
-        /// Detail for `is_pubproxy`. Empty when false. On a paid plan.
+        /// Which end of a public proxy is here, and when it last worked. `{}` when `is_pubproxy` is `false`. On the `max` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("pubproxy")]
         public PubproxyDetail? Pubproxy { get; set; } = default!;
 
         /// <summary>
-        /// Detail for `is_carrier`. Empty when false. On a paid plan.
+        /// Which phone network it is. `{}` when `is_carrier` is `false`. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("carrier")]
         public CarrierDetail? Carrier { get; set; } = default!;
 
         /// <summary>
-        /// Detail for `is_satellite`. Empty when false. On a paid plan.
+        /// Which satellite operator it is, and whom it sells to. `{}` when `is_satellite` is `false`. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("satellite")]
         public SatelliteDetail? Satellite { get; set; } = default!;
 
         /// <summary>
-        /// Detail for `is_ssh`. Empty when false. On a paid plan.
+        /// What the SSH server said of itself. `{}` when `is_ssh` is `false`. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("ssh")]
         public SshDetail? Ssh { get; set; } = default!;
 
         /// <summary>
-        /// Detail for `is_smtp`. Empty when false. On a paid plan.
+        /// What the mail server said of itself. `{}` when `is_smtp` is `false`. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("smtp")]
         public SmtpDetail? Smtp { get; set; } = default!;
 
         /// <summary>
-        /// Detail for `is_web`: a row per port that answered, lowest first, and `[]` when false. On a paid plan.
+        /// What the web server answered, an entry for each port, the lowest first. `[]` when `is_web` is `false`. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("web")]
         public System.Collections.Generic.IReadOnlyList<WebDetail>? Web { get; set; } = default!;
 
         /// <summary>
-        /// Detail for `is_dns_resolver`. Empty when false. On a paid plan.
+        /// What the DNS server answered. `{}` when `is_dns_resolver` is `false`. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("dns_resolver")]
         public DnsResolverDetail? DnsResolver { get; set; } = default!;
 
         /// <summary>
-        /// Detail for `is_bittorrent`. Empty when false. On a paid plan.
+        /// When BitTorrent clients were here, and about how many. `{}` when `is_bittorrent` is `false`. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("bittorrent")]
         public BitTorrentDetail? Bittorrent { get; set; } = default!;
@@ -3708,7 +3642,7 @@ namespace VPNDetection
         public Company? Company { get; set; } = default!;
 
         /// <summary>
-        /// The name the address's reverse DNS (PTR) record points to, from our IP RDNS database; an empty string when it has none. Every answer.
+        /// The name reverse DNS (PTR) gives the address, or an empty string when we know of none. Whoever runs the network can put anything there, so take it as a hint and never as proof. On every plan.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("hostname")]
         public string? Hostname { get; set; } = default!;
@@ -3717,19 +3651,13 @@ namespace VPNDetection
         public AbuseContact? Abuse { get; set; } = default!;
 
         /// <summary>
-        /// When the request sent `user_agent`, from the scale tier: the agent
-        /// <br/>it names and whether this address bears it out. Absent otherwise.
-        /// <br/>
+        /// What the `User-Agent` you sent with the lookup says it is, and whether this address bears that out. Missing when you sent none. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("user_agent")]
         public UserAgentVerdict? UserAgent { get; set; } = default!;
 
         /// <summary>
-        /// On every answer, `false`: a key past its organization's quota, or a
-        /// <br/>paid key's overage cap, is refused with a `429` rather than answered
-        /// <br/>(since 2026-12-04), and the member stays for the clients that read
-        /// <br/>it.
-        /// <br/>
+        /// Always `false`. A key past its quota gets a `429` and no answer, so there is nothing to test here. The field stays for clients that already read it.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cap_reached")]
         public bool? CapReached { get; set; } = default!;
@@ -3745,23 +3673,21 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// The addresses to look up and, if you have them, the `User-Agent` headers that came with them.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class BatchLookupRequest
     {
 
         /// <summary>
-        /// The addresses to classify, 1 to 1000 per call, counted before
-        /// <br/>duplicates collapse. Each distinct string is one lookup.
-        /// <br/>
+        /// The addresses, 1 to 1,000 of them, repeats included. Each different one is a lookup.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("ips")]
         public System.Collections.Generic.IReadOnlyList<string> Ips { get; set; } = new System.Collections.Generic.List<string>();
 
         /// <summary>
-        /// Each address's `User-Agent`, keyed by the string it is sent as in
-        /// <br/>`ips`. From the scale tier, that address's answer then carries
-        /// <br/>`user_agent`, as a single lookup's does. Never kept.
-        /// <br/>
+        /// The `User-Agent` header each visitor sent, keyed by the address as you wrote it in `ips`. From the `scale` tier that address's answer judges it, in `user_agent`. It is read for that one answer and never goes into our data.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("user_agents")]
         public System.Collections.Generic.IDictionary<string, string>? UserAgents { get; set; } = default!;
@@ -3777,23 +3703,21 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// An answer or an error for every different address you sent.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class BatchLookupResponse
     {
 
         /// <summary>
-        /// One answer per input string that was classified, keyed by the string
-        /// <br/>as you sent it; the `ip` inside is the normalized form. Each value is
-        /// <br/>exactly what `GET /{ip}` answers for your plan.
-        /// <br/>
+        /// The answers, keyed by the address as you wrote it. Each is what `GET /{ip}` gives, and the `ip` inside it is the address in its shortest spelling.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("results")]
         public System.Collections.Generic.IDictionary<string, LookupResponse> Results { get; set; } = new System.Collections.Generic.Dictionary<string, LookupResponse>();
 
         /// <summary>
-        /// One entry per input string that could not be classified, keyed the
-        /// <br/>same way. Empty when every entry was answered.
-        /// <br/>
+        /// The addresses that got no answer, keyed as you wrote them, each with the reason. `{}` when every address was answered.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("errors")]
         public System.Collections.Generic.IDictionary<string, BatchLookupError> Errors { get; set; } = new System.Collections.Generic.Dictionary<string, BatchLookupError>();
@@ -3810,23 +3734,20 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// Why one entry of a batch was not answered, as the single lookup would have reported it.
+    /// Why one address of a batch has no answer, in the words its own lookup would have used.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class BatchLookupError
     {
 
         /// <summary>
-        /// The HTTP status `GET /{ip}` would have answered for this entry: `400`
-        /// <br/>for a string that is not an address, `500` when the VPN dataset could
-        /// <br/>not be consulted.
-        /// <br/>
+        /// The HTTP status this address's own lookup would have had: `400` for something that is no address, `429` once the quota is used, and `500` when the lookup failed on our side, which is the one to try again.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("status")]
         public int Status { get; set; } = default!;
 
         /// <summary>
-        /// The same message the single lookup carries for that status.
+        /// The message that goes with the status, the same as for a single lookup.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("error")]
         public string Error { get; set; } = default!;
@@ -3843,37 +3764,32 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// What is known about the VPN attribution. Every key is present when the
-    /// <br/>object is populated, empty values included; the object is `{}` when
-    /// <br/>`is_vpn` is false.
-    /// <br/>
+    /// Which VPN it is, and when it was last seen on the address. The object is `{}` when `is_vpn` is `false`, and otherwise has every field your plan answers, even one with nothing in it. From the `starter` tier.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class VpnDetail
     {
 
         /// <summary>
-        /// The VPN provider's ID, or an empty string for an unattributed range.
+        /// The VPN's ID, the one to compare in code. It is empty for a VPN we can't name, so test `is_vpn` when you mean any VPN.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("provider")]
         public string? Provider { get; set; } = default!;
 
         /// <summary>
-        /// The name the provider catalog gives the provider, beside the ID to key on;
-        /// <br/>an empty string where the catalog names none or the range is unattributed.
-        /// <br/>
+        /// The VPN's name, to show to people. It is empty when `provider` is, or when our catalog has no name for the ID.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("provider_name")]
         public string? ProviderName { get; set; } = default!;
 
         /// <summary>
-        /// The most recent date this address was observed as VPN infrastructure.
+        /// The last day the address was seen as this VPN's. One that is weeks back may be a server the VPN has left.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("last_seen")]
         public System.DateOnly? LastSeen { get; set; } = default!;
 
         /// <summary>
-        /// How strongly the attribution is supported.
+        /// How sure we are that it is a VPN: `high`, `medium` or `low`. Where a customer refused by mistake costs you more than a VPN let in, refuse on `high` and ask for more on the others. On the `max` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("confidence")]
         public string? Confidence { get; set; } = default!;
@@ -3890,37 +3806,32 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// The shared detail shape for the hosting, relay, tor and cdn datasets.
-    /// <br/>Every key is present when the object is populated; the object is `{}`
-    /// <br/>when its flag is false.
-    /// <br/>
+    /// Whose address it is, for `is_hosting`, `is_relay` and `is_cdn`, and for `is_tor` when the node was last seen. The object is `{}` when its flag is `false`, and otherwise has all four fields, even one with nothing in it. `relay` and `tor` come on every plan, `hosting` and `cdn` from the `scale` tier.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ClassDetail
     {
 
         /// <summary>
-        /// The provider's ID, or an empty string where the dataset has none.
+        /// The ID of the company or service, the one to compare in code. It is empty when we can't say whose the address is, and always for a Tor node.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("provider")]
         public string? Provider { get; set; } = default!;
 
         /// <summary>
-        /// The name the provider catalog gives the provider; an empty string where the
-        /// <br/>catalog names none or the dataset has no provider.
-        /// <br/>
+        /// The company's or service's name, to show to people. It is empty when `provider` is, or when our catalog has no name for the ID.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("provider_name")]
         public string? ProviderName { get; set; } = default!;
 
         /// <summary>
-        /// How strongly the classification is supported.
+        /// How sure we are of the flag: `high`, or `medium` where we are less sure.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("confidence")]
         public string? Confidence { get; set; } = default!;
 
         /// <summary>
-        /// The most recent date this address was observed in this dataset.
+        /// The last day the address was seen to be what the flag says.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("last_seen")]
         public System.DateOnly? LastSeen { get; set; } = default!;
@@ -3937,62 +3848,50 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// The shared detail shape for the residential, datacenter and mobile proxy
-    /// <br/>families, measured over a rolling 90-day window. An address leaves the
-    /// <br/>window, and its flag turns false, 90 days after its `last_seen`. Every key
-    /// <br/>is present when the object is populated; the object is `{}` when its flag
-    /// <br/>is false.
-    /// <br/>
+    /// Which proxy network had the address, and how steadily, over the last 90 days. An address in steady use and one that was seen a single time both set the flag, and these numbers tell them apart. The object is `{}` when the flag is `false`, which it becomes 90 days after `last_seen`. On the `max` tier.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ProxyDetail
     {
 
         /// <summary>
-        /// The proxy network's ID, or an empty string where unattributed.
+        /// The proxy network's ID. When several had the address, this is the one that had it on the most days. It is empty when we can't say which it was.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("provider")]
         public string? Provider { get; set; } = default!;
 
         /// <summary>
-        /// The name the provider catalog gives the proxy network; an empty string where
-        /// <br/>the catalog names none or the address is unattributed.
-        /// <br/>
+        /// The proxy network's name, to show to people. It is empty when `provider` is, or when our catalog has no name for the ID.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("provider_name")]
         public string? ProviderName { get; set; } = default!;
 
         /// <summary>
-        /// The earliest date within the window this address was seen in the pool.
+        /// The first of the last 90 days on which a proxy network had the address. It may have had it before that too.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("first_seen")]
         public System.DateOnly? FirstSeen { get; set; } = default!;
 
         /// <summary>
-        /// The most recent date this address was seen in the pool, no more than 90 days ago.
+        /// The last day a proxy network had the address, never more than 90 days ago. The longer ago, the likelier that somebody else has the address now.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("last_seen")]
         public System.DateOnly? LastSeen { get; set; } = default!;
 
         /// <summary>
-        /// How many times the address was observed in the pool during the window.
+        /// How many times the address turned up in a proxy network over the 90 days.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("hits")]
         public int? Hits { get; set; } = default!;
 
         /// <summary>
-        /// The highest share of the window's days, in percent, on which any
-        /// <br/>one proxy network saw the address. An address several networks share
-        /// <br/>reads its busiest network's share, not the days they saw it on
-        /// <br/>together. A high value means a stable pool member rather than a
-        /// <br/>one-off sighting.
-        /// <br/>
+        /// On what share of the 90 days, in percent, the address was in the proxy network that had it the most: `100` is every day, `1` a single one.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("hits_days_pct")]
         public int? HitsDaysPct { get; set; } = default!;
 
         /// <summary>
-        /// How many distinct proxy networks this address was seen in.
+        /// How many different proxy networks had the address over the 90 days.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("providers_num")]
         public int? ProvidersNum { get; set; } = default!;
@@ -4009,50 +3908,38 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// The address in ISP Proxy IP: a proxy server in a datacenter, on address space an
-    /// <br/>internet service provider registers or announces, listed at least once in the
-    /// <br/>last 90 days. Its flag turns false 90 days after the last day it was listed. Every
-    /// <br/>key is present when the object is populated; the object is `{}` when its flag is
-    /// <br/>false.
-    /// <br/>
+    /// Which service sells the address as an ISP proxy, and how sure we are of it. The server is in a datacenter while its addresses are an internet provider's, so a look at the network alone takes it for a home. The object is `{}` when `is_ispproxy` is `false`, which it becomes 90 days after `last_seen`. On the `max` tier.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class IspproxyDetail
     {
 
         /// <summary>
-        /// The proxy network's ID, or an empty string where unattributed, and the likely one below `high` confidence.
+        /// The proxy service's ID. Below `high` confidence it is our best guess, and it is empty when we have none.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("provider")]
         public string? Provider { get; set; } = default!;
 
         /// <summary>
-        /// The name the provider catalog gives the proxy network; an empty string where
-        /// <br/>the catalog names none or the address is unattributed.
-        /// <br/>
+        /// The service's name, to show to people. It is empty when `provider` is, or when our catalog has no name for the ID.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("provider_name")]
         public string? ProviderName { get; set; } = default!;
 
         /// <summary>
-        /// The first day the address was listed as an ISP proxy, kept while it stays listed.
+        /// The day the address was first listed as an ISP proxy. It stays the same for as long as the address is listed.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("first_seen")]
         public System.DateOnly? FirstSeen { get; set; } = default!;
 
         /// <summary>
-        /// The last day the address was listed as an ISP proxy, earlier than the newest
-        /// <br/>day once it is no longer listed.
-        /// <br/>
+        /// The last day the address was listed as an ISP proxy. When that is some days back, it isn't listed anymore.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("last_seen")]
         public System.DateOnly? LastSeen { get; set; } = default!;
 
         /// <summary>
-        /// How sure we are that the address is an ISP proxy: `high` where we're sure,
-        /// <br/>`medium` where it likely is, and `low` where it may be, on evidence too weak to
-        /// <br/>block it on alone.
-        /// <br/>
+        /// How sure we are that this is an ISP proxy: `high` is sure, and `medium` is likely. `low` is a maybe, too weak to refuse anybody on by itself.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("confidence")]
         public IspproxyDetailConfidence? Confidence { get; set; } = default!;
@@ -4069,66 +3956,50 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// The address in Public Proxy IP, open proxies anyone can connect
-    /// <br/>through, measured over a rolling 90-day window. An address leaves the
-    /// <br/>window, and its flag turns false, 90 days after its `last_seen`. An
-    /// <br/>address is either end of a proxy, or both: where it listens, and where
-    /// <br/>its traffic leaves from. Every key is present when the object is
-    /// <br/>populated; the object is `{}` when `is_pubproxy` is false.
-    /// <br/>
+    /// The public proxies at the address over the last 90 days. A proxy has one end that listens (`entry`) and one where its traffic comes out (`exit`), and your visitor arrives from an `exit`. The object is `{}` when `is_pubproxy` is `false`, which it becomes 90 days after `last_seen`. On the `max` tier.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PubproxyDetail
     {
 
         /// <summary>
-        /// Whether a public proxy listens on this address.
+        /// Whether a public proxy listens on the address.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("entry")]
         public bool? Entry { get; set; } = default!;
 
         /// <summary>
-        /// Whether a public proxy's traffic leaves from this address.
+        /// Whether a public proxy's traffic comes out of the address, as your visitor's would.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("exit")]
         public bool? Exit { get; set; } = default!;
 
         /// <summary>
-        /// The protocols of the proxies listening on or leaving from this
-        /// <br/>address: `http`, `https` (an HTTP proxy that also tunnels HTTPS),
-        /// <br/>`socks4` or `socks5`. Empty where only the address is known.
-        /// <br/>
+        /// What the proxies here speak: `http`, `https` (an HTTP proxy that tunnels HTTPS as well), `socks4` or `socks5`. `[]` when that isn't known.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("protocols")]
         public System.Collections.Generic.IReadOnlyList<string>? Protocols { get; set; } = default!;
 
         /// <summary>
-        /// How many distinct ports a public proxy listens on at this address;
-        /// <br/>0 when it is only an exit, or its port is not known.
-        /// <br/>
+        /// On how many ports a public proxy listens here. `0` when the address is only an `exit`, or when the port isn't known.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("num_ports")]
         public int? NumPorts { get; set; } = default!;
 
         /// <summary>
-        /// How many distinct public proxies' traffic left from this address;
-        /// <br/>0 when it is only an entry.
-        /// <br/>
+        /// How many public proxies send their traffic out from here. `0` when the address is only an `entry`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("num_proxies")]
         public int? NumProxies { get; set; } = default!;
 
         /// <summary>
-        /// The most recent date a proxy on this address was seen, no more than 90 days ago.
+        /// The last day either end of a public proxy was seen here, never more than 90 days ago.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("last_seen")]
         public System.DateOnly? LastSeen { get; set; } = default!;
 
         /// <summary>
-        /// The most recent date within the window a request through a proxy on
-        /// <br/>this address was answered, as YYYY-MM-DD, or an empty string when
-        /// <br/>none was.
-        /// <br/>
+        /// The last day a request through one of these proxies got an answer, as `YYYY-MM-DD`, or an empty string when none did in the 90 days.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("last_usable")]
         public string? LastUsable { get; set; } = default!;
@@ -4145,133 +4016,128 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// Where the address is: the fields of our IP Country database on every
-    /// <br/>answer, and our IP Geolocation database's finer
-    /// <br/>ones on a paid plan. Each field your plan includes is present whenever
-    /// <br/>the object is, so an address in no country, or a private one, answers
-    /// <br/>empty strings and zeros.
-    /// <br/>
+    /// Where the address is, which isn't always where the person is: behind a VPN it is the server's place, and behind a company gateway the gateway's. The country comes on every plan, and the region, city and coordinates from the `starter` tier. When we can't place an address, the fields are there and empty, or `0`.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Location
     {
 
         /// <summary>
-        /// Continent code: AF, AN (Antarctica), AS, EU, NA, OC or SA.
+        /// The continent's code: `AF`, `AN` (Antarctica), `AS`, `EU`, `NA`, `OC` or `SA`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("continent")]
         public string Continent { get; set; } = default!;
 
         /// <summary>
-        /// Continent name.
+        /// The continent's name, in English.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("continent_name")]
         public string ContinentName { get; set; } = default!;
 
         /// <summary>
-        /// ISO 3166-1 alpha-2 country code.
+        /// The country, as a two-letter ISO 3166-1 code. If you serve only some countries, decide what an empty one gets: it means that we don't know.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("country")]
         public string Country { get; set; } = default!;
 
         /// <summary>
-        /// Country name.
+        /// The country's name, in English.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("country_name")]
         public string CountryName { get; set; } = default!;
 
         /// <summary>
-        /// IANA timezone of the address.
+        /// The time zone at the address, by its IANA name, the way date libraries take it.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("timezone")]
         public string Timezone { get; set; } = default!;
 
         /// <summary>
-        /// ISO 4217 code of the country's currency, where there is one.
+        /// The country's currency, as an ISO 4217 code. This is the one to compare, since many countries call theirs a dollar.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("currency_code")]
         public string CurrencyCode { get; set; } = default!;
 
         /// <summary>
-        /// Name of the country's currency, where there is one.
+        /// The currency's name without its country, so Canada's and Singapore's are both `Dollar`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("currency_name")]
         public string CurrencyName { get; set; } = default!;
 
         /// <summary>
-        /// Symbol of the country's currency, where known.
+        /// The currency's symbol, or its code for one that we have no symbol for.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("currency_symbol")]
         public string CurrencySymbol { get; set; } = default!;
 
         /// <summary>
-        /// The country's flag, as an emoji.
+        /// The country's flag as an emoji, to print beside its name.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("flag_emoji")]
         public string FlagEmoji { get; set; } = default!;
 
         /// <summary>
-        /// The Unicode code points of the flag emoji.
+        /// The country's flag as Unicode code points, for a program that can't print the emoji.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("flag_unicode")]
         public string FlagUnicode { get; set; } = default!;
 
         /// <summary>
-        /// Region (state or province). On a paid plan.
+        /// The state, province or region. From the `starter` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("region")]
         public string? Region { get; set; } = default!;
 
         /// <summary>
-        /// ISO 3166-2 region code. On a paid plan.
+        /// The region's ISO 3166-2 code, the one to compare when a rule is about a single state. Some regions have none. From the `starter` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("region_code")]
         public string? RegionCode { get; set; } = default!;
 
         /// <summary>
-        /// City. On a paid plan.
+        /// The city. When all we know is the region or the country, it is the likeliest city there, so read `accuracy_radius` before you rely on it. From the `starter` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("city")]
         public string? City { get; set; } = default!;
 
         /// <summary>
-        /// Postal code. On a paid plan.
+        /// The address's own postal code where we know it, and otherwise the city's main one. It is empty in countries that have none, and where we know of none. From the `starter` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("postal_code")]
         public string? PostalCode { get; set; } = default!;
 
         /// <summary>
-        /// Latitude of the city. On a paid plan.
+        /// The latitude of the city, and not of the visitor's house. From the `starter` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("latitude")]
         public double? Latitude { get; set; } = default!;
 
         /// <summary>
-        /// Longitude of the city. On a paid plan.
+        /// The longitude of the city. From the `starter` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("longitude")]
         public double? Longitude { get; set; } = default!;
 
         /// <summary>
-        /// Radius in km holding the true location with 67% confidence; 20000 for an address announced everywhere, as an anycast one is. On a paid plan.
+        /// How far off the place can be, in kilometers: two times in three, the true one is within this distance. `20000` is anywhere on Earth, as for an anycast address. From the `starter` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("accuracy_radius")]
         public int? AccuracyRadius { get; set; } = default!;
 
         /// <summary>
-        /// GeoNames ID of the city. On a paid plan.
+        /// The city's ID in GeoNames, to join with other data about places. From the `starter` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("geoname_id")]
         public string? GeonameId { get; set; } = default!;
 
         /// <summary>
-        /// US TV market (DMA) code, empty outside the US. On a paid plan.
+        /// The code of the US television market (DMA) the city is in, such as `501` for New York. It is empty outside the US. From the `starter` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("dma_code")]
         public string? DmaCode { get; set; } = default!;
 
         /// <summary>
-        /// The day the range's location last changed. On a paid plan.
+        /// The last day this address moved to another place in our data, as `YYYY-MM-DD`. From the `starter` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("last_changed")]
         public string? LastChanged { get; set; } = default!;
@@ -4288,53 +4154,50 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// The autonomous system that announces the address. Every answer.
-    /// <br/>Each field is present whenever the object is: `asn` is 0 and the rest
-    /// <br/>empty where no announcement covers the address.
-    /// <br/>
+    /// The network that announces the address: who runs the line or the server, and not where the visitor is. When no network announces it, `asn` is `0` and the rest is empty. On every plan, with `type` from the `starter` tier.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Asn
     {
 
         /// <summary>
-        /// The AS number, 0 when no announcement covers the address.
+        /// The network's AS number, or `0` when no network announces the address.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("asn")]
         public long Number { get; set; } = default!;
 
         /// <summary>
-        /// Name of the organization that operates the AS.
+        /// The organization that runs the network.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         public string Name { get; set; } = default!;
 
         /// <summary>
-        /// The AS operator's own registrable domain.
+        /// The domain of the organization that runs the network.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("domain")]
         public string Domain { get; set; } = default!;
 
         /// <summary>
-        /// The kind of network the AS runs: isp, hosting, education, government or business. On a paid plan.
+        /// What kind of network it is: `isp`, `hosting`, `education`, `government` or `business`. That is one word for the whole network, so an internet provider that also rents out servers reads `isp` for both. A rule about servers should read `is_hosting`. From the `starter` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("type")]
         public string? Type { get; set; } = default!;
 
         /// <summary>
-        /// The announced BGP prefix that covers the address, the most specific when several do.
+        /// The block the address is announced in, the smallest one when several cover it. People who keep coming back under new addresses often stay inside it.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("prefix")]
         public string Prefix { get; set; } = default!;
 
         /// <summary>
-        /// The country the AS's registry assigned it to.
+        /// Where the network is registered, as a two-letter code. For the address itself, read `location.country`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("country")]
         public string? Country { get; set; } = default!;
 
         /// <summary>
-        /// The announcement's RPKI status: valid, invalid or not_found.
+        /// Whether the network is authorized to announce this block, by RPKI: `valid`, `invalid:origin` (another network is authorized), `invalid:length` (only a larger block is) or `not_found` (nobody has said).
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("rpki_status")]
         public string? RpkiStatus { get; set; } = default!;
@@ -4350,32 +4213,27 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// What the `User-Agent` you sent says it is, and whether the address bears that out. From the `scale` tier, and only when you send one.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class UserAgentVerdict
     {
 
         /// <summary>
-        /// The agent the user agent names, such as `Googlebot` or `Chrome`; `Unknown` where it names none.
+        /// The browser, app or bot that the `User-Agent` names, such as `Chrome` or `Googlebot`. `Unknown` when it names none.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("agent")]
         public string Agent { get; set; } = default!;
 
         /// <summary>
-        /// `browser`, `inapp`, `automation`, `bot`, `ai-bot`, `http-client` or
-        /// <br/>`unknown`: what kind of client the user agent says it is.
-        /// <br/>
+        /// What sort of client the `User-Agent` names: `browser`, `inapp` (a browser inside an app), `automation` (a browser that a program drives), `bot`, `ai-bot`, `http-client` (a script or a library) or `unknown`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("kind")]
         public string Kind { get; set; } = default!;
 
         /// <summary>
-        /// `verified`: the agent's operator vouches for this address as it.
-        /// <br/>`spoofed`: the operator of a bot that publishes its addresses, or
-        /// <br/>whose registered space it uses, does not vouch for this one, or this
-        /// <br/>address posed as the bot before. `unverifiable`: a bot no published
-        /// <br/>list or registered space can confirm. `not_bot`: a browser, an app or
-        /// <br/>a script.
-        /// <br/>
+        /// `verified`: a bot whose operator vouches for this address, so it is what it says. `spoofed`: it uses the name of a bot whose operator vouches for other addresses, and not for this one. `unverifiable`: a bot, with nothing published to check it against. `not_bot`: it doesn't say it is a bot. A script may not say so either, so read `kind` as well.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("verdict")]
         public Verdict Verdict { get; set; } = default!;
@@ -4392,68 +4250,68 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// Bot IP's row: whose bot uses the address, the bots it serves or claimed to be, what they do, and how that is known.
+    /// Whose bot works from the address, what it does, and whether it is what it says. The object is `{}` when `is_bot` is `false`. From the `scale` tier.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class BotDetail
     {
 
         /// <summary>
-        /// The bot operator's ID; for an address that is not verified, the operator its claim named. Empty where no operator is known.
+        /// The ID of the company that runs the bot. For an unverified address it is the company the bot claims to be from, so test `verified` before you trust it. It is empty when nobody is known.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("provider")]
         public string? Provider { get; set; } = default!;
 
         /// <summary>
-        /// That operator's name, empty where no operator is known.
+        /// The name of the company in `provider`, to show to people. It is empty when `provider` is, or when our catalog has no name for the ID.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("provider_name")]
         public string? ProviderName { get; set; } = default!;
 
         /// <summary>
-        /// The bots the address serves, as their user agents name them (`Googlebot`, `GPTBot`); for an address that is not verified, the bots it claimed to be. One address can serve several, and `[]` means none is named.
+        /// The bots at work here, by the names they use in a `User-Agent`, such as `Googlebot` or `GPTBot`. For an unverified address, these are the names it claimed. `[]` when there are none.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("agents")]
         public System.Collections.Generic.IReadOnlyList<string>? Agents { get; set; } = default!;
 
         /// <summary>
-        /// What those bots do: `search_engine`, `ai_training`, `ai_search`, `ai_assistant`, `ai_agent`, `seo`, `ads`, `preview`, `feed`, `monitoring`, `archiver`, `scanner`, `link_security`, `webhook` or `other`; `[]` where unknown.
+        /// What the bots here do, so that you can let search engines in and keep AI training out: `search_engine`, `ai_training`, `ai_search`, `ai_assistant`, `ai_agent`, `seo`, `ads`, `preview`, `feed`, `monitoring`, `archiver`, `scanner`, `link_security`, `webhook` or `other`. `[]` when that isn't known.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("categories")]
         public System.Collections.Generic.IReadOnlyList<string>? Categories { get; set; } = default!;
 
         /// <summary>
-        /// Whether the operator vouches for the address, so the bots in `agents` really are its.
+        /// Whether the company that runs the bot vouches for this address. It is the field to test before you let a crawler past your other rules.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("verified")]
         public bool? Verified { get; set; } = default!;
 
         /// <summary>
-        /// `verified` (the operator vouches for the address), `declared` (it names itself a bot that cannot be verified), `spoofed` (it claimed a bot whose operator vouches for other addresses) or `undeclared` (it hides as a browser and behaves as automation).
+        /// How far to believe that the bot is what it says. `verified`: its operator vouches for the address. `declared`: it says it is a bot, and nobody can check. `spoofed`: it used the name of a bot whose operator vouches for other addresses. `undeclared`: it passes for a browser, or gives no name, and behaves like a program.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("identity")]
         public string? Identity { get; set; } = default!;
 
         /// <summary>
-        /// How a verified address verified: `list` (the operator publishes it), `rdns` (its reverse DNS name ends in a suffix the operator documents and resolves back) or `owner` (the operator's own space, seen claiming its bot); empty when not verified.
+        /// How a verified address was checked. `list`: its operator publishes it. `rdns`: its reverse DNS name is one the operator documents, and leads back to the address. `owner`: it is in the operator's own address space. It is empty for any other address.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("verified_by")]
         public string? VerifiedBy { get; set; } = default!;
 
         /// <summary>
-        /// `high`, `medium` or `low`: how sure we are the address is what the row says.
+        /// How sure we are of what this object says: `high`, or `medium` where we are less sure.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("confidence")]
         public string? Confidence { get; set; } = default!;
 
         /// <summary>
-        /// The first day the address was seen as such.
+        /// The first day we knew the address as a bot's.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("first_seen")]
         public string? FirstSeen { get; set; } = default!;
 
         /// <summary>
-        /// The last day it was.
+        /// The last day we knew the address as a bot's.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("last_seen")]
         public string? LastSeen { get; set; } = default!;
@@ -4470,41 +4328,38 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// The mobile network whose space the address is, from our Carrier IP
-    /// <br/>database. Every key is present when the object is populated; the object
-    /// <br/>is `{}` when `is_carrier` is false.
-    /// <br/>
+    /// The phone network the address belongs to. The object is `{}` when `is_carrier` is `false`. From the `scale` tier.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CarrierDetail
     {
 
         /// <summary>
-        /// The mobile carrier.
+        /// The phone network's name.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         public string? Name { get; set; } = default!;
 
         /// <summary>
-        /// Its mobile country code.
+        /// The phone network's mobile country code, such as `310` for the United States.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("mcc")]
         public string? Mcc { get; set; } = default!;
 
         /// <summary>
-        /// Its mobile network code.
+        /// The phone network's mobile network code, which names the network together with `mcc`. Keep it as text, since a leading zero is part of it.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("mnc")]
         public string? Mnc { get; set; } = default!;
 
         /// <summary>
-        /// ISO 3166 country code.
+        /// The phone network's country, as a two-letter ISO 3166 code.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("country")]
         public string? Country { get; set; } = default!;
 
         /// <summary>
-        /// `high`, `medium` or `low`.
+        /// How sure we are that the address is the phone network's: `high`, or `medium` where we are less sure.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("confidence")]
         public string? Confidence { get; set; } = default!;
@@ -4521,53 +4376,50 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// The satellite operator whose space the address is, from our Satellite IP
-    /// <br/>database. Every key is present when the object is populated; the object
-    /// <br/>is `{}` when `is_satellite` is false.
-    /// <br/>
+    /// The satellite operator the address belongs to, and whom it sells to. The object is `{}` when `is_satellite` is `false`. From the `scale` tier.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SatelliteDetail
     {
 
         /// <summary>
-        /// The operator's ID in Satellite IP Provider.
+        /// The operator's ID, the one to compare in code.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("provider")]
         public string? Provider { get; set; } = default!;
 
         /// <summary>
-        /// The operator's name.
+        /// The operator's name, to show to people.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("provider_name")]
         public string? ProviderName { get; set; } = default!;
 
         /// <summary>
-        /// The orbit: `leo`, `meo` or `geo`.
+        /// How high the satellites fly: `leo` (low), `meo` (medium) or `geo` (geostationary). Over `geo` a round trip takes more than half a second, so a slow visitor there isn't a suspicious one.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("orbit")]
         public string? Orbit { get; set; } = default!;
 
         /// <summary>
-        /// Who the space serves, such as consumer or maritime.
+        /// Whom the operator sells these addresses to: `consumer`, `enterprise`, `maritime`, `aviation`, or `mixed` when several of them share the addresses.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("segment")]
         public string? Segment { get; set; } = default!;
 
         /// <summary>
-        /// ISO 3166 country code.
+        /// The country of the people behind the address, as a two-letter ISO 3166 code.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("country")]
         public string? Country { get; set; } = default!;
 
         /// <summary>
-        /// The AS the operator announces it from.
+        /// The AS number the operator announces the address from.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("asn")]
         public int? Asn { get; set; } = default!;
 
         /// <summary>
-        /// `high`, `medium` or `low`.
+        /// How sure we are that the operator's customers are behind the address: `high`, or `medium` where we are less sure.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("confidence")]
         public string? Confidence { get; set; } = default!;
@@ -4584,47 +4436,44 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// The SSH server that answered on the address, from our SSH IP database.
-    /// <br/>Every key is present when the object is populated; the object is `{}`
-    /// <br/>when `is_ssh` is false.
-    /// <br/>
+    /// The SSH server that answered at the address. The object is `{}` when `is_ssh` is `false`. From the `scale` tier.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SshDetail
     {
 
         /// <summary>
-        /// The port the server answered on.
+        /// The port the SSH server answered on, which is always `22`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("port")]
         public int? Port { get; set; } = default!;
 
         /// <summary>
-        /// Its banner.
+        /// How the server introduced itself, usually with its software and version. It is cut at 512 characters.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("banner")]
         public string? Banner { get; set; } = default!;
 
         /// <summary>
-        /// Its host key's fingerprint.
+        /// The fingerprint of the server's host key: `SHA256:` and 64 hexadecimal digits. `ssh-keygen` prints the same fingerprint in base64, so convert one of them before you compare.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("host_key_fp")]
         public string? HostKeyFp { get; set; } = default!;
 
         /// <summary>
-        /// A session was set up.
+        /// Always `true`: a port that was open and never answered as SSH isn't reported.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("session_ok")]
         public bool? SessionOk { get; set; } = default!;
 
         /// <summary>
-        /// The first day it answered.
+        /// The first day the port was open, within the last 90.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("first_seen")]
         public string? FirstSeen { get; set; } = default!;
 
         /// <summary>
-        /// The last day it did.
+        /// The last day the port was open.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("last_seen")]
         public string? LastSeen { get; set; } = default!;
@@ -4641,41 +4490,38 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// The mail server that answered on the address, from our SMTP IP database.
-    /// <br/>Every key is present when the object is populated; the object is `{}`
-    /// <br/>when `is_smtp` is false.
-    /// <br/>
+    /// The mail server that answered at the address. The object is `{}` when `is_smtp` is `false`. From the `scale` tier.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SmtpDetail
     {
 
         /// <summary>
-        /// The port the server answered on.
+        /// The port the mail server answered on, which is always `587`, where people hand in the mail they send.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("port")]
         public int? Port { get; set; } = default!;
 
         /// <summary>
-        /// Its banner.
+        /// The server's greeting, usually with its host name and software. It is cut at 512 characters.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("banner")]
         public string? Banner { get; set; } = default!;
 
         /// <summary>
-        /// A session was set up.
+        /// Always `true`: a port that was open and never greeted anybody isn't reported.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("session_ok")]
         public bool? SessionOk { get; set; } = default!;
 
         /// <summary>
-        /// The first day it answered.
+        /// The first day the port was open, within the last 90.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("first_seen")]
         public string? FirstSeen { get; set; } = default!;
 
         /// <summary>
-        /// The last day it did.
+        /// The last day the port was open.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("last_seen")]
         public string? LastSeen { get; set; } = default!;
@@ -4692,92 +4538,92 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// One port of the address that answered as a web server, from our Web IP database.
+    /// What a web server answered on one port of the address. Every text here is the server's own, cut at 512 characters, and empty when it sent none.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class WebDetail
     {
 
         /// <summary>
-        /// 80 or 443.
+        /// The port the web server answered on: `80` or `443`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("port")]
         public int Port { get; set; } = default!;
 
         /// <summary>
-        /// A TLS handshake completed.
+        /// Whether the server completed a TLS handshake. Always `false` on port 80.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("tls_ok")]
         public bool TlsOk { get; set; } = default!;
 
         /// <summary>
-        /// An HTTP response came back.
+        /// Whether the server answered over HTTP. One on 443 can complete the handshake and then say nothing.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("session_ok")]
         public bool SessionOk { get; set; } = default!;
 
         /// <summary>
-        /// Its status, 0 where none came.
+        /// The HTTP status the server answered with, or `0` when it didn't. A redirect isn't followed.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("status_code")]
         public int StatusCode { get; set; } = default!;
 
         /// <summary>
-        /// Its `Server` header.
+        /// The `Server` header the server sent.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("server")]
         public string Server { get; set; } = default!;
 
         /// <summary>
-        /// Where it redirected.
+        /// Where the server redirects to.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("location")]
         public string Location { get; set; } = default!;
 
         /// <summary>
-        /// The page's title.
+        /// The title of the page.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("title")]
         public string Title { get; set; } = default!;
 
         /// <summary>
-        /// The certificate's subject common name.
+        /// The name on the certificate, usually the host it is for, and often the best clue to whose server this is.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cert_subject_cn")]
         public string CertSubjectCn { get; set; } = default!;
 
         /// <summary>
-        /// Its subject organization.
+        /// The organization the certificate names. Most certificates name none.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cert_subject_o")]
         public string CertSubjectO { get; set; } = default!;
 
         /// <summary>
-        /// Its issuer.
+        /// Who issued the certificate, by the full distinguished name.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cert_issuer_dn")]
         public string CertIssuerDn { get; set; } = default!;
 
         /// <summary>
-        /// Browsers trust it.
+        /// Whether the certificate leads back to an authority that browsers trust. `false` without TLS as well.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cert_browser_trusted")]
         public bool CertBrowserTrusted { get; set; } = default!;
 
         /// <summary>
-        /// The TLS version negotiated, empty without TLS.
+        /// The TLS version the two sides agreed on, such as `TLSv1.3`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("tls_version")]
         public string TlsVersion { get; set; } = default!;
 
         /// <summary>
-        /// The first day the port was open.
+        /// The first day the port was open, within the last 90.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("first_seen")]
         public string FirstSeen { get; set; } = default!;
 
         /// <summary>
-        /// The last day it was.
+        /// The last day the port was open.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("last_seen")]
         public string LastSeen { get; set; } = default!;
@@ -4794,47 +4640,44 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// The open DNS resolver that answered on the address, from our DNS
-    /// <br/>Resolver IP database. Every key is present when the object is populated;
-    /// <br/>the object is `{}` when `is_dns_resolver` is false.
-    /// <br/>
+    /// What the DNS server at the address answered. The object is `{}` when `is_dns_resolver` is `false`. From the `scale` tier.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DnsResolverDetail
     {
 
         /// <summary>
-        /// The port it answered on.
+        /// The port the DNS server answered on, which is always `53`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("port")]
         public int? Port { get; set; } = default!;
 
         /// <summary>
-        /// It offered recursion.
+        /// Whether the server offers to resolve names for others. It can offer and still refuse: see `rcode`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("recursion_available")]
         public bool? RecursionAvailable { get; set; } = default!;
 
         /// <summary>
-        /// Its answer's response code.
+        /// The code of the server's answer, as a number: `0` for no error, `3` for no such name, `5` for refused.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("rcode")]
         public int? Rcode { get; set; } = default!;
 
         /// <summary>
-        /// Its answer was right.
+        /// Whether the server resolved a name for a stranger, and got it right. `true` is a working open resolver.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("answer_correct")]
         public bool? AnswerCorrect { get; set; } = default!;
 
         /// <summary>
-        /// The first day it answered.
+        /// The first day the server answered, within the last 90.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("first_seen")]
         public string? FirstSeen { get; set; } = default!;
 
         /// <summary>
-        /// The last day it did.
+        /// The last day the server answered.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("last_seen")]
         public string? LastSeen { get; set; } = default!;
@@ -4851,71 +4694,68 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// BitTorrent clients seen on the address over the last 90 days, from our
-    /// <br/>BitTorrent IP database. Every key is present when the object is
-    /// <br/>populated; the object is `{}` when `is_bittorrent` is false.
-    /// <br/>
+    /// The BitTorrent clients seen at the address over the last 90 days. The object is `{}` when `is_bittorrent` is `false`. From the `scale` tier.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class BitTorrentDetail
     {
 
         /// <summary>
-        /// A client here answered, or two or more reported it at once.
+        /// Whether a client was certainly here: one answered, or two or more others reported it at the same time.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("verified")]
         public bool? Verified { get; set; } = default!;
 
         /// <summary>
-        /// A client here derived its node ID from the address (BEP 42).
+        /// Whether a client made its ID out of this very address, as BEP 42 asks. That is good evidence of a real client, even when `verified` is `false`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("id_matches_ip")]
         public bool? IdMatchesIp { get; set; } = default!;
 
         /// <summary>
-        /// The first day a client was seen here.
+        /// The first of the 90 days on which a client was seen here.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("first_seen")]
         public string? FirstSeen { get; set; } = default!;
 
         /// <summary>
-        /// The last day.
+        /// The last day a client was seen here.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("last_seen")]
         public string? LastSeen { get; set; } = default!;
 
         /// <summary>
-        /// The last day one answered, empty when none did.
+        /// The last day a client here could be reached from outside, as `YYYY-MM-DD`, or an empty string when none could, as behind most home routers.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("last_reachable")]
         public string? LastReachable { get; set; } = default!;
 
         /// <summary>
-        /// On how many days.
+        /// On how many of the 90 days a client was seen here.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("days_seen")]
         public int? DaysSeen { get; set; } = default!;
 
         /// <summary>
-        /// Distinct ports over the window.
+        /// How many different ports clients used here over the 90 days.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("num_ports")]
         public int? NumPorts { get; set; } = default!;
 
         /// <summary>
-        /// The most on one day.
+        /// The most ports in use on one day: about how many clients shared the address at once. It is high on a VPN or a phone network.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("peak_num_ports")]
         public int? PeakNumPorts { get; set; } = default!;
 
         /// <summary>
-        /// A DHT indexer rather than people.
+        /// Whether this is a program that maps the BitTorrent network, and not people sharing files.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("indexer")]
         public bool? Indexer { get; set; } = default!;
 
         /// <summary>
-        /// The two-letter codes its clients name themselves by.
+        /// The two-letter codes by which the clients name themselves, such as `LT` (libtorrent, in qBittorrent and Deluge) or `UT` (uTorrent). `[]` when none did.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("clients")]
         public System.Collections.Generic.IReadOnlyList<string>? Clients { get; set; } = default!;
@@ -4932,35 +4772,32 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// Who uses the address, from our IP Company database. On a paid plan. Every
-    /// <br/>key is present whenever the object is: empty strings where no record
-    /// <br/>covers the address.
-    /// <br/>
+    /// Who uses the address, often a customer of the network in `asn`. The fields are empty when we have no record. On the `max` tier.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Company
     {
 
         /// <summary>
-        /// Who uses the address.
+        /// The organization's name.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         public string Name { get; set; } = default!;
 
         /// <summary>
-        /// Their domain.
+        /// The organization's own domain.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("domain")]
         public string Domain { get; set; } = default!;
 
         /// <summary>
-        /// What kind of organization: hosting, isp, business, education or government.
+        /// What kind of organization it is: `isp`, `hosting`, `business`, `education` or `government`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("type")]
         public string? Type { get; set; } = default!;
 
         /// <summary>
-        /// ISO 3166 country code.
+        /// Where the organization is registered, as a two-letter ISO 3166 code.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("country")]
         public string? Country { get; set; } = default!;
@@ -4977,59 +4814,56 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// Where to report abuse from the address, from our IP Abuse Contact
-    /// <br/>database. On a paid plan. Every key is present whenever the object is: empty
-    /// <br/>strings where no record covers the address.
-    /// <br/>
+    /// Whom to write to when somebody attacks you or sends spam from the address. The fields are empty when we have no contact. On the `max` tier.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AbuseContact
     {
 
         /// <summary>
-        /// Where to report abuse from the address.
+        /// Where to send the report. Say when it happened, and quote the lines of your log.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("email")]
         public string Email { get; set; } = default!;
 
         /// <summary>
-        /// The contact.
+        /// Who the contact is: a desk, a person, or the organization that holds the block.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         public string? Name { get; set; } = default!;
 
         /// <summary>
-        /// Its phone number.
+        /// The contact's phone number, empty when none is published.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("phone")]
         public string? Phone { get; set; } = default!;
 
         /// <summary>
-        /// Its postal address.
+        /// The contact's postal address, empty when none is published.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("address")]
         public string? Address { get; set; } = default!;
 
         /// <summary>
-        /// ISO 3166 country code.
+        /// The country of the address block, as a two-letter ISO 3166 code.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("country")]
         public string? Country { get; set; } = default!;
 
         /// <summary>
-        /// The registry block it was derived from.
+        /// The block of addresses the contact answers for, as its first and its last.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("network")]
         public string? Network { get; set; } = default!;
 
         /// <summary>
-        /// ARIN reports the contact answered its yearly validation.
+        /// Whether the contact answered ARIN's yearly check. Other registries publish no such thing, so outside ARIN's region (the United States, Canada and many Caribbean and North Atlantic islands) `false` tells you nothing about the contact.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("validated")]
         public bool? Validated { get; set; } = default!;
 
         /// <summary>
-        /// Since when it has not.
+        /// The day since which the contact has left ARIN's check without an answer. It is empty when it did answer, and where nobody checks.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("unvalidated_since")]
         public string? UnvalidatedSince { get; set; } = default!;
@@ -5046,14 +4880,14 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// Every non-2xx response carries this shape.
+    /// What every answer but a `200` looks like.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     internal partial class LookupError
     {
 
         /// <summary>
-        /// A human-readable explanation of the failure.
+        /// What went wrong, in words for your log. The status and `Retry-After` are enough to decide what to do next.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("error")]
         public string Error { get; set; } = default!;
@@ -5069,10 +4903,16 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// What every refusal by a database endpoint looks like: a code, with no words around it.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     internal partial class Error
     {
 
+        /// <summary>
+        /// What went wrong, as a code to branch on, such as `NOT_LICENSED`.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("rc")]
         public string Rc { get; set; } = default!;
 
@@ -5088,10 +4928,7 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// Where your license for a database family stands today. `licensed` is a
-    /// <br/>live grant, `expired` one whose term has ended, and `unlicensed` a
-    /// <br/>database published but never bought.
-    /// <br/>
+    /// How your organization stands with a database. `licensed`: download it. `expired`: its license has ended, or starts on a day still to come, which `starts` says. `unlicensed`: there is no license, so ask us for one.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     [System.Text.Json.Serialization.JsonConverter(typeof(VocabularyConverter<Standing>))]
@@ -5141,7 +4978,7 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// A file format a database version is published in.
+    /// `csvgz` is a gzipped CSV. `mmdb` is a file that any MMDB reader can look an address up in, without loading the whole of it.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     [System.Text.Json.Serialization.JsonConverter(typeof(VocabularyConverter<DatabaseFormat>))]
@@ -5187,6 +5024,9 @@ namespace VPNDetection
         static DatabaseFormat IVocabulary<DatabaseFormat>.Of(string value) => new(value);
     }
 
+    /// <summary>
+    /// One format of a database, and how big its file is.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DatabaseFormatSize
     {
@@ -5195,11 +5035,7 @@ namespace VPNDetection
         public DatabaseFormat Format { get; set; } = default!;
 
         /// <summary>
-        /// Size of the published file, or null when it has not been published
-        /// <br/>yet. int64 because it is not hypothetical: resproxy_ip_14d's MMDB is
-        /// <br/>4.58 GB, so a 32-bit field cannot carry the catalog and `list`
-        /// <br/>throws for every caller rather than for that one entry.
-        /// <br/>
+        /// The size of the file in bytes, or null while no build of it is out. It needs a 64-bit number, since a file can grow past what 32 bits hold.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("bytes")]
         public long? Bytes { get; set; } = default!;
@@ -5216,59 +5052,62 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// One database FAMILY, with your organization's license beside it. A license covers
-    /// <br/>the family, while a download names a specific version, so the IDs you
-    /// <br/>pass to the download and checksum endpoints come from `versions`.
-    /// <br/>
+    /// A family of databases, and your organization's license for it. The license is for the whole family, while a download asks for one version of it, by its `id` in `versions`.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Database
     {
 
         /// <summary>
-        /// The database family, e.g. `vpn_ip`. What the license is held against.
+        /// The family's ID. A license is held for this one, so it covers a new version of the family from the day it comes out.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("base")]
         public string Base { get; set; } = default!;
 
+        /// <summary>
+        /// The family's name, as the docs and the console write it.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         public string Name { get; set; } = default!;
 
+        /// <summary>
+        /// What the family holds, in a sentence.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("summary")]
         public string Summary { get; set; } = default!;
 
         /// <summary>
-        /// What a license permits you to do with the data. Null for a family
-        /// <br/>you hold no license for, which is every one with standing
-        /// <br/>`unlicensed`.
-        /// <br/>
+        /// What your agreement lets you do with the data: `evaluation` to try it out, `standard` to use it inside your organization, and `redistribute` to pass it on in a product of your own. Null when you have no license.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("license_type")]
         public DatabaseLicense_type? LicenseType { get; set; } = default!;
 
+        /// <summary>
+        /// When the license starts, or null when you have none.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("starts")]
         public System.DateTimeOffset? Starts { get; set; } = default!;
 
         /// <summary>
-        /// A hard stop. Null when the license has no end date, which is the normal case for a rolling agreement, and when there is no license. A rolling license reports its turnover date in renews_at instead.
+        /// When the license ends and downloads stop. Null when no end is set, as for an agreement that renews itself (`renews_at` says when), and when you have none.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("expires")]
         public System.DateTimeOffset? Expires { get; set; } = default!;
 
         /// <summary>
-        /// When a rolling license next renews. Null when the license has no defined term, when expires sets a hard stop instead, and when there is no license.
+        /// When an agreement that renews itself starts its next term. Null when it has no set term, when `expires` ends it instead, and when you have no license.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("renews_at")]
         public System.DateTimeOffset? RenewsAt { get; set; } = default!;
 
         /// <summary>
-        /// The last day notice of non-renewal can be given for the term ending at renews_at. Null whenever renews_at is, and when the agreement records no notice period.
+        /// The last day to tell us that you won't renew the term that ends at `renews_at`. Null when `renews_at` is, and when your agreement asks for no notice.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("notice_due_at")]
         public System.DateTimeOffset? NoticeDueAt { get; set; } = default!;
 
         /// <summary>
-        /// False when the license has lapsed; downloads are refused.
+        /// Whether you can download it now. `false` before the license starts, once it has ended, and when you have none.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("in_term")]
         public bool InTerm { get; set; } = default!;
@@ -5277,20 +5116,13 @@ namespace VPNDetection
         public Standing Standing { get; set; } = default!;
 
         /// <summary>
-        /// An Open database: free under CC BY-SA 4.0 (credit VPNDetection,
-        /// <br/>https://vpndetection.io, and share what you build from it under the
-        /// <br/>same license). Every organization holds a `standard` license to it
-        /// <br/>from the start, which `standing` and `license_type` report like any
-        /// <br/>other.
-        /// <br/>
+        /// Whether it is an Open database, free under CC BY-SA 4.0: credit VPNDetection with a link to https://vpndetection.io, and share what you build from it under the same license. Every organization has a `standard` license for these from the start.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("open")]
         public bool Open { get; set; } = default!;
 
         /// <summary>
-        /// Every published version of this family. The `id` here is what the
-        /// <br/>download and checksum endpoints take.
-        /// <br/>
+        /// Every version of the family that is out, the oldest first. Its `id` is what the other database calls take.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("versions")]
         public System.Collections.Generic.IReadOnlyList<DatabaseVersion> Versions { get; set; } = new System.Collections.Generic.List<DatabaseVersion>();
@@ -5306,27 +5138,39 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// One version of a database, which is the thing you download.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DatabaseVersion
     {
 
         /// <summary>
-        /// The versioned database ID, e.g. `vpn_ip_v1`. Pass this to download.
+        /// The ID to ask for it by, in a download, its metadata or its checksums.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         public string Id { get; set; } = default!;
 
+        /// <summary>
+        /// The version's number within its family.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("version")]
         public int Version { get; set; } = default!;
 
+        /// <summary>
+        /// What this version holds, in a sentence.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("summary")]
         public string? Summary { get; set; } = default!;
 
+        /// <summary>
+        /// The formats it is built in, each with the size of its file.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("formats")]
         public System.Collections.Generic.IReadOnlyList<DatabaseFormatSize> Formats { get; set; } = new System.Collections.Generic.List<DatabaseFormatSize>();
 
         /// <summary>
-        /// The formats an evaluation sample is published in, if any.
+        /// The formats its free sample comes in, which the console has. Empty when there is no sample.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("sample_formats")]
         public System.Collections.Generic.IReadOnlyList<DatabaseFormat>? SampleFormats { get; set; } = default!;
@@ -5343,62 +5187,75 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// One download ATTEMPT, refusals included - a denial is what answers "it
-    /// <br/>stopped working", so they are listed rather than dropped.
-    /// <br/>
+    /// One attempt to fetch a file, whether it worked or not, since the ones that didn't are what explains a job that stopped.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Download
     {
 
+        /// <summary>
+        /// The database asked for, as the request had it.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("dataset_id")]
         public string DatasetId { get; set; } = default!;
 
+        /// <summary>
+        /// The format asked for. For a firewall's list it is `feed:` and the name of the file, such as `feed:tor-v4.txt`.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("format")]
         public string Format { get; set; } = default!;
 
+        /// <summary>
+        /// How it ended. `ok`: you were sent to the file, or it was sent to you. `denied`: you have no license, or one that doesn't cover that build. `expired`: a license that had ended or not started. `unknown`: no such database, format or build name. `unavailable`: there was no such build to give. `unauthorized`: the key was refused, which this list never shows.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("outcome")]
         public DownloadOutcome Outcome { get; set; } = default!;
 
         /// <summary>
-        /// The evaluation sample rather than the database itself.
+        /// Whether it was the free sample and not the database itself.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("sample")]
         public bool Sample { get; set; } = default!;
 
         /// <summary>
-        /// A download of an Open database.
+        /// `true` when you downloaded an Open database. For a sample of one, or one that we delivered to your storage, it is `false` all the same.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("open")]
         public bool Open { get; set; } = default!;
 
         /// <summary>
-        /// Object size at redirect time, NOT bytes delivered: the transfer is a
-        /// <br/>presigned redirect straight to object storage, so we never observe it.
-        /// <br/>int64 for the same reason as DatabaseFormatSize.bytes - it is the
-        /// <br/>size of the same object.
-        /// <br/>
+        /// The size of the file in bytes, or null when there was none to give. A download is a link that we hand out, so this doesn't prove that the file arrived. It needs a 64-bit number, as in the list.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("bytes")]
         public long? Bytes { get; set; } = default!;
 
+        /// <summary>
+        /// The status the request got: `302` for a download that worked, and `200` for a firewall's list. Null for a file we delivered to your storage.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("http_status")]
         public int? HttpStatus { get; set; } = default!;
 
         /// <summary>
-        /// The key that made the request. Null when the org acted through the
-        /// <br/>console rather than through a key.
-        /// <br/>
+        /// The ID of the key that asked. Null for a download from the console, and for a file we delivered to your storage.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("apikey_id")]
         public string? ApikeyId { get; set; } = default!;
 
+        /// <summary>
+        /// The address the request came from, or null when there was no request, as for a delivery.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("client_ip")]
         public string? ClientIp { get; set; } = default!;
 
+        /// <summary>
+        /// The `User-Agent` the request sent, which tells your firewall from your nightly job. Null when it sent none.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("user_agent")]
         public string? UserAgent { get; set; } = default!;
 
+        /// <summary>
+        /// When the file was asked for, or delivered.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("created")]
         public System.DateTimeOffset Created { get; set; } = default!;
 
@@ -5414,7 +5271,7 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// The published digests for one database file.
+    /// The digests of one file, in lowercase hexadecimal. One is enough to check a copy, and `sha256` is the one most tools know.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DbChecksums
@@ -5443,16 +5300,28 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// One column of the file.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DatabaseMetadataColumn
     {
 
+        /// <summary>
+        /// The column's name, as in the CSV's header or the MMDB's records.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         public string Name { get; set; } = default!;
 
+        /// <summary>
+        /// What the column holds, such as `ipaddress`, `string`, `integer`, `date` or `boolean`.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("type")]
         public string Type { get; set; } = default!;
 
+        /// <summary>
+        /// What the column means.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("description")]
         public string? Description { get; set; } = default!;
 
@@ -5467,54 +5336,63 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// What is in the build you would download now.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DatabaseMetadata
     {
 
+        /// <summary>
+        /// The database's ID.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         public string Id { get; set; } = default!;
 
         /// <summary>
-        /// How often a new build is published
+        /// How often a new build comes out, such as `daily`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("update_freq")]
         public string? UpdateFreq { get; set; } = default!;
 
+        /// <summary>
+        /// The day the build was made.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("updated")]
         public System.DateOnly Updated { get; set; } = default!;
 
         /// <summary>
-        /// Row count in the current build
+        /// How many rows the build has.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("entries")]
         public int Entries { get; set; } = default!;
 
         /// <summary>
-        /// Columns, keyed by format
+        /// The columns of each format, keyed by `csvgz` and `mmdb`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("schema")]
         public System.Collections.Generic.IDictionary<string, System.Collections.Generic.IReadOnlyList<DatabaseMetadataColumn>> Schema { get; set; } = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IReadOnlyList<DatabaseMetadataColumn>>();
 
         /// <summary>
-        /// A few real rows, keyed by format
+        /// A few real rows of each format, keyed by `csvgz` and `mmdb`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("sample")]
         public System.Collections.Generic.IDictionary<string, System.Collections.Generic.IReadOnlyList<object>>? Sample { get; set; } = default!;
 
         /// <summary>
-        /// Bytes per format
+        /// The size of each format's file in bytes, keyed by `csvgz` and `mmdb`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("size")]
         public System.Collections.Generic.IDictionary<string, long>? Size { get; set; } = default!;
 
         /// <summary>
-        /// Bytes per format of the evaluation sample, where one is published
+        /// The size of each file of the free sample in bytes, keyed by `csvgz` and `mmdb`, for a database that has one.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("sample_size")]
         public System.Collections.Generic.IDictionary<string, long>? SampleSize { get; set; } = default!;
 
         /// <summary>
-        /// Row count in the evaluation sample
+        /// How many rows the free sample has.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("sample_entries")]
         public int? SampleEntries { get; set; } = default!;
@@ -5530,12 +5408,15 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// What is behind an API key: its organization, its plan, and how much of the quota is used.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Entitlement
     {
 
         /// <summary>
-        /// The organization the key belongs to.
+        /// The ID of the organization the key belongs to.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("org_id")]
         public System.Guid OrgId { get; set; } = default!;
@@ -5561,27 +5442,26 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// The credential itself. The key is never echoed - only its ID, which is
-    /// <br/>what the console shows and what you can act on.
-    /// <br/>
+    /// The key you asked with. Its value isn't repeated here: `id` is what tells one key from another.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class EntitlementApikey
     {
 
+        /// <summary>
+        /// The key's ID, the one that `GET /api/v1/iam/apikeys` lists it under.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         public System.Guid Id { get; set; } = default!;
 
         /// <summary>
-        /// Null for a key with no end date, which is the normal case.
+        /// When the key stops working, or null for one with no expiry date, as most are.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("expires")]
         public System.DateTimeOffset? Expires { get; set; } = default!;
 
         /// <summary>
-        /// The source addresses this key may be used from. EMPTY means
-        /// <br/>unrestricted, never "deny all".
-        /// <br/>
+        /// The addresses the key may be sent from, as CIDR blocks, with your organization's own list already applied. An empty list means anywhere, never nowhere.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("allowed_cidrs")]
         public System.Collections.Generic.IReadOnlyList<string> AllowedCidrs { get; set; } = new System.Collections.Generic.List<string>();
@@ -5597,36 +5477,27 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// The plan your organization is on.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class EntitlementPlan
     {
 
         /// <summary>
-        /// The plan the organization is on, as an identifier that is never
-        /// <br/>renamed or reused: `free` for the free plan, or a paid plan's key.
-        /// <br/>Compare against it and show `name`. A paid plan is a key per
-        /// <br/>quota, every quota's key carrying its plan's `name`.
-        /// <br/>
+        /// The plan's own ID, and `free` for the free plan. It never changes and is never used again for another plan, so this is the one to compare in code. A plan that is sold at several quotas has a key for each, under one `name`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("key")]
         public string Key { get; set; } = default!;
 
         /// <summary>
-        /// The plan's name, as the site and console show it: `Free` for
-        /// <br/>the free plan. Show this rather than a name built from `key`: a
-        /// <br/>plan's name can change, and its key never does.
-        /// <br/>
+        /// The plan's name, as the site and the console write it, to show to people. It can change, where `key` never does.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         public string Name { get; set; } = default!;
 
         /// <summary>
-        /// The field tier, which decides how much of a lookup answer comes
-        /// <br/>back; `free` is the free plan's. This list never gains a value: a
-        /// <br/>new plan reports one of these. What each tier includes is documented
-        /// <br/>on the lookup endpoint rather than repeated here, so there is one
-        /// <br/>place it can be wrong.
-        /// <br/>
+        /// Which fields your lookups are answered with. These four are all there will be, so a plan that comes out later has one of them. Every field by plan: https://docs.vpndetection.io/api#what-each-plan-answers
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("tier")]
         public EntitlementPlanTier Tier { get; set; } = default!;
@@ -5642,47 +5513,39 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// How much of the quota is used. All of your organization's keys share one quota, so this is what they used together.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class EntitlementUsage
     {
 
         /// <summary>
-        /// Requests counted in the current window. The same number the lookup
-        /// <br/>API gates on, and it can lag by a few seconds.
-        /// <br/>
+        /// The lookups counted since `window_start`, whichever key made them. It can run a few seconds behind.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("requests")]
         public long Requests { get; set; } = default!;
 
         /// <summary>
-        /// What the plan includes. Zero on a plan that includes none.
+        /// How many lookups the plan includes, or `0` for a plan that includes none.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("quota")]
         public long Quota { get; set; } = default!;
 
         /// <summary>
-        /// Where the plan's answers stop: past it, a key is refused with a
-        /// <br/>`429` without `Retry-After`, uncharged, until the window ends or
-        /// <br/>the cap is raised. On the free plan it is the quota. NULL means
-        /// <br/>never, which is the
-        /// <br/>normal state of a paid plan with no overage cap and is not the same as zero.
-        /// <br/>Above the quota and below this, requests are served and billed as
-        /// <br/>overage.
-        /// <br/>
+        /// The count at which lookups stop: from there on each one is a `429` without `Retry-After`, uncounted. This is the quota itself, or with overage on, the quota and as much more as your overage cap pays for. Null means that nothing stops them, since overage is on without a cap.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("hard_limit")]
         public long? HardLimit { get; set; } = default!;
 
         /// <summary>
-        /// When the current quota's window began.
-        /// <br/>
+        /// When the count in `requests` began.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("window_start")]
         public System.DateTimeOffset WindowStart { get; set; } = default!;
 
         /// <summary>
-        /// When the quota next resets.
-        /// <br/>
+        /// When the quota resets, and the count starts again from zero.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("window_end")]
         public System.DateTimeOffset WindowEnd { get; set; } = default!;
@@ -5698,10 +5561,16 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// What every answer but a `200` looks like.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class EntitlementError
     {
 
+        /// <summary>
+        /// What went wrong, in words for your log.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("error")]
         public string Error { get; set; } = default!;
 
@@ -5716,12 +5585,15 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// How the call ended, as a code.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AccountRc
     {
 
         /// <summary>
-        /// The outcome. `SUCCESS` on success; otherwise the reason.
+        /// `SUCCESS`, or a code for what went wrong.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("rc")]
         public string Rc { get; set; } = default!;
@@ -5737,10 +5609,16 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// Who is behind a token, and what it may do.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Identity
     {
 
+        /// <summary>
+        /// `SUCCESS`, or a code for what went wrong.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("rc")]
         public string Rc { get; set; } = default!;
 
@@ -5754,7 +5632,7 @@ namespace VPNDetection
         public AccountOrgRef Org { get; set; } = new AccountOrgRef();
 
         /// <summary>
-        /// What this credential may do right now.
+        /// What the token may do right now. It is worked out on every request, from what the person approved and what their role still allows.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("scopes")]
         public System.Collections.Generic.IReadOnlyList<string> Scopes { get; set; } = new System.Collections.Generic.List<string>();
@@ -5771,17 +5649,20 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// The kind of credential that made the call.
+    /// What the call was made with.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AccountCredential
     {
 
+        /// <summary>
+        /// Always `oauth`, for an access token. An API key is refused before it gets this answer.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("kind")]
         public AccountCredentialKind Kind { get; set; } = default!;
 
         /// <summary>
-        /// The key's ID for an API key; null for a token.
+        /// Null, since `kind` is always `oauth`. An API key's own ID would stand here.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         public System.Guid? Id { get; set; } = default!;
@@ -5797,16 +5678,28 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// The person a token acts for.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AccountUser
     {
 
+        /// <summary>
+        /// The ID of the person's account.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         public System.Guid Id { get; set; } = default!;
 
+        /// <summary>
+        /// The person's name, or an empty string when they gave none.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("fullname")]
         public string? Fullname { get; set; } = default!;
 
+        /// <summary>
+        /// The person's primary email address.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("email")]
         public string? Email { get; set; } = default!;
 
@@ -5821,10 +5714,16 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// An organization, by its ID alone.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AccountOrgRef
     {
 
+        /// <summary>
+        /// The organization's ID.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         public System.Guid Id { get; set; } = default!;
 
@@ -5839,10 +5738,16 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// The organization a token is limited to.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AccountOrgWrap
     {
 
+        /// <summary>
+        /// `SUCCESS`, or a code for what went wrong.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("rc")]
         public string Rc { get; set; } = default!;
 
@@ -5860,16 +5765,28 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// An organization.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AccountOrg
     {
 
+        /// <summary>
+        /// The organization's ID.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         public System.Guid Id { get; set; } = default!;
 
+        /// <summary>
+        /// The organization's name, as the console shows it.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         public string? Name { get; set; } = default!;
 
+        /// <summary>
+        /// When the organization was made, or null when that isn't known.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("created")]
         public System.DateTimeOffset? Created { get; set; } = default!;
 
@@ -5884,15 +5801,21 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// The people in an organization.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AccountOrgMembers
     {
 
+        /// <summary>
+        /// `SUCCESS`, or a code for what went wrong.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("rc")]
         public string Rc { get; set; } = default!;
 
         /// <summary>
-        /// Every member of the organization, the longest-standing first.
+        /// Everybody in the organization, whoever joined first at the top.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("members")]
         public System.Collections.Generic.IReadOnlyList<AccountOrgMember> Members { get; set; } = new System.Collections.Generic.List<AccountOrgMember>();
@@ -5908,45 +5831,51 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// One person's place in an organization.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AccountOrgMember
     {
 
         /// <summary>
-        /// The membership itself, distinct from the person's account.
+        /// The ID of this membership. The same person has another one in each organization they are in.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("member_id")]
         public System.Guid MemberId { get; set; } = default!;
 
         /// <summary>
-        /// The member's account.
+        /// The ID of the person's account, the same in every organization.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("user_id")]
         public System.Guid UserId { get; set; } = default!;
 
+        /// <summary>
+        /// The member's name, or null when they gave none.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("fullname")]
         public string? Fullname { get; set; } = default!;
 
         /// <summary>
-        /// The member's primary address.
+        /// The member's primary email address, or null when there is none.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("email")]
         public string? Email { get; set; } = default!;
 
         /// <summary>
-        /// The member's roles in this organization.
+        /// The member's roles in this organization, such as `admin` or `member`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("roles")]
         public System.Collections.Generic.IReadOnlyList<string> Roles { get; set; } = new System.Collections.Generic.List<string>();
 
         /// <summary>
-        /// When they joined the organization.
+        /// When the member joined.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("created")]
         public System.DateTimeOffset Created { get; set; } = default!;
 
         /// <summary>
-        /// Whether they own the organization.
+        /// Whether the member owns the organization.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_owner")]
         public bool? IsOwner { get; set; } = default!;
@@ -5962,13 +5891,22 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// An organization's API keys.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ApikeyList
     {
 
+        /// <summary>
+        /// `SUCCESS`, or a code for what went wrong.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("rc")]
         public string Rc { get; set; } = default!;
 
+        /// <summary>
+        /// Every key, newest first, revoked ones included.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("keys")]
         public System.Collections.Generic.IReadOnlyList<ApikeyDetail> Keys { get; set; } = new System.Collections.Generic.List<ApikeyDetail>();
 
@@ -5984,47 +5922,68 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// Key METADATA. Never the key itself.
+    /// An API key without its secret.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ApikeyDetail
     {
 
+        /// <summary>
+        /// The key's ID, which rotating, revoking and revealing it take.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         public System.Guid Id { get; set; } = default!;
 
+        /// <summary>
+        /// What your organization calls the key.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         public string Name { get; set; } = default!;
 
         /// <summary>
-        /// The leading, non-secret part, so a key is recognizable without storing it.
+        /// How the key begins, enough to recognize it in a config file and too little to use it.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("key_prefix")]
         public string KeyPrefix { get; set; } = default!;
 
+        /// <summary>
+        /// When the key was made.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("created")]
         public System.DateTimeOffset Created { get; set; } = default!;
 
+        /// <summary>
+        /// When the key stops working by itself, or null when it never does.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("expires")]
         public System.DateTimeOffset? Expires { get; set; } = default!;
 
+        /// <summary>
+        /// When the key was last used, or null when it never was.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("last_used_at")]
         public System.DateTimeOffset? LastUsedAt { get; set; } = default!;
 
+        /// <summary>
+        /// When the key was revoked, or null when it wasn't.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("revoked_at")]
         public System.DateTimeOffset? RevokedAt { get; set; } = default!;
 
         /// <summary>
-        /// Source-IP allowlist. EMPTY MEANS UNRESTRICTED, not deny-all.
+        /// The addresses the key may be sent from, as CIDR blocks. An empty list means anywhere, never nowhere, though your organization can have a list of its own on top.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("allowed_cidrs")]
         public System.Collections.Generic.IReadOnlyList<string>? AllowedCidrs { get; set; } = default!;
 
+        /// <summary>
+        /// What the key may do: `ip.lookup` to look addresses up, `db.download` to download databases. Without either it can do neither.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("allowed_scopes")]
         public System.Collections.Generic.IReadOnlyList<string>? AllowedScopes { get; set; } = default!;
 
         /// <summary>
-        /// Whether this key's secret can still be read back. False permanently for a key issued before secrets were stored recoverably.
+        /// Whether `reveal` can read the secret back. `false` for a revoked key, and for one made before secrets were kept.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("retrievable")]
         public bool? Retrievable { get; set; } = default!;
@@ -6040,18 +5999,21 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// What to call a new key, and what it may do.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AccountCreateApikeyRequest
     {
 
         /// <summary>
-        /// A label you will recognize later. Shown wherever the key is listed.
+        /// What to call the key, such as the service that will send it. You see this name wherever the key is listed.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         public string Name { get; set; } = default!;
 
         /// <summary>
-        /// What the new key may do. Omit for a key that carries no named scope, which is the safe default.
+        /// What the key may do: `ip.lookup` to look addresses up, `db.download` to download databases. Leave it out and the key can do neither, until somebody gives it a permission in the console. A name we don't know isn't refused, so a misspelled one goes in as it is and allows nothing.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("allowed_scopes")]
         public System.Collections.Generic.IReadOnlyList<string>? AllowedScopes { get; set; } = default!;
@@ -6067,31 +6029,52 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// A new key, or a newly rotated one, with its secret.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AccountCreatedApikey
     {
 
+        /// <summary>
+        /// `SUCCESS`, or a code for what went wrong.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("rc")]
         public string Rc { get; set; } = default!;
 
+        /// <summary>
+        /// The key's ID, which rotating, revoking and revealing it take.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         public System.Guid Id { get; set; } = default!;
 
+        /// <summary>
+        /// What your organization calls the key.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         public string? Name { get; set; } = default!;
 
         /// <summary>
-        /// The secret. Returned once, here, and never again.
+        /// The secret, which is what your server sends as its API key. Keep it where only that server can read it. If it gets lost, `reveal` or the console shows it again, to whoever is allowed to see keys.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("key")]
         public string Key { get; set; } = default!;
 
+        /// <summary>
+        /// How the key begins, enough to recognize it in a config file and too little to use it.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("key_prefix")]
         public string? KeyPrefix { get; set; } = default!;
 
+        /// <summary>
+        /// The addresses a new key may be sent from: an empty list, which means anywhere. Set them in the console. Missing after a rotation, which changes nothing about them.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("allowed_cidrs")]
         public System.Collections.Generic.IReadOnlyList<string>? AllowedCidrs { get; set; } = default!;
 
+        /// <summary>
+        /// What a new key may do. Missing after a rotation, which changes nothing about it.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("allowed_scopes")]
         public System.Collections.Generic.IReadOnlyList<string>? AllowedScopes { get; set; } = default!;
 
@@ -6106,15 +6089,21 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// A key's secret, read back.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AccountRevealedApikey
     {
 
+        /// <summary>
+        /// `SUCCESS`, or a code for what went wrong.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("rc")]
         public string Rc { get; set; } = default!;
 
         /// <summary>
-        /// The secret.
+        /// The secret, to be kept like a password.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("key")]
         public string Key { get; set; } = default!;
@@ -6130,57 +6119,87 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// What this authorization server has to offer, under the names RFC 8414 gives it.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class OauthMetadata
     {
 
+        /// <summary>
+        /// This server's own address, and the `iss` to expect in its answers.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("issuer")]
         public string Issuer { get; set; } = default!;
 
+        /// <summary>
+        /// Where to send a person's browser.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("authorization_endpoint")]
         public string AuthorizationEndpoint { get; set; } = default!;
 
+        /// <summary>
+        /// Where to trade a code or a refresh token.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("token_endpoint")]
         public string TokenEndpoint { get; set; } = default!;
 
+        /// <summary>
+        /// Where a program that can't receive a redirect starts.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("device_authorization_endpoint")]
         public string? DeviceAuthorizationEndpoint { get; set; } = default!;
 
+        /// <summary>
+        /// Where to end a token.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("revocation_endpoint")]
         public string? RevocationEndpoint { get; set; } = default!;
 
+        /// <summary>
+        /// Every scope a token can hold. An app that we didn't register gets `apikeys.use` alone.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("scopes_supported")]
         public System.Collections.Generic.IReadOnlyList<string>? ScopesSupported { get; set; } = default!;
 
+        /// <summary>
+        /// `code`, and nothing else.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("response_types_supported")]
         public System.Collections.Generic.IReadOnlyList<string>? ResponseTypesSupported { get; set; } = default!;
 
+        /// <summary>
+        /// The grants the token endpoint takes.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("grant_types_supported")]
         public System.Collections.Generic.IReadOnlyList<string>? GrantTypesSupported { get; set; } = default!;
 
+        /// <summary>
+        /// `S256`, and nothing else.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("code_challenge_methods_supported")]
         public System.Collections.Generic.IReadOnlyList<string>? CodeChallengeMethodsSupported { get; set; } = default!;
 
         /// <summary>
-        /// Any client may sign in with an https `client_id` serving its own metadata.
+        /// Whether an app can sign people in with no registration, by using the `https` URL of its metadata as its `client_id`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("client_id_metadata_document_supported")]
         public bool? ClientIdMetadataDocumentSupported { get; set; } = default!;
 
         /// <summary>
-        /// RFC 7591 dynamic client registration, for a client that cannot serve its own metadata.
+        /// Where an app without a metadata URL of its own registers (RFC 7591).
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("registration_endpoint")]
         public string? RegistrationEndpoint { get; set; } = default!;
 
         /// <summary>
-        /// Always `none`. Every client is public and has no secret.
+        /// `none`, and nothing else: no app here has a client secret.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("token_endpoint_auth_methods_supported")]
         public System.Collections.Generic.IReadOnlyList<string>? TokenEndpointAuthMethodsSupported { get; set; } = default!;
 
         /// <summary>
-        /// RFC 9207. A redirect back from the authorization endpoint carries `iss`.
+        /// Whether the person's answer comes back with this server's name in `iss` (RFC 9207), so that an app with several servers knows which one is talking.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("authorization_response_iss_parameter_supported")]
         public bool? AuthorizationResponseIssParameterSupported { get; set; } = default!;
@@ -6199,21 +6218,27 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// What starts a device sign-in.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DeviceAuthorizationRequest
     {
 
+        /// <summary>
+        /// The ID your client was registered under.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("client_id")]
         public string ClientId { get; set; } = default!;
 
         /// <summary>
-        /// Space-delimited. Anything your client is not registered for is dropped rather than refused.
+        /// What you ask for, separated by spaces. What your client may not have is dropped, and is no error.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("scope")]
         public string? Scope { get; set; } = default!;
 
         /// <summary>
-        /// RFC 8707: what the token is for.
+        /// What the token is for (RFC 8707).
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("resource")]
         public string? Resource { get; set; } = default!;
@@ -6229,39 +6254,45 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// A device sign-in that waits for a person to answer.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DeviceAuthorization
     {
 
         /// <summary>
-        /// Yours. Poll with it; never show it to anyone.
+        /// The program's code. Send it to `/oauth/token`, and show it to nobody.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("device_code")]
         public string DeviceCode { get; set; } = default!;
 
         /// <summary>
-        /// Short and typable. This is what the person confirms.
+        /// The person's code, short enough to type. They check it against the one on the page.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("user_code")]
         public string UserCode { get; set; } = default!;
 
+        /// <summary>
+        /// The page to send the person to.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("verification_uri")]
         public string VerificationUri { get; set; } = default!;
 
         /// <summary>
-        /// The same page with the code already filled in.
+        /// The page to send the person to, with the code filled in, for a browser you can open yourself.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("verification_uri_complete")]
         public string? VerificationUriComplete { get; set; } = default!;
 
         /// <summary>
-        /// Seconds until both codes expire.
+        /// How many seconds the two codes last.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("expires_in")]
         public int ExpiresIn { get; set; } = default!;
 
         /// <summary>
-        /// Seconds between polls.
+        /// How many seconds to wait between two tries.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("interval")]
         public int Interval { get; set; } = default!;
@@ -6277,51 +6308,57 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// What to trade for tokens. Which fields are needed depends on `grant_type`.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class TokenRequest
     {
 
         /// <summary>
-        /// `urn:ietf:params:oauth:grant-type:device_code`, `authorization_code` or `refresh_token`.
+        /// What you are trading in: `urn:ietf:params:oauth:grant-type:device_code`, `authorization_code` or `refresh_token`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("grant_type")]
         public string GrantType { get; set; } = default!;
 
+        /// <summary>
+        /// The app that the code or token was given to.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("client_id")]
         public string ClientId { get; set; } = default!;
 
         /// <summary>
-        /// Required by the device code grant.
+        /// For a device code: the one you were given.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("device_code")]
         public string? DeviceCode { get; set; } = default!;
 
         /// <summary>
-        /// Required by the authorization code grant.
+        /// For an authorization code: the `code` that came to your redirect address.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("code")]
         public string? Code { get; set; } = default!;
 
         /// <summary>
-        /// Required by the authorization code grant.
+        /// For an authorization code: the secret whose SHA-256 you sent as `code_challenge`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("code_verifier")]
         public string? CodeVerifier { get; set; } = default!;
 
         /// <summary>
-        /// Required by the authorization code grant: the `redirect_uri` the code was issued against, exactly.
+        /// For an authorization code: the address you sent to `/oauth/authorize`, letter for letter.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("redirect_uri")]
         public string? RedirectUri { get; set; } = default!;
 
         /// <summary>
-        /// Authorization code grant, optional: RFC 8707, and it must name what was authorized.
+        /// For an authorization code, if you send it at all: the `resource` the person approved.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("resource")]
         public string? Resource { get; set; } = default!;
 
         /// <summary>
-        /// Required by the refresh token grant.
+        /// For a refresh token: the newest one you have.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("refresh_token")]
         public string? RefreshToken { get; set; } = default!;
@@ -6337,10 +6374,16 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// The tokens, and what they allow.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class TokenResponse
     {
 
+        /// <summary>
+        /// What to send, as `Authorization: Bearer &lt;token&gt;`.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("access_token")]
         public string AccessToken { get; set; } = default!;
 
@@ -6351,45 +6394,31 @@ namespace VPNDetection
         public string TokenType { get; set; } = default!;
 
         /// <summary>
-        /// Seconds until the access token expires.
+        /// How many seconds the access token lasts.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("expires_in")]
         public int ExpiresIn { get; set; } = default!;
 
         /// <summary>
-        /// Always returned. A refresh consumes the token it presents, so keep this one.
+        /// What to trade when the access token runs out. It comes with every answer and works once, so keep this one and drop the last.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("refresh_token")]
         public string? RefreshToken { get; set; } = default!;
 
         /// <summary>
-        /// What was actually granted, which may be narrower than what was asked for.
+        /// What you were granted, which can be less than you asked for.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("scope")]
         public string? Scope { get; set; } = default!;
 
         /// <summary>
-        /// Not part of OAuth, and only for our own clients. The ID of the API
-        /// <br/>key the person picked when they approved, returned by every grant
-        /// <br/>while this authorization may still read that key back. Absent when
-        /// <br/>no key was picked, or when the person's role no longer allows
-        /// <br/>reading keys back.
-        /// <br/>
+        /// The ID of the API key the person picked. It is no part of OAuth, and only clients that we registered ourselves get it, with every grant, for as long as this sign-in may read the key. Missing when no key was picked, or when the person's role no longer lets them see keys.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("mslm:apikey_id")]
         public string? ApikeyId { get; set; } = default!;
 
         /// <summary>
-        /// Not part of OAuth, and only for our own clients: a client that signed
-        /// <br/>in with a Client ID Metadata Document or registered itself never
-        /// <br/>receives a key. The API
-        /// <br/>key itself, so a device ends up holding an ordinary key. Returned by
-        /// <br/>the device code and authorization code grants only, never by a
-        /// <br/>refresh, and only alongside
-        /// <br/>`mslm:apikey_id`. Absent when that key's secret cannot be read back,
-        /// <br/>which is the case for a key created before keys could be shown again
-        /// <br/>in the console; a rotated key can be.
-        /// <br/>
+        /// The API key the person picked, so that a device ends up with an ordinary key. It is no part of OAuth, and only clients that we registered ourselves get it: once, for a device code or an authorization code, beside `mslm:apikey_id`. Missing when the key was made before secrets were kept, until somebody rotates it.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("mslm:apikey")]
         public string? Apikey { get; set; } = default!;
@@ -6405,36 +6434,39 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// An app's metadata, as RFC 7591 names it. Anything that isn't listed here is ignored.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ClientRegistrationRequest
     {
 
         /// <summary>
-        /// One to ten, each matched exactly, apart from a loopback one's port.
+        /// Where the answers may go: one to ten addresses. A sign-in has to name one of them letter for letter, except for the port of a loopback address.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("redirect_uris")]
         public System.Collections.Generic.IReadOnlyList<string> RedirectUris { get; set; } = new System.Collections.Generic.List<string>();
 
         /// <summary>
-        /// Shown to the person as your client's own claim, marked unverified, beside where its redirect goes.
+        /// What the person is told the app is called. It is shown as your own claim, marked unverified, beside the host the answer goes to.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("client_name")]
         public string? ClientName { get; set; } = default!;
 
         /// <summary>
-        /// Must include `authorization_code` when given.
+        /// When you send it, `authorization_code` has to be in it.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("grant_types")]
         public System.Collections.Generic.IReadOnlyList<string>? GrantTypes { get; set; } = default!;
 
         /// <summary>
-        /// Must include `code` when given.
+        /// When you send it, `code` has to be in it.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("response_types")]
         public System.Collections.Generic.IReadOnlyList<string>? ResponseTypes { get; set; } = default!;
 
         /// <summary>
-        /// Read as `none`, whatever is sent.
+        /// Taken as `none`, whatever you send.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("token_endpoint_auth_method")]
         public string? TokenEndpointAuthMethod { get; set; } = default!;
@@ -6450,25 +6482,34 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// The app as it was registered.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ClientRegistration
     {
 
+        /// <summary>
+        /// The app's ID, to send with every request. The whole registration is inside it, so leave room for up to 2,048 characters and never cut it.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("client_id")]
         public string ClientId { get; set; } = default!;
 
         /// <summary>
-        /// Unix seconds. 64-bit, since 32 bits run out on 2038-01-19.
+        /// When it was registered, in Unix seconds. Read it as 64 bits, since 32 run out in 2038.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("client_id_issued_at")]
         public long ClientIdIssuedAt { get; set; } = default!;
 
         /// <summary>
-        /// As the person will see it.
+        /// The app's name as we took it, which may not be the one you sent.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("client_name")]
         public string ClientName { get; set; } = default!;
 
+        /// <summary>
+        /// Where the answers may go.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("redirect_uris")]
         public System.Collections.Generic.IReadOnlyList<string> RedirectUris { get; set; } = new System.Collections.Generic.List<string>();
 
@@ -6478,6 +6519,9 @@ namespace VPNDetection
         [System.Text.Json.Serialization.JsonPropertyName("grant_types")]
         public System.Collections.Generic.IReadOnlyList<string>? GrantTypes { get; set; } = default!;
 
+        /// <summary>
+        /// `code`.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("response_types")]
         public System.Collections.Generic.IReadOnlyList<string>? ResponseTypes { get; set; } = default!;
 
@@ -6488,7 +6532,7 @@ namespace VPNDetection
         public string TokenEndpointAuthMethod { get; set; } = default!;
 
         /// <summary>
-        /// The most this client may be granted: `apikeys.use`.
+        /// The most the app can be granted: `apikeys.use`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("scope")]
         public string? Scope { get; set; } = default!;
@@ -6504,6 +6548,9 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// The token to end.
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class RevokeRequest
     {
@@ -6515,7 +6562,7 @@ namespace VPNDetection
         public string Token { get; set; } = default!;
 
         /// <summary>
-        /// Accepted and not checked.
+        /// Taken, and not checked.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("client_id")]
         public string? ClientId { get; set; } = default!;
@@ -6531,13 +6578,22 @@ namespace VPNDetection
 
     }
 
+    /// <summary>
+    /// What every refusal by an OAuth endpoint looks like (RFC 6749, section 5.2).
+    /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class OauthError
     {
 
+        /// <summary>
+        /// What went wrong, as a code to branch on.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("error")]
         public string Error { get; set; } = default!;
 
+        /// <summary>
+        /// What went wrong in words, when there is more to say than the code.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("error_description")]
         public string? ErrorDescription { get; set; } = default!;
 
@@ -6592,9 +6648,15 @@ namespace VPNDetection
     internal partial class Response2
     {
 
+        /// <summary>
+        /// The database you asked about.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("id")]
         public string Id { get; set; } = default!;
 
+        /// <summary>
+        /// The format you asked about.
+        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("format")]
         public string Format { get; set; } = default!;
 
