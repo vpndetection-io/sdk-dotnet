@@ -299,4 +299,35 @@ public class MiddlewareFailureTests
             Assert.Contains($"names {path},", Assert.Single(warnings));
         }
     }
+
+    [Fact]
+    public async Task ABoundWrittenAsAPlainMapIsRefusedWhenTheMiddlewareIsBuilt()
+    {
+        object[] written =
+        [
+            new Dictionary<string, object?> { ["gte"] = 5 },
+            new Dictionary<string, object?> { ["gt"] = 5 },
+            new Dictionary<string, int> { ["lte"] = 5 },
+            new Dictionary<string, int> { ["lt"] = 5 },
+            new Condition { ["gte"] = 1, ["lt"] = 100 },
+        ];
+        foreach (var bound in written)
+        {
+            var refused = Assert.Throws<ArgumentException>(() => LowerPlan(Under("asn", "asn", bound)));
+            Assert.Contains("block condition asn.asn has a bound written as a plain map", refused.Message);
+            Assert.Contains("Bound.Gte", refused.Message);
+        }
+
+        // One alternative of an any-of, in a second condition of the list, is walked too.
+        IReadOnlyList<Condition> inAnyOf =
+        [
+            new() { ["is_vpn"] = true },
+            Under("web", "port", new object[] { 80, new Dictionary<string, object?> { ["gte"] = 8000 } }),
+        ];
+        var nested = Assert.Throws<ArgumentException>(() => Condition.Validate(inAnyOf));
+        Assert.Contains("block condition web.port has a bound", nested.Message);
+
+        var lookup = await LowerPlan(Under("asn", "asn", Bound.Gte(5))).EvaluateAsync("45.83.91.1");
+        Assert.True(lookup!.Blocked);
+    }
 }
