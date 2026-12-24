@@ -310,15 +310,9 @@ The redirect may be an https address anybody can reach, or plain http back to th
 
 ## Before you publish trimmed
 
-The library reads JSON by reflection, and the trimmer can't see that. An app published with `PublishTrimmed` still starts and still looks people up, but fields go missing from the answers without an error, and a batch throws. This line in the project file keeps the library whole:
+The library reads JSON by reflection, which the trimmer can't follow, so the package tells it to keep the whole library. An app published with `PublishTrimmed` needs no line of its own.
 
-```xml
-<ItemGroup>
-  <TrimmerRootAssembly Include="VPNDetection" />
-</ItemGroup>
-```
-
-With Native AOT not even that helps: every lookup throws a `NotSupportedException`, which slips past a `catch (VpnDetectionException)`.
+Native AOT is another matter: every call throws a `NotSupportedException` there, which slips past a `catch (VpnDetectionException)`.
 
 ## Other Libraries
 

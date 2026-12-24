@@ -1,0 +1,6 @@
+<!-- The library reads JSON by reflection, which the trimmer cannot follow: without this, an app
+     published with PublishTrimmed lost fields from its answers without an error. Embedded under
+     this exact name, it is read from the assembly by the app's own publish. -->
+<linker>
+  <assembly fullname="VPNDetection" preserve="all" />
+</linker>

@@ -397,4 +397,16 @@ public class MiddlewareFailureTests
         Assert.Equal(ErrorKind.BadRequest, error.Kind);
         Assert.Single(handler.Calls);
     }
+
+    // The trimmer keeps the whole library for an app published with PublishTrimmed.
+    [Fact]
+    public void ThePackageCarriesItsOwnTrimmerDescriptor()
+    {
+        var assembly = typeof(VpnDetectionClient).Assembly;
+        using var stream = assembly.GetManifestResourceStream("ILLink.Descriptors.xml");
+
+        Assert.NotNull(stream);
+        using var reader = new StreamReader(stream!);
+        Assert.Contains("<assembly fullname=\"VPNDetection\" preserve=\"all\"", reader.ReadToEnd());
+    }
 }

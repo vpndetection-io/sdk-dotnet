@@ -45,6 +45,11 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="8.0.1" />
   </ItemGroup>
+  <!-- The trimmer finds its descriptor by this resource name. -->
+  <ItemGroup>
+    <EmbeddedResource Include="ILLink.Descriptors.xml" LogicalName="ILLink.Descriptors.xml" />
+  </ItemGroup>
+
   <!-- The suite replaces the device poll's wait and clock, which no caller should reach. -->
   <ItemGroup>
     <InternalsVisibleTo Include="VPNDetection.Tests" />
