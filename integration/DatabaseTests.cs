@@ -12,14 +12,13 @@ namespace VPNDetection.Integration;
 // the gigabyte datasets through CI.
 public class DatabaseTests
 {
-    // The max organization licenses cdn_ip for license_type, and at ~10 KB it is the only dataset
-    // small enough to move in CI.
+    // The max organization licenses cdn_ip for license_type, and it is the dataset moved in CI.
     private const string DatasetId = "cdn_ip_v1";
 
     private static readonly DatabaseFormat Format = DatabaseFormat.Csvgz;
 
-    // 8 MiB against a ~10 KB dataset. Three orders of magnitude of headroom, so tripping it means
-    // the suite is pointed somewhere unintended, which is exactly when a transfer must not proceed.
+    // Past this the file is not moved: either the suite is pointed somewhere unintended or the dataset
+    // has outgrown CI, and a transfer must not proceed in either case.
     private const long Ceiling = 8 << 20;
 
     /// <summary>A real catalogue ID the max organization holds no license for.</summary>

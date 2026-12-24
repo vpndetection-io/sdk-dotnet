@@ -32,9 +32,8 @@ jobs:
           fi
       - run: dotnet test -c Release
       - run: dotnet pack src/VPNDetection/VPNDetection.csproj -c Release -o artifacts
-      # nuget.org attaches a trusted-publishing policy to an EXISTING package, so the first release
-      # goes out with the NUGET_API_KEY secret. Set the NUGET_USER variable once the policy exists
-      # and the secret can be deleted.
+      # With the NUGET_USER variable set, the job's OIDC token is traded for a short-lived key under a
+      # trusted-publishing policy on nuget.org. Without it, the NUGET_API_KEY secret is used.
       - uses: NuGet/login@v1
         id: oidc
         if: vars.NUGET_USER != ''
