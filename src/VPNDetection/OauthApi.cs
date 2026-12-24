@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization.Metadata;
 
 namespace VPNDetection;
 
@@ -35,6 +36,9 @@ public sealed class OauthApi
 
     // Refuses a lone surrogate rather than sending U+FFFD in its place.
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
+    // The resolver is named because a trimmed app turns the default one, by reflection, off.
+    private static readonly JsonSerializerOptions Decoding = new() { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
 
     private static readonly string[] MetadataRequired = { "issuer", "authorization_endpoint", "token_endpoint" };
 
@@ -215,7 +219,9 @@ public sealed class OauthApi
         for (var i = 0; i < redirectUris.Count; i++)
         {
             var name = $"redirectUris[{i}]";
-            uris.Add(Utf8(Required(redirectUris[i], name), name));
+            // Cast, so that a string node is added: the generic Add<T> needs the reflection a trimmed app
+            // turns off.
+            uris.Add((JsonNode?)Utf8(Required(redirectUris[i], name), name));
         }
         var body = new JsonObject { ["redirect_uris"] = uris };
         if (options?.ClientName is { Length: > 0 } clientName)
@@ -531,7 +537,7 @@ public sealed class OauthApi
                 && required.All(name => root.TryGetProperty(name, out var value)
                     && value.ValueKind != JsonValueKind.Null)
                 && !HoldsNullEntry(root)
-                && root.Deserialize<T>() is { } decoded)
+                && root.Deserialize<T>(Decoding) is { } decoded)
             {
                 return decoded;
             }
