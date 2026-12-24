@@ -434,8 +434,10 @@ public sealed class OauthApi
             throw refusal;
         }
         // Anything else is classified, and retried, exactly as a generated call's failure is.
+        // As they arrived: .NET's typed headers would rewrite a Retry-After date it alone accepts into a
+        // well-formed one.
         var headers = new Dictionary<string, IEnumerable<string>>();
-        foreach (var header in response.Headers.Concat(response.Content.Headers))
+        foreach (var header in response.Headers.NonValidated.Concat(response.Content.Headers.NonValidated))
         {
             headers[header.Key] = header.Value;
         }

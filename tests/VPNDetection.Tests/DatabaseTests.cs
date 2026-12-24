@@ -494,6 +494,19 @@ public class DatabaseTests
 
         Assert.Equal(isADate ? 2 : 1, storage.Calls.Count(call => call == "/blob"));
         AssertSpentUnlessADate(storageFailure, isADate);
+
+        var oauthCalls = 0;
+        var oauth = new StubHandler(_ => Interlocked.Increment(ref oauthCalls) == 1
+            ? StubHandler.Json(new Route("busy", 429, throttle))
+            : StubHandler.Json(new Route(
+                """{"issuer":"a","authorization_endpoint":"b","token_endpoint":"c"}""", 200)));
+        using var oauthClient = Stub.Client(oauth, new VpnDetectionClientOptions { Retries = 1 });
+
+        var oauthFailure = await Record.ExceptionAsync(
+            () => oauthClient.Oauth.MetadataAsync().WaitAsync(TimeSpan.FromSeconds(20)));
+
+        Assert.Equal(isADate ? 2 : 1, oauth.Calls.Count);
+        AssertSpentUnlessADate(oauthFailure, isADate);
     }
 
     private static void AssertSpentUnlessADate(Exception? failure, bool isADate)
