@@ -178,7 +178,8 @@ public class SpentQuotaTests
 
         Assert.NotNull(lookup!.Error);
         Assert.NotEqual(ErrorKind.QuotaExceeded, lookup.Error!.Kind);
-        Assert.Empty(logged);
+        // A refused key has an error line of its own, which is not the quota's.
+        Assert.DoesNotContain(logged, line => line.Contains("quota_exceeded", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -84,6 +84,106 @@ public class MiddlewareFailureTests
     }
 
     [Fact]
+    public async Task EachFailedLookupTheCorpusNamesIsToldOnceAMinuteAtItsLevel()
+    {
+        var failed = Middleware.GetProperty("failedLookups");
+        foreach (var c in failed.GetProperty("cases").EnumerateArray())
+        {
+            var name = c.GetProperty("name").GetString()!;
+            var headers = c.GetProperty("headers").EnumerateObject()
+                .ToDictionary(header => header.Name, header => header.Value.GetString()!);
+            var body = c.GetProperty("body").GetRawText();
+            var status = c.GetProperty("status").GetInt32();
+            foreach (var failClosed in new[] { false, true })
+            {
+                var errors = new List<string>();
+                var warnings = new List<string>();
+                var clock = new MovableClock();
+                var core = new Core<string>(
+                    new MiddlewareOptions<string>
+                    {
+                        Client = Uncached(Answering(status, body, headers)),
+                        BlockCondition = [new Condition { ["is_vpn"] = true }],
+                        FailClosed = failClosed,
+                        OnError = errors.Add,
+                        OnWarn = warnings.Add,
+                    },
+                    address => address,
+                    clock);
+
+                for (var i = 0; i < 5; i++)
+                {
+                    var lookup = await core.EvaluateAsync("146.70.116.130");
+                    Assert.Equal(failClosed, lookup!.Blocked);
+                    Assert.Null(lookup.Result);
+                }
+
+                if (c.GetProperty("log").ValueKind == JsonValueKind.Null)
+                {
+                    Assert.True(errors.Count == 0 && warnings.Count == 0, name);
+                    continue;
+                }
+                var log = c.GetProperty("log");
+                var (told, silent) = log.GetProperty("level").GetString() == "error"
+                    ? (errors, warnings)
+                    : (warnings, errors);
+                Assert.True(told.Count == 1 && silent.Count == 0, $"{name}: {errors.Count} errors, {warnings.Count} warnings");
+                Assert.Contains($"failed with {log.GetProperty("names").GetString()}", told[0]);
+                Assert.Contains(failClosed ? "refused, as FailClosed asks" : "passes with nothing attached", told[0]);
+                foreach (var member in c.GetProperty("body").EnumerateObject())
+                {
+                    Assert.DoesNotContain(member.Value.GetString()!, told[0]);
+                }
+                Assert.DoesNotContain("146.70.116.130", told[0]);
+
+                clock.UtcNow += TimeSpan.FromSeconds(log.GetProperty("atMostPerSeconds").GetInt32() - 1);
+                await core.EvaluateAsync("146.70.116.130");
+                Assert.Single(told);
+                clock.UtcNow += TimeSpan.FromSeconds(1);
+                await core.EvaluateAsync("146.70.116.130");
+                Assert.Equal(2, told.Count);
+            }
+        }
+    }
+
+    // A spent quota, a refused key and a passing failure each keep a minute of their own.
+    [Fact]
+    public async Task ThreeKindsOfFailureInOneMinuteAreThreeLines()
+    {
+        var status = 429;
+        var handler = new StubHandler(request =>
+        {
+            if (status == 0)
+            {
+                throw new HttpRequestException("no route to host");
+            }
+            return StubHandler.Json(new Route("""{"error":"refused"}""", status));
+        });
+        var errors = new List<string>();
+        var warnings = new List<string>();
+        var core = new Core<string>(
+            new MiddlewareOptions<string>
+            {
+                Client = Uncached(handler),
+                OnError = errors.Add,
+                OnWarn = warnings.Add,
+            },
+            address => address,
+            new MovableClock());
+
+        foreach (var next in new[] { 429, 401, 0, 429, 403, 500 })
+        {
+            status = next;
+            await core.EvaluateAsync("146.70.116.130");
+        }
+
+        Assert.Equal(2, errors.Count);
+        Assert.Contains("quota_exceeded", errors[0]);
+        Assert.Contains("unauthorized", errors[1]);
+        Assert.Contains("lookup failed with network", Assert.Single(warnings));
+    }
+
+    [Fact]
     public async Task TheCorpusZonedAddressIsNamedWithoutItsZone()
     {
         var zoned = Middleware.GetProperty("bogonWarning").GetProperty("zoned");

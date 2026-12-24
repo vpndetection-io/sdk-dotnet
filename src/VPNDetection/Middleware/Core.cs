@@ -67,11 +67,16 @@ public class MiddlewareOptions<TRequest>
     /// <summary>Skip classification for this request entirely.</summary>
     public Func<TRequest, bool>? Skip { get; set; }
 
-    /// <summary>Where warnings go. Defaults to Console.Error.</summary>
+    /// <summary>
+    /// Where warnings go: a misconfiguration, said once, and a lookup that failed with
+    /// <c>network</c>, <c>server_error</c> or <c>rate_limited</c>, at most once a minute per
+    /// middleware instance. Defaults to Console.Error.
+    /// </summary>
     public Action<string>? OnWarn { get; set; }
 
     /// <summary>
-    /// Where the error a lookup past its quota is logged goes, at most once a minute per middleware
+    /// Where errors go: a lookup past its quota, and one whose key is refused
+    /// (<c>unauthorized</c> or <c>forbidden</c>), each at most once a minute per middleware
     /// instance. Defaults to Console.Error.
     /// </summary>
     /// <remarks>
@@ -79,8 +84,9 @@ public class MiddlewareOptions<TRequest>
     /// the API answers with <c>cap_reached</c> true (none is today) is raised by the client as
     /// <see cref="CappedAnswerException"/>, of the same kind. The middleware treats either as any
     /// failed lookup: the request passes with nothing attached (<see cref="FailClosed"/>
-    /// refuses it) and this is the one loud signal that your protection has stopped. A request
-    /// whose lookup failed for another reason, or did not fail, logs nothing here.
+    /// refuses it), so this line is how you learn that your protection has stopped. A lookup that
+    /// failed for a passing reason is a warning instead (<see cref="OnWarn"/>), and a
+    /// <c>bad_request</c> is logged nowhere, since a visitor can cause one.
     /// </remarks>
     public Action<string>? OnError { get; set; }
 
@@ -123,8 +129,11 @@ public sealed class Core<TRequest>
     private readonly ConcurrentDictionary<string, bool> warned = new();
     private readonly ISystemClock? clock;
     private AgentMemory? agents;
-    // When a lookup past its quota last logged, in ticks of the clock; 0 until it has.
-    private long cappedLoggedAt;
+    // When each kind of failed lookup last logged, in ticks of the clock; 0 until it has: a spent
+    // quota, a refused key, and a failure that passes by itself.
+    private long quotaLoggedAt;
+    private long refusedLoggedAt;
+    private long failedLoggedAt;
 
     /// <param name="defaultIpSelector">
     /// The framework's own accessor, used when the caller named none.
@@ -213,12 +222,9 @@ public sealed class Core<TRequest>
         }
         catch (VpnDetectionException e)
         {
-            // A lookup past its quota, a 429 or a capped answer, is a failed one: nothing attached, no
-            // condition evaluated, and the one signal that the protection has stopped is this log.
-            if (e.Kind == ErrorKind.QuotaExceeded)
-            {
-                LogQuotaExceeded(e);
-            }
+            // A lookup past its quota, a 429 or a capped answer, is a failed one like any other: nothing
+            // attached, no condition evaluated, and the log is what says so.
+            LogFailure(e);
             return new Lookup(options.FailClosed, ip, null, e);
         }
         if (condition is not null)
@@ -277,26 +283,59 @@ public sealed class Core<TRequest>
         }
     }
 
-    // Every lookup past its quota is the same news, so it is logged once a minute however many requests
-    // are refused, and the first one at once: a capped answer and a spent quota share the minute.
-    private void LogQuotaExceeded(VpnDetectionException error)
+    // A failed lookup passes the request with nothing attached, so without a line a site whose key was
+    // revoked runs unchecked and nothing says so. A bad_request says nothing: a visitor can cause one.
+    // Neither of the last two lines holds any text of the answer or of the request.
+    private void LogFailure(VpnDetectionException error)
+    {
+        switch (error.Kind)
+        {
+            case ErrorKind.QuotaExceeded when Due(ref quotaLoggedAt):
+                Error("lookup failed with quota_exceeded: " + error.Message + ". The request passes with nothing "
+                    + "attached, so no condition is evaluated and nothing is blocked"
+                    + (options.FailClosed ? ", and FailClosed refuses it" : "") + ".");
+                break;
+            case ErrorKind.Unauthorized or ErrorKind.Forbidden when Due(ref refusedLoggedAt):
+                var refusal = error.Kind == ErrorKind.Unauthorized ? "unauthorized" : "forbidden";
+                Error($"lookup failed with {refusal}: check the API key. {Outcome()}");
+                break;
+            case ErrorKind.Network or ErrorKind.ServerError or ErrorKind.RateLimited when Due(ref failedLoggedAt):
+                var kind = error.Kind switch
+                {
+                    ErrorKind.Network => "network",
+                    ErrorKind.ServerError => "server_error",
+                    _ => "rate_limited",
+                };
+                Tell($"lookup failed with {kind}. {Outcome()}");
+                break;
+        }
+    }
+
+    private string Outcome() => options.FailClosed
+        ? "The request is refused, as FailClosed asks."
+        : "The request passes with nothing attached, so no condition is evaluated and nothing is blocked.";
+
+    // The same failure on every request is one piece of news, so each is logged once a minute however
+    // many requests meet it, and the first at once.
+    private bool Due(ref long loggedAt)
     {
         var now = (clock?.UtcNow ?? DateTimeOffset.UtcNow).UtcTicks;
         while (true)
         {
-            var last = Interlocked.Read(ref cappedLoggedAt);
-            if (last != 0 && now - last < CappedLogEvery.Ticks)
+            var last = Interlocked.Read(ref loggedAt);
+            if (last != 0 && now - last < LogEvery.Ticks)
             {
-                return;
+                return false;
             }
-            if (Interlocked.CompareExchange(ref cappedLoggedAt, now, last) == last)
+            if (Interlocked.CompareExchange(ref loggedAt, now, last) == last)
             {
-                break;
+                return true;
             }
         }
-        var message = "lookup failed with quota_exceeded: " + error.Message + ". The request passes with nothing "
-            + "attached, so no condition is evaluated and nothing is blocked"
-            + (options.FailClosed ? ", and FailClosed refuses it" : "") + ".";
+    }
+
+    private void Error(string message)
+    {
         if (options.OnError is not null)
         {
             options.OnError(message);
@@ -305,23 +344,27 @@ public sealed class Core<TRequest>
         Console.Error.WriteLine($"[vpndetection] error: {message}");
     }
 
-    private static readonly TimeSpan CappedLogEvery = TimeSpan.FromMinutes(1);
-
-    // A misconfiguration is the same on every request, so saying so once is a warning and saying
-    // so a million times is an outage of its own. A message holding what a visitor wrote is keyed on
-    // its kind, or a new value on every request would be a new warning, kept for good.
-    private void Warn(string message, string? kind = null)
+    private void Tell(string message)
     {
-        if (!warned.TryAdd(kind ?? message, true))
-        {
-            return;
-        }
         if (options.OnWarn is not null)
         {
             options.OnWarn(message);
             return;
         }
         Console.Error.WriteLine($"[vpndetection] {message}");
+    }
+
+    private static readonly TimeSpan LogEvery = TimeSpan.FromMinutes(1);
+
+    // A misconfiguration is the same on every request, so saying so once is a warning and saying
+    // so a million times is an outage of its own. A message holding what a visitor wrote is keyed on
+    // its kind, or a new value on every request would be a new warning, kept for good.
+    private void Warn(string message, string? kind = null)
+    {
+        if (warned.TryAdd(kind ?? message, true))
+        {
+            Tell(message);
+        }
     }
 
     // The crawler agents each address was looked up with, for an hour from its first, so a visitor
