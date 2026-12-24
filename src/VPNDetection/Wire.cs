@@ -98,10 +98,11 @@ internal static class Wire
             {
                 failure = new VpnDetectionException(ErrorKind.Network, e.Message, null, null, e);
             }
-            catch (HttpIOException e)
+            catch (IOException e)
             {
-                // A body that ended short of its Content-Length, raised while the generated layer
-                // read it.
+                // Raised while the generated layer read the body: one that ended short of its
+                // Content-Length is HttpIOException, and a connection reset is the socket's own
+                // IOException.
                 failure = new VpnDetectionException(ErrorKind.Network, e.Message, null, null, e);
             }
             catch (Exception e) when (e is TimeoutException

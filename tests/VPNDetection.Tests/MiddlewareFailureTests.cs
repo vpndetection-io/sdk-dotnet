@@ -330,4 +330,51 @@ public class MiddlewareFailureTests
         var lookup = await LowerPlan(Under("asn", "asn", Bound.Gte(5))).EvaluateAsync("45.83.91.1");
         Assert.True(lookup!.Blocked);
     }
+
+    // Half a body and then a reset, which .NET raises as the socket's plain IOException.
+    [Fact]
+    public async Task AConnectionResetWhileTheBodyIsReadIsARetriedNetworkError()
+    {
+        using var origin = new TcpListener(IPAddress.Loopback, 0);
+        origin.Start();
+        var connections = 0;
+        var cancel = TestContext.Current.CancellationToken;
+        var serving = Task.Run(
+            async () =>
+            {
+                while (true)
+                {
+                    using var socket = await origin.AcceptSocketAsync(cancel);
+                    Interlocked.Increment(ref connections);
+                    var request = new byte[8192];
+                    var got = 0;
+                    while (!Encoding.ASCII.GetString(request, 0, got).Contains("\r\n\r\n", StringComparison.Ordinal))
+                    {
+                        got += await socket.ReceiveAsync(request.AsMemory(got), SocketFlags.None, cancel);
+                    }
+                    await socket.SendAsync(
+                        Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
+                            + "Content-Length: 100\r\n\r\n{\"ip\":\"45.83.91.1\","),
+                        SocketFlags.None, cancel);
+                    await Task.Delay(200, cancel);
+                    socket.LingerState = new LingerOption(true, 0);
+                }
+            }, cancel);
+        using var client = new VpnDetectionClient(new VpnDetectionClientOptions
+        {
+            BaseUrl = $"http://127.0.0.1:{((IPEndPoint)origin.LocalEndpoint).Port}",
+            CacheEnabled = false,
+            Retries = 1,
+        });
+
+        var error = await Assert.ThrowsAsync<VpnDetectionException>(() => client.LookupAsync("45.83.91.1"));
+        Assert.Equal(ErrorKind.Network, error.Kind);
+        Assert.Equal(2, connections);
+
+        var core = new Core<string>(
+            new MiddlewareOptions<string> { Client = client, OnWarn = _ => { } }, ip => ip);
+        var lookup = await core.EvaluateAsync("45.83.91.1");
+        Assert.False(lookup!.Blocked);
+        Assert.Equal(ErrorKind.Network, lookup.Error!.Kind);
+    }
 }
