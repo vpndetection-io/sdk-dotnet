@@ -4,8 +4,9 @@ namespace VPNDetection;
 /// The licensed dataset downloads, reached through <see cref="VpnDetectionClient.Database"/>.
 /// </summary>
 /// <remarks>
-/// Access is granted by contract rather than self-serve, so every method here answers
-/// <see cref="ErrorKind.Unauthorized"/> for a key without the <c>db.download</c> scope.
+/// Every organization can download Tor IP, Relay IP and Relay Provider from the start, and the others
+/// need a license. Every method here answers <see cref="ErrorKind.Unauthorized"/> for a key without the
+/// <c>db.download</c> scope.
 /// </remarks>
 public sealed class DatabaseApi
 {
@@ -29,7 +30,10 @@ public sealed class DatabaseApi
         this.timeout = timeout;
     }
 
-    /// <summary>The dataset families your organization is licensed to download.</summary>
+    /// <summary>
+    /// Every database, licensed or not: each one's <c>Standing</c> says which your organization is
+    /// licensed for.
+    /// </summary>
     /// <remarks>
     /// A license covers a FAMILY while a download names one of its versions, so the IDs
     /// <see cref="DownloadAsync(string, DatabaseFormat, string, CancellationToken)"/> and <see cref="ChecksumsAsync"/> take come from
@@ -193,11 +197,10 @@ public sealed class DatabaseApi
 
     /// <summary>Download one dataset file and hand back its bytes.</summary>
     /// <remarks>
-    /// <b>This holds the entire file in memory</b>, and the catalog spans five orders of magnitude:
-    /// <c>cdn_ip_v1</c> is 10 KB while <c>resproxy_ip_90d_v1</c> is 1.79 GB, past which a single
-    /// array is not even allocatable. Reach for this at the small end, where the bytes go straight
-    /// into a parser; use <see cref="DownloadAsync(string, DatabaseFormat, string, CancellationToken)"/>
-    /// for anything you have not measured.
+    /// <b>This holds the entire file in memory</b>, and the largest files are past what a single array
+    /// can hold. Reach for this for a small one, whose bytes go straight into a parser: check its size
+    /// with <see cref="MetadataAsync"/> first, and otherwise use
+    /// <see cref="DownloadAsync(string, DatabaseFormat, string, CancellationToken)"/>.
     /// </remarks>
     public Task<byte[]> DownloadBytesAsync(
         string id, DatabaseFormat format, CancellationToken cancellationToken = default)
@@ -232,7 +235,7 @@ public sealed class DatabaseApi
         // The declared length is the server's word, so at most FirstReservation is reserved from it
         // before a byte arrives, and the array doubles toward it as bytes do. Capped at the
         // declared length, so the last grow is to the file's own size. A body ending short of it
-        // is an EndOfStreamException, never a part-filled array.
+        // throws, HttpClient's HttpIOException as a rule, never a part-filled array.
         var length = (int)declared.Value;
         var bytes = new byte[Math.Min(length, FirstReservation)];
         var filled = 0;

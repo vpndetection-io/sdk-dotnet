@@ -417,7 +417,7 @@ internal static class Wire
 
 // A failure an attempt has already classified, carried out of it so ExecuteAsync retries it by the
 // same rule as a generated call's. A VpnDetectionException thrown inside an attempt escapes
-// unretried, which OauthException relies on, so a failure that must be retried wraps itself in this.
+// unretried, so a failure that must be retried wraps itself in this.
 internal sealed class ClassifiedException(VpnDetectionException failure)
     : Exception(failure.Message, failure)
 {
@@ -661,9 +661,9 @@ internal partial class WireClient
     }
 
     // The download endpoint answers 302 and this library hands the link back rather than the
-    // bytes. An HttpClient that follows redirects turns that into a multi-gigabyte read, and .NET
-    // follows them by DEFAULT, so a borrowed client is the dangerous case. Catching it here stops
-    // the transfer before the generated code reads the body.
+    // bytes. An HttpClient that follows redirects gets object storage's 200 instead, which the
+    // generated code takes for success, and .NET follows them by DEFAULT, so a borrowed client is
+    // the dangerous case.
     partial void ProcessResponse(HttpClient client, HttpResponseMessage response)
     {
         if (!response.IsSuccessStatusCode)

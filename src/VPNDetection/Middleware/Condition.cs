@@ -13,10 +13,19 @@ namespace VPNDetection.Middleware;
 /// <para>A condition is written in the shape of a served answer and keyed by the same names the
 /// API uses, so what you write here reads like what you get back:</para>
 /// <code>
-/// new Condition { ["is_vpn"] = true }
+/// new Condition { ["is_tor"] = true }
 /// new Condition { ["is_vpn"] = true, ["vpn"] = new Condition { ["provider"] = "nordvpn" } }
-/// new Condition { ["resproxy"] = new Condition { ["hits"] = Bound.Gte(5) } }
-/// new Condition { ["vpn"] = new Condition { ["confidence"] = new[] { "high", "medium" } } }
+/// new Condition { ["dcproxy"] = new Condition { ["hits"] = Bound.Gte(5) } }
+/// new Condition { ["asn"] = new Condition { ["type"] = new[] { "hosting", "business" } } }
+/// </code>
+/// <para>A rule on residential proxies or hosting also refuses people on iCloud Private Relay, Apple's
+/// service for iPhone and Mac users, whose addresses are often seen as both. To act on either, decide
+/// in your own code and check <c>IsRelay</c> first:</para>
+/// <code>
+/// if (lookup.Result?.IsRelay != true &amp;&amp; lookup.Result?.IsHosting == true)
+/// {
+///     // your own step: a challenge, a second look, a refusal
+/// }
 /// </code>
 /// <para>A value may be a scalar (equality, strings without regard to case), a collection meaning
 /// any-of, a <see cref="Bound"/> comparing a number, or a nested condition. A term on a member the

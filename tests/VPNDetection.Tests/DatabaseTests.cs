@@ -199,8 +199,8 @@ public class DatabaseTests
     }
 
     // .NET's HttpClient follows redirects by DEFAULT, unlike the JDK's, so a borrowed one is the
-    // dangerous case: the download endpoint's 302 would be chased and the whole dataset read into
-    // memory. The storage origin here promises a gigabyte and sends one byte, so a client that
+    // dangerous case: the download endpoint's 302 would be chased and object storage's 200 taken for
+    // success. The storage origin here promises a gigabyte and sends one byte, so a client that
     // reads the body hangs rather than merely being slow, and the timeout below is the assertion.
     [Fact]
     public async Task AFollowedRedirectIsRefusedBeforeTheBodyIsRead()

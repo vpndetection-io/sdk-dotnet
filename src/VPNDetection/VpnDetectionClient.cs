@@ -121,7 +121,7 @@ public sealed class VpnDetectionClient : IDisposable
         ArgumentOutOfRangeException.ThrowIfNegative(o.Retries, nameof(o.Retries));
         Wire.CheckTimeout(o.RequestTimeout, nameof(o.RequestTimeout));
         // Every path is appended after a `/`, so a second trailing slash doubled into it, and
-        // `//api/...` is another path, which prod answers with a 301. All of them are dropped here,
+        // `//api/...` is another path, which prod answers with a redirect. All of them are dropped here,
         // once, for the generated calls and OAuth alike.
         var baseUrl = o.BaseUrl.TrimEnd('/');
 

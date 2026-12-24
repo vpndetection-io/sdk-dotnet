@@ -12,19 +12,19 @@ namespace VPNDetection;
 /// <see cref="VpnDetectionClient.Oauth"/>.
 /// </summary>
 /// <remarks>
-/// <para>A program on the person's own machine starts a sign-in with
+/// <para>Only a client we registered, such as our CLI, can use the device flow. It starts a sign-in with
 /// <see cref="DeviceAuthorizationAsync(string, DeviceAuthorizationOptions?, CancellationToken)"/>, shows
-/// them <see cref="DeviceAuthorization.VerificationUri"/> and <see cref="DeviceAuthorization.UserCode"/>,
+/// the person <see cref="DeviceAuthorization.VerificationUri"/> and <see cref="DeviceAuthorization.UserCode"/>,
 /// and waits in <see cref="PollDeviceTokenAsync(string, DeviceAuthorization, CancellationToken)"/> while
-/// they approve it in a browser. An app that can take a browser redirect sends them to
-/// <see cref="AuthorizationUrl(string, string, string, AuthorizationUrlOptions?)"/> instead, with a pair
-/// from <see cref="CreatePkce"/>, and trades the code the redirect brings back in
-/// <see cref="ExchangeAuthorizationCodeAsync(string, string, string, string, CancellationToken)"/>. An app that
-/// cannot serve a client metadata document gets a client ID from
-/// <see cref="RegisterAsync(IReadOnlyList{string}, RegisterOptions?, CancellationToken)"/>.</para>
+/// they approve it in a browser.</para>
+/// <para>Any other app uses the authorization code flow: it sends them to
+/// <see cref="AuthorizationUrl(string, string, string, AuthorizationUrlOptions?)"/> with a pair from
+/// <see cref="CreatePkce"/>, and trades the code the redirect brings back in
+/// <see cref="ExchangeAuthorizationCodeAsync(string, string, string, string, CancellationToken)"/>. Its client
+/// ID is the https URL of a client metadata document it serves, or the ID that
+/// <see cref="RegisterAsync(IReadOnlyList{string}, RegisterOptions?, CancellationToken)"/> returns.</para>
 /// <para>No request here carries the client's API key, and none needs one: build the client without
-/// a key to sign someone in. A client ID is issued on request through support@vpndetection.io, or for
-/// the authorization code flow is the https URL of a client metadata document the app serves.</para>
+/// a key to sign someone in.</para>
 /// </remarks>
 public sealed class OauthApi
 {
