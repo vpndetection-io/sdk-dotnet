@@ -226,4 +226,77 @@ public class MiddlewareFailureTests
         Assert.Contains($"as {zoned.GetProperty("names").GetString()}, which is not a public address", warning);
         Assert.DoesNotContain("forged", warning, StringComparison.Ordinal);
     }
+
+    // The answer of a plan with vpn but not its confidence, and location but not its city.
+    private static Core<string> LowerPlan(
+        Condition condition,
+        List<string>? warnings = null,
+        MiddlewareOptions<string>.MissingField onMissing = MiddlewareOptions<string>.MissingField.Warn)
+    {
+        const string Body = """
+            {"ip":"45.83.91.1","is_vpn":true,"is_relay":false,"is_tor":false,"relay":{},"tor":{},
+             "vpn":{"provider":"mullvad","last_seen":"2026-09-02"},
+             "location":{"continent":"EU","continent_name":"Europe","country":"AT","country_name":"Austria",
+              "timezone":"Europe/Vienna","currency_code":"EUR","currency_name":"Euro","currency_symbol":"E",
+              "flag_emoji":"AT","flag_unicode":"U+1F1E6 U+1F1F9"},
+             "asn":{"asn":9009,"name":"M247","domain":"m247global.com","prefix":"45.83.91.0/24",
+              "country":"US","rpki_status":"valid"}}
+            """;
+        return new Core<string>(
+            new MiddlewareOptions<string>
+            {
+                Client = Uncached(Answering(200, Body)),
+                BlockCondition = [condition],
+                OnMissingField = onMissing,
+                OnWarn = message => warnings?.Add(message),
+            },
+            ip => ip);
+    }
+
+    private static Condition Under(string member, string name, object? value)
+        => new() { [member] = new Condition { [name] = value } };
+
+    [Fact]
+    public async Task AMemberTheAnswerLeftOutOfAnObjectIsReportedByItsPath()
+    {
+        var gaps = new Dictionary<string, Condition>
+        {
+            ["vpn.confidence"] = Under("vpn", "confidence", new[] { "high", "medium" }),
+            ["location.city"] = Under("location", "city", "Vienna"),
+            ["asn.type"] = Under("asn", "type", "hosting"),
+        };
+
+        foreach (var (path, condition) in gaps)
+        {
+            var warnings = new List<string>();
+            var lookup = await LowerPlan(condition, warnings).EvaluateAsync("45.83.91.1");
+
+            Assert.False(lookup!.Blocked, path);
+            Assert.Contains($"names {path},", Assert.Single(warnings));
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => LowerPlan(condition, onMissing: MiddlewareOptions<string>.MissingField.Throw)
+                    .EvaluateAsync("45.83.91.1"));
+        }
+    }
+
+    // A number, a string or a flag holds no members, so a nested condition inside one never matches.
+    [Fact]
+    public async Task ANestedConditionInsideAScalarMemberIsReportedByItsPath()
+    {
+        var nested = new Dictionary<string, Condition>
+        {
+            ["asn.asn.gtee"] = Under("asn", "asn", new Condition { ["gtee"] = 5 }),
+            ["ip.foo"] = Under("ip", "foo", "x"),
+            ["is_vpn.foo"] = Under("is_vpn", "foo", true),
+        };
+
+        foreach (var (path, condition) in nested)
+        {
+            var warnings = new List<string>();
+            var lookup = await LowerPlan(condition, warnings).EvaluateAsync("45.83.91.1");
+
+            Assert.False(lookup!.Blocked, path);
+            Assert.Contains($"names {path},", Assert.Single(warnings));
+        }
+    }
 }

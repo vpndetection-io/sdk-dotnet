@@ -43,15 +43,17 @@ public sealed class Condition : Dictionary<string, object?>
 
     /// <summary>
     /// The members a condition names that this answer did not carry: a top-level member, or one
-    /// inside an object every plan gets, by its path (<c>asn.type</c>).
+    /// inside an object the answer holds, by its path (<c>location.city</c>).
     /// </summary>
     /// <remarks>
     /// <para>A field your plan does not include is absent rather than false, so a condition naming
     /// one can never match and the block would silently never fire. An empty object is a real
     /// answer, meaning the flag above it is false, so nothing inside one is reported: <c>vpn</c>
     /// present but empty is not a plan gap. A populated object carries every member the plan
-    /// includes, so a member missing there is one, such as the AS's <c>type</c> on an answer the
-    /// wire left it out of.</para>
+    /// includes, so a member missing there is one, such as the AS's <c>type</c> or the VPN's
+    /// <c>confidence</c> on an answer the wire left it out of. A number, a string or a flag holds no
+    /// members, so a nested condition inside one can never match, and each of its terms is reported
+    /// by its path too.</para>
     /// <para>A bogon's answer reports nothing missing: it is synthesized in the widest shape, so
     /// every member is present but a user agent's verdict, which a locally answered bogon never
     /// carries and no plan gap explains.</para>
@@ -127,11 +129,18 @@ public sealed class Condition : Dictionary<string, object?>
                 }
                 continue;
             }
-            if (entry.Value is IDictionary nested
-                && served[key] is IDictionary { Count: > 0 } populated)
+            if (entry.Value is not IDictionary nested)
             {
-                CollectMissing(nested, populated, path + ".", missing);
+                continue;
             }
+            object? got = Unwrap(served[key]);
+            // A served list is never missing, and an object served empty is a real answer.
+            if (got is IList or IDictionary { Count: 0 })
+            {
+                continue;
+            }
+            // A number, a string or a flag holds no members, so every term inside one is missing.
+            CollectMissing(nested, got as IDictionary ?? new Dictionary<string, object?>(), path + ".", missing);
         }
     }
 

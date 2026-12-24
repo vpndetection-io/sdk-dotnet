@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
 namespace VPNDetection.Middleware;
@@ -9,16 +10,16 @@ namespace VPNDetection.Middleware;
 /// </summary>
 /// <remarks>
 /// Built from the Result's own properties rather than by serializing it, and that is the whole
-/// point: a null member means "not in your plan" and has to come out as an ABSENT key, which a
-/// serializer's null-handling setting would decide for us - differently depending on how it
-/// happened to be configured. The AS's <c>type</c> is the one string member a free plan's answer
-/// lacks, and it reads null then, so it is left out like the flags are.
+/// point: a null member means the wire left it out, so it has to come out as an ABSENT key, at
+/// every depth. The plan-gap check reads that absence: an answer whose plan has <c>vpn</c> without
+/// its <c>confidence</c> must not hold a null one.
 /// </remarks>
 internal static class Served
 {
     private static readonly JsonSerializerOptions DetailOptions = new()
     {
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { LeaveOutAnAsTypeNotServed } },
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver(),
     };
 
     internal static Dictionary<string, object?> Of(Result result)
@@ -83,20 +84,6 @@ internal static class Served
         return served;
     }
 
-    // The AS's `type` is a paid plan's: an answer without it reads null, and a condition on it is a
-    // plan gap, so it is left out of what the answer served rather than written as a null.
-    private static void LeaveOutAnAsTypeNotServed(JsonTypeInfo info)
-    {
-        if (info.Type != typeof(Asn))
-        {
-            return;
-        }
-        foreach (var property in info.Properties.Where(property => property.Name == "type"))
-        {
-            property.ShouldSerialize = (_, value) => value is not null;
-        }
-    }
-
     private static void Put(Dictionary<string, object?> served, string key, bool? value)
     {
         if (value is not null)
@@ -106,9 +93,7 @@ internal static class Served
     }
 
     // The detail models carry their wire names on JsonPropertyName, so System.Text.Json is what
-    // turns one into the shape a condition is written against. Their fields are scalars, bar
-    // pubproxy's list of protocols, bittorrent's of clients and bot's agents and categories, so
-    // nothing here depends on how nulls are written: a null simply matches nothing.
+    // turns one into the shape a condition is written against.
     private static void PutDetail(Dictionary<string, object?> served, string key, object? value)
     {
         if (value is null)
@@ -118,7 +103,8 @@ internal static class Served
         served[key] = Detail(value);
     }
 
-    private static Dictionary<string, JsonElement>? Detail(object value)
-        => JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
-            JsonSerializer.Serialize(value, value.GetType(), DetailOptions));
+    private static Dictionary<string, JsonElement> Detail(object value)
+        => JsonSerializer.SerializeToElement(value, value.GetType(), DetailOptions)
+            .EnumerateObject()
+            .ToDictionary(member => member.Name, member => member.Value);
 }
