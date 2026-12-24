@@ -2,6 +2,26 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.2.4 are described by their release commits.
 
+## 7.3.0 - 2026-12-24
+
+### Features
+
+- Middleware: log a refused key and a failing lookup ([`d4440a6`](https://github.com/vpndetection-io/sdk-dotnet/commit/d4440a65d2930435dd2696aa60317e3b46313b3b))
+- Middleware: warn when built with no API key ([`ef84ef9`](https://github.com/vpndetection-io/sdk-dotnet/commit/ef84ef9a4ece316159eee3ecff1dc0b9f8d585c6))
+
+### Fixes
+
+- Middleware: cut a long User-Agent to the 1,024 bytes the API reads ([`202b542`](https://github.com/vpndetection-io/sdk-dotnet/commit/202b542a8a93e8d6e3eb995c0ae655f6acade5af))
+- Middleware: warn of a condition on a member missing inside an object ([`0524490`](https://github.com/vpndetection-io/sdk-dotnet/commit/0524490039a36b454c7baa45a09dfe3ca7a14b12))
+- Middleware: refuse a bound written as a plain map ([`2daf5d6`](https://github.com/vpndetection-io/sdk-dotnet/commit/2daf5d6989ce58d99437551b2929e6863c72ede3))
+- A connection reset while an answer is read is a retried Network error ([`e6c7355`](https://github.com/vpndetection-io/sdk-dotnet/commit/e6c73559e54256b64e5c42da8c4c4771cd7fdafb))
+- Keep the whole library in an app published trimmed ([`09ac0c8`](https://github.com/vpndetection-io/sdk-dotnet/commit/09ac0c825ac29973649b67c9b96786bf77c2c350))
+- OAuth calls work in an app published trimmed ([`3ae8573`](https://github.com/vpndetection-io/sdk-dotnet/commit/3ae85739dcde46d65f40db0c5252e6ec43bb66c9))
+- IsBogon: a number or a short form is no address ([`d1e8509`](https://github.com/vpndetection-io/sdk-dotnet/commit/d1e850909732b08f9c45627ae0a06e7b88825bf1))
+- OAuth: read Retry-After as the server sent it ([`316d305`](https://github.com/vpndetection-io/sdk-dotnet/commit/316d305bfd8f7262debc8a92874800b9336227a5))
+- Middleware: AllowBots sends the User-Agent of 8 more named crawlers ([`50bc3de`](https://github.com/vpndetection-io/sdk-dotnet/commit/50bc3defb316f448273062ad69fb67dcdf90f387))
+- Spec 2026.12.23: reworded descriptions ([`652de43`](https://github.com/vpndetection-io/sdk-dotnet/commit/652de43206b6ca642a84b1d5b390ca9e425cd5fe))
+
 ## 7.2.4 - 2026-12-23
 
 ### Fixes
