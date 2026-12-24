@@ -184,6 +184,30 @@ public class MiddlewareFailureTests
     }
 
     [Fact]
+    public void AMiddlewareWithNoKeySaysSoOnceWhenBuilt()
+    {
+        var c = Middleware.GetProperty("noKey");
+        foreach (var key in c.GetProperty("keys").EnumerateArray())
+        {
+            var warnings = new List<string>();
+            _ = new Core<string>(
+                new MiddlewareOptions<string> { ApiKey = key.GetString(), OnWarn = warnings.Add }, ip => ip);
+
+            var warning = Assert.Single(warnings);
+            Assert.Contains(c.GetProperty("names").GetString()!, warning);
+            Assert.Contains("ApiKey", warning);
+            Assert.Contains("https://app.vpndetection.io", warning);
+            Assert.Contains("block condition may never match", warning);
+        }
+
+        var quiet = new List<string>();
+        _ = new Core<string>(new MiddlewareOptions<string> { ApiKey = "a-key", OnWarn = quiet.Add }, ip => ip);
+        _ = new Core<string>(
+            new MiddlewareOptions<string> { Client = new VpnDetectionClient(), OnWarn = quiet.Add }, ip => ip);
+        Assert.Empty(quiet);
+    }
+
+    [Fact]
     public async Task TheCorpusZonedAddressIsNamedWithoutItsZone()
     {
         var zoned = Middleware.GetProperty("bogonWarning").GetProperty("zoned");

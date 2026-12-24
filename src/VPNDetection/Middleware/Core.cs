@@ -152,6 +152,12 @@ public sealed class Core<TRequest>
         this.options = options;
         this.condition = options.BlockCondition;
         this.selector = options.IpSelector ?? defaultIpSelector;
+        // An unset environment variable reads the same as no key at all, so it is said when built.
+        if (options.Client is null && string.IsNullOrWhiteSpace(options.ApiKey))
+        {
+            Warn("no API key is set, so a block condition may never match. Set the ApiKey option to a "
+                + "key from https://app.vpndetection.io");
+        }
         this.client = options.Client ?? new VpnDetectionClient(new VpnDetectionClientOptions
         {
             ApiKey = options.ApiKey,
