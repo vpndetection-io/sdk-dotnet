@@ -11,6 +11,9 @@ public static class CrawlerAgents
     /// <summary>The most crawler agents one address is looked up with while it is remembered.</summary>
     public const int MaxAgentsPerAddress = 4;
 
+    // All the API reads of an agent, in bytes of UTF-8.
+    private const int MaxAgentBytes = 1024;
+
     /// <summary>
     /// Whether a <c>User-Agent</c> names a crawler, the only kind of agent whose verdict can be
     /// <c>verified</c> or <c>spoofed</c>. It errs toward a match, which costs a lookup.
@@ -41,5 +44,23 @@ public static class CrawlerAgents
             }
         }
         return false;
+    }
+
+    // The part of an agent the API reads, never half a character. The agent travels in the lookup's
+    // URL, where a character that needs escaping takes three bytes or more, so a long one failed the
+    // lookup and the request passed a condition that should have refused it.
+    internal static string Cut(string agent)
+    {
+        var (bytes, chars) = (0, 0);
+        foreach (var rune in agent.EnumerateRunes())
+        {
+            bytes += rune.Utf8SequenceLength;
+            if (bytes > MaxAgentBytes)
+            {
+                break;
+            }
+            chars += rune.Utf16SequenceLength;
+        }
+        return agent[..chars];
     }
 }

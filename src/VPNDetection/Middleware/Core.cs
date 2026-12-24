@@ -201,7 +201,7 @@ public sealed class Core<TRequest>
         // looked up with at most MaxAgentsPerAddress of them an hour. Any text but a public address
         // is remembered nowhere and sends none: a visitor who can write the header it is read from
         // would earn four more per spelling or zone, and have each text kept whole.
-        var header = options.AllowBots ? userAgent?.Trim() : null;
+        var header = options.AllowBots && userAgent is not null ? CrawlerAgents.Cut(userAgent.Trim()) : null;
         var crawler = !string.IsNullOrEmpty(header) && CrawlerAgents.NamesCrawler(header);
         var address = crawler ? Bogon.PublicAddress(ip) : null;
         var agent = address is null ? null : AgentsOf().Claim(address, header!);

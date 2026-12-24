@@ -32,6 +32,58 @@ public class MiddlewareFailureTests
         => new(_ => StubHandler.Json(new Route(body, status, headers)));
 
     [Fact]
+    public async Task ALongAgentIsCutToWhatTheApiReadsAndTheVisitorStaysRefused()
+    {
+        var c = Middleware.GetProperty("longAgent");
+        var ip = c.GetProperty("ip").GetString()!;
+        var agents = c.GetProperty("agents").EnumerateArray()
+            .Select(a => (
+                Agent: a.GetProperty("prefix").GetString()!
+                    + string.Concat(Enumerable.Repeat(a.GetProperty("repeat").GetString()!, a.GetProperty("times").GetInt32())),
+                Sent: a.GetProperty("sentBytes").GetInt32()))
+            .ToList();
+        // Longer than .NET will escape into a URL at all, and a character of two UTF-16 halves.
+        agents.Add(("Googlebot/2.1 " + new string('"', 22_000), 1024));
+        agents.Add(("Googlebot/2.1 " + string.Concat(Enumerable.Repeat("\U0001F916", 4_000)), 1022));
+
+        foreach (var (agent, sentBytes) in agents)
+        {
+            var seen = new List<string>();
+            var handler = new StubHandler(request =>
+            {
+                var query = request.RequestUri!.Query.TrimStart('?').Split('&')
+                    .FirstOrDefault(pair => pair.StartsWith("user_agent=", StringComparison.Ordinal));
+                if (query is not null)
+                {
+                    seen.Add(Uri.UnescapeDataString(query["user_agent=".Length..]));
+                }
+                // What a server does with a URL past its limit.
+                return request.RequestUri!.AbsoluteUri.Length > 16_384
+                    ? StubHandler.Json(new Route("too long", 414))
+                    : StubHandler.Json(new Route(Stub.LookupBody(ip, isVpn: true)));
+            });
+            var core = new Core<string>(
+                new MiddlewareOptions<string>
+                {
+                    Client = Uncached(handler),
+                    AllowBots = true,
+                    BlockCondition = [new Condition { ["is_vpn"] = true }],
+                    OnWarn = _ => { },
+                },
+                address => address);
+
+            var lookup = await core.EvaluateAsync(ip, agent);
+
+            Assert.True(lookup!.Blocked, $"{agent.Length} characters passed: {lookup.Error?.Message}");
+            Assert.Equal(c.GetProperty("expect").GetProperty("requests").GetInt32(), handler.Calls.Count);
+            var sent = Assert.Single(seen);
+            Assert.Equal(sentBytes, Encoding.UTF8.GetByteCount(sent));
+            Assert.StartsWith(sent, agent, StringComparison.Ordinal);
+            Assert.DoesNotContain('\uFFFD', sent);
+        }
+    }
+
+    [Fact]
     public async Task TheCorpusZonedAddressIsNamedWithoutItsZone()
     {
         var zoned = Middleware.GetProperty("bogonWarning").GetProperty("zoned");
