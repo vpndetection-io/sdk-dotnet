@@ -364,7 +364,7 @@ public class CappedAnswerTests
         Assert.Equal(expect.GetProperty("failOpen").GetProperty("passes").GetBoolean(), !passed!.Blocked);
         Assert.Equal(!expect.GetProperty("failOpen").GetProperty("attached").GetBoolean(), passed.Result is null);
         Assert.Equal(expect.GetProperty("failClosed").GetProperty("passes").GetBoolean(), !refused!.Blocked);
-        Assert.Equal(expect.GetProperty("log").GetProperty("names").GetString(), "quota_exceeded");
+        Assert.Equal("quota_exceeded", expect.GetProperty("log").GetProperty("names").GetString());
         Assert.Equal(2, logged.Count);
         Assert.All(logged, line => Assert.Contains(expect.GetProperty("log").GetProperty("names").GetString()!, line));
     }
