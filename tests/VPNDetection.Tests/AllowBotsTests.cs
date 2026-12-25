@@ -438,4 +438,85 @@ public class AllowBotsTests
         Assert.Null(origin.Agents[^1]);
         Assert.True(past!.Blocked);
     }
+
+    // An answer to a lookup sent without the agent carries no verdict, as on a plan that serves none,
+    // so the lookup says which it was.
+    [Fact]
+    public async Task AnAgentPastTheBoundIsSaidToBeWithheldEvenFromAVouchedAddress()
+    {
+        foreach (var vouched in new[] { false, true })
+        {
+            var core = CoreFor(new Origin(new(), any: "verified", vouched: vouched), allowBots: true, condition: IsBot);
+
+            var said = new List<bool>();
+            foreach (var n in new[] { 1, 2, 3, 4, 5, 1 })
+            {
+                said.Add((await core.EvaluateAsync(new Req(Peer), Crawler(n)))!.AgentWithheld);
+            }
+
+            Assert.Equal(new[] { false, false, false, false, true, false }, said);
+        }
+    }
+
+    [Fact]
+    public async Task ANameCutOffTheAgentIsSaidToBeWithheldAndOneKeptIsNot()
+    {
+        var origin = new Origin(new(), any: "verified");
+        var core = CoreFor(origin, allowBots: true, condition: IsBot);
+
+        var cut = await core.EvaluateAsync(new Req(Peer), new string('a', 1100) + " Googlebot/2.1");
+        Assert.True(cut!.AgentWithheld);
+        Assert.True(cut.Blocked, "no verdict came back, so nothing lets it through");
+
+        var across = await core.EvaluateAsync(new Req(Peer), new string('a', 1020) + " Googlebot/2.1");
+        Assert.True(across!.AgentWithheld, "cut through the name");
+
+        var kept = await core.EvaluateAsync(new Req(Peer), "Googlebot/2.1 " + new string('a', 1100));
+        Assert.False(kept!.AgentWithheld, "cut, but its name is sent");
+
+        Assert.Equal(new string?[] { null, null, "Googlebot/2.1 " + new string('a', 1010) }, origin.Agents);
+    }
+
+    [Fact]
+    public async Task AFailedLookupStillSaysItsAgentWasWithheld()
+    {
+        var handler = new StubHandler(_ => StubHandler.Json(new Route("""{"error":"down"}""", 500)));
+        var core = new Core<Req>(
+            new MiddlewareOptions<Req>
+            {
+                Client = Stub.Client(handler, new VpnDetectionClientOptions { Retries = 0 }),
+                AllowBots = true,
+                OnWarn = _ => { },
+            },
+            request => request.Ip);
+
+        var lookup = await core.EvaluateAsync(new Req(Peer), new string('a', 1100) + " Googlebot/2.1");
+
+        Assert.NotNull(lookup!.Error);
+        Assert.True(lookup.AgentWithheld);
+    }
+
+    [Fact]
+    public async Task NothingIsSaidToBeWithheldWhereThereWasNothingToSend()
+    {
+        var cut = new string('a', 1100) + " Googlebot/2.1";
+        foreach (var (why, allowBots, ip, agent) in new (string, bool, string, string?)[]
+        {
+            ("a browser", true, Peer, Chrome),
+            ("a long browser agent", true, Peer, Chrome + new string('a', 1100)),
+            ("no agent", true, Peer, null),
+            ("a private address, a cut name", true, "10.0.0.7", cut),
+            ("a private address", true, "10.0.0.7", Crawler(1)),
+            ("no address at all", true, "unknown", cut),
+            ("allowBots off, a cut name", false, Peer, cut),
+            ("allowBots off", false, Peer, Crawler(1)),
+        })
+        {
+            var core = CoreFor(new Origin(new(), any: "verified"), allowBots, warnings: new());
+
+            var lookup = await core.EvaluateAsync(new Req(ip), agent);
+
+            Assert.False(lookup!.AgentWithheld, why);
+        }
+    }
 }

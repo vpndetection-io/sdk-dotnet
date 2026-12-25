@@ -102,7 +102,8 @@ public class MiddlewareOptions<TRequest>
     /// is sent unless the selector answers a public IP address, with no zone, port or bracket. One
     /// address is looked up with at most <see cref="CrawlerAgents.MaxAgentsPerAddress"/> crawler
     /// agents an hour: past those its lookup sends none, and a request passes as a crawler only
-    /// where the answer's <c>Bot.Verified</c> is true. A <c>user_agent</c> verdict comes only with a
+    /// where the answer's <c>Bot.Verified</c> is true. <see cref="Lookup.AgentWithheld"/> says when a
+    /// crawler's agent was not sent. A <c>user_agent</c> verdict comes only with a
     /// plan that answers it, so on a key whose plan does not nothing is let through and
     /// <see cref="OnMissingField"/> says so once.
     /// A condition naming <c>user_agent</c>
@@ -216,10 +217,14 @@ public sealed class Core<TRequest>
         // looked up with at most MaxAgentsPerAddress of them an hour. Any text but a public address
         // is remembered nowhere and sends none: a visitor who can write the header it is read from
         // would earn four more per spelling or zone, and have each text kept whole.
-        var header = options.AllowBots && userAgent is not null ? CrawlerAgents.Cut(userAgent.Trim()) : null;
+        var whole = options.AllowBots ? userAgent?.Trim() : null;
+        var header = whole is null ? null : CrawlerAgents.Cut(whole);
         var crawler = !string.IsNullOrEmpty(header) && CrawlerAgents.NamesCrawler(header);
-        var address = crawler ? Bogon.PublicAddress(ip) : null;
-        var agent = address is null ? null : AgentsOf().Claim(address, header!);
+        // The cut can take a crawler's name, so the whole agent is read only where it dropped some.
+        var claimed = crawler || (header?.Length < whole?.Length && CrawlerAgents.NamesCrawler(whole));
+        var address = claimed ? Bogon.PublicAddress(ip) : null;
+        var agent = crawler && address is not null ? AgentsOf().Claim(address, header!) : null;
+        var withheld = address is not null && agent is null;
         Result result;
         try
         {
@@ -231,7 +236,7 @@ public sealed class Core<TRequest>
             // A lookup past its quota, a 429 or a capped answer, is a failed one like any other: nothing
             // attached, no condition evaluated, and the log is what says so.
             LogFailure(e);
-            return new Lookup(options.FailClosed, ip, null, e);
+            return new Lookup(options.FailClosed, ip, null, e) { AgentWithheld = withheld };
         }
         if (condition is not null)
         {
@@ -249,7 +254,10 @@ public sealed class Core<TRequest>
             ? result.Bot?.Verified == true
             : result.UserAgent?.Verdict == Verdict.Verified);
         return new Lookup(
-            condition is not null && !verified && Condition.Matches(condition, result), ip, result, null);
+            condition is not null && !verified && Condition.Matches(condition, result), ip, result, null)
+        {
+            AgentWithheld = withheld,
+        };
     }
 
     private AgentMemory AgentsOf()
