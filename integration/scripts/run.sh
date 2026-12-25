@@ -102,18 +102,19 @@ function declaredRange() {
 # that does not exist answers 404, and one with no matching version answers a list nothing survives;
 # both mean the same thing here, so both come back empty.
 function publishedVersions() {
-    local range="$1" low high version
+    local range="$1" low high version all
     low="${range#[}"
     low="${low%%,*}"
     high="${range##*,}"
     high="${high%)}"
     # Not a pipeline: a `while` whose last iteration skips a version exits non-zero, which `set -e`
     # would read as the lookup itself having failed.
+    all="$(allPublishedVersions)" || return 1
     while read -r version ; do
         if [ -n "$version" ] && inRange "$version" "$low" "$high" ; then
             echo "$version"
         fi
-    done < <(allPublishedVersions)
+    done <<< "$all"
     return 0
 }
 
@@ -124,8 +125,22 @@ function publishedVersions() {
 # "\r1.0.0", which the anchored match drops. The gate would then report nothing published forever,
 # which is indistinguishable from the truth before the first release.
 function allPublishedVersions() {
-    local body
-    body="$(curl -fsS "$INDEX" 2>/dev/null || true)"
+    local body status
+    # A 404 alone means no such package. A registry that cannot be asked fails the run, or the suite
+    # would skip as though nothing were published and stay green.
+    body="$(curl -sS -w '\n%{http_code}' "$INDEX")" || {
+        echo "==> FAILED: could not ask ${INDEX}" >&2
+        return 1
+    }
+    status="${body##*$'\n'}"
+    case "$status" in
+        200) body="${body%$'\n'*}" ;;
+        404) return 0 ;;
+        *)
+            echo "==> FAILED: ${INDEX} answered ${status}" >&2
+            return 1
+            ;;
+    esac
     printf '%s' "$body" | tr -d ' \r\n' \
         | sed -n 's/.*"versions":\[\([^]]*\)\].*/\1/p' | tr ',' '\n' | tr -d '"' \
         | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V
