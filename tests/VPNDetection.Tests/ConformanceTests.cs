@@ -23,6 +23,13 @@ public class ConformanceTests
         }
     }
 
+    // .NET's parser takes an empty zone, which is no address.
+    [Theory]
+    [InlineData("fe80::1%")]
+    [InlineData("[fe80::1%]")]
+    [InlineData("::1%")]
+    public void AnEmptyZoneIsNoAddress(string ip) => Assert.False(Bogon.IsBogon(ip));
+
     // The zone names the caller's own interface, so the answer and a batch's key keep the text as
     // passed. The last zone is one .NET's parser refuses, so only the text cut before it answers.
     [Theory]

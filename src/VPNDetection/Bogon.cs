@@ -19,8 +19,8 @@ public static class Bogon
     /// <remarks>
     /// These can never be VPN or proxy infrastructure, so the client answers them itself and they
     /// never cost a request. An IPv6 zone (<c>fe80::1%eth0</c>) is ignored. Anything that is not an
-    /// address at all is false, a bare number (<c>9009</c>) and a short form (<c>10.1</c>) included:
-    /// this is a classification, not a validator.
+    /// address at all is false, a bare number (<c>9009</c>), a short form (<c>10.1</c>) and an empty
+    /// zone (<c>fe80::1%</c>) included: this is a classification, not a validator.
     /// </remarks>
     public static bool IsBogon(string ip)
     {
@@ -28,7 +28,13 @@ public static class Bogon
         {
             return false;
         }
-        ip = Unmapped(Unzoned(ip));
+        ip = Unzoned(ip);
+        // A % that was not cut follows no zone, and .NET's parser takes an empty one.
+        if (ip.Contains('%', StringComparison.Ordinal))
+        {
+            return false;
+        }
+        ip = Unmapped(ip);
         // Routing on the colon rather than on the parsed family: what is left with one is IPv6,
         // the IPv4-compatible ::a.b.c.d included, which stays inside ::/96.
         if (ip.Contains(':', StringComparison.Ordinal))
@@ -93,7 +99,14 @@ public static class Bogon
     /// since it is answered locally under the caller's own text.
     /// </summary>
     internal static string AsLookedUp(string ip)
-        => Unzoned(ip) != ip && IsBogon(ip) ? ip : Unmapped(ip);
+    {
+        // A % that cuts nothing off leaves a text that is no address, so it is not read as one.
+        if (Unzoned(ip) == ip)
+        {
+            return ip.Contains('%', StringComparison.Ordinal) ? ip : Unmapped(ip);
+        }
+        return IsBogon(ip) ? ip : Unmapped(ip);
+    }
 
     // A zone names one of the caller's interfaces and is no part of the address. It is cut from the
     // text, since .NET's parser looks a named one up on this machine. It follows an address holding a
@@ -107,6 +120,10 @@ public static class Bogon
         }
         // .NET also reads [address], port and all, where the zone ends at the bracket.
         var close = ip[0] == '[' ? ip.IndexOf(']', at) : -1;
+        if (close == at + 1)
+        {
+            return ip;
+        }
         return close < 0 ? ip[..at] : ip[..at] + ip[close..];
     }
 
