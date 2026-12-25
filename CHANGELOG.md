@@ -2,6 +2,20 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.2.4 are described by their release commits.
 
+## 7.4.0 - 2026-12-25
+
+### Features
+
+- Middleware: say when a crawler's agent was withheld from the lookup ([`cc191b5`](https://github.com/vpndetection-io/sdk-dotnet/commit/cc191b5983bca1b4362f19f8127b1d36322134f6))
+
+### Fixes
+
+- Lookup: refuse text that is no IP address, with nothing sent ([`2e877ab`](https://github.com/vpndetection-io/sdk-dotnet/commit/2e877abab7b0c2e05b5f5c00f2eb102cb247842d))
+- IsBogon: an address with an empty zone is no address ([`c45ad89`](https://github.com/vpndetection-io/sdk-dotnet/commit/c45ad8951d9fef39676d3a62770756ed7a6d3b79))
+- Report a value too long for a URL as a BadRequest, with nothing sent ([`b65c225`](https://github.com/vpndetection-io/sdk-dotnet/commit/b65c22591cf3dafc0341789dc4a9b9c51f8e738e))
+- Refuse a lookup answer holding null where the API sends none ([`e52aa3c`](https://github.com/vpndetection-io/sdk-dotnet/commit/e52aa3cbd55cee714754318082b9cc6748b8e4b3))
+- Middleware: recognize seven more crawlers ([`b5ee351`](https://github.com/vpndetection-io/sdk-dotnet/commit/b5ee351f57cd3e10bcfb3bc59e5ff786df1d92f6))
+
 ## 7.3.0 - 2026-12-24
 
 ### Features
