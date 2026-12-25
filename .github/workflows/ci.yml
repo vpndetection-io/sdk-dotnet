@@ -27,3 +27,5 @@ jobs:
       - run: dotnet test --no-build -c Release
         env:
           DOTNET_ROLL_FORWARD: ${{ matrix.runtime == 'latest' && 'LatestMajor' || 'LatestPatch' }}
+      - if: matrix.runtime == 'floor'
+        run: dotnet format --no-restore --verify-no-changes

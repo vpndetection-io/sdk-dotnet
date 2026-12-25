@@ -103,8 +103,13 @@ public class RequiredMemberTests
         var seen = new HashSet<Type>();
         var pending = new Stack<Type>(
         [
-            typeof(Response), typeof(Response2), typeof(Response3), typeof(DatabaseMetadata),
-            typeof(LookupResponse), typeof(BatchLookupResponse), typeof(Entitlement),
+            typeof(Response),
+            typeof(Response2),
+            typeof(Response3),
+            typeof(DatabaseMetadata),
+            typeof(LookupResponse),
+            typeof(BatchLookupResponse),
+            typeof(Entitlement),
         ]);
         while (pending.TryPop(out var type))
         {

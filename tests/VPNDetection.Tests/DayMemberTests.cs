@@ -44,8 +44,16 @@ public class DayMemberTests
 
     public static TheoryData<string> NotADay() =>
     [
-        "x", "tomorrow", "monday", "2026-02-30", "2026-11-15T24:00", "2026-11-15T10:00:00Z", "2026-11-15+05",
-        "2026-11-15\n", "٢026-11-15", "2026-11-1٥",
+        "x",
+        "tomorrow",
+        "monday",
+        "2026-02-30",
+        "2026-11-15T24:00",
+        "2026-11-15T10:00:00Z",
+        "2026-11-15+05",
+        "2026-11-15\n",
+        "٢026-11-15",
+        "2026-11-1٥",
     ];
 
     [Theory]
@@ -78,9 +86,18 @@ public class DayMemberTests
         var read = await client.LookupAsync("45.83.91.1");
         string?[] days =
         [
-            read.Bot?.FirstSeen, read.Bot?.LastSeen, read.Ssh?.FirstSeen, read.Ssh?.LastSeen,
-            read.Smtp?.FirstSeen, read.Smtp?.LastSeen, read.Web?[0].FirstSeen, read.Web?[0].LastSeen,
-            read.DnsResolver?.FirstSeen, read.DnsResolver?.LastSeen, read.Bittorrent?.FirstSeen, read.Bittorrent?.LastSeen,
+            read.Bot?.FirstSeen,
+            read.Bot?.LastSeen,
+            read.Ssh?.FirstSeen,
+            read.Ssh?.LastSeen,
+            read.Smtp?.FirstSeen,
+            read.Smtp?.LastSeen,
+            read.Web?[0].FirstSeen,
+            read.Web?[0].LastSeen,
+            read.DnsResolver?.FirstSeen,
+            read.DnsResolver?.LastSeen,
+            read.Bittorrent?.FirstSeen,
+            read.Bittorrent?.LastSeen,
         ];
         Assert.Equal(["2026-08-04", "2026-11-15"], days.Chunk(2).SelectMany(pair => pair).Distinct());
 
