@@ -664,7 +664,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("`UNAUTHORIZED` covers every way a key can fail here: it is missing, wrong, revoked or expired, it lacks the `db.download` permission (Download databases, in the console), or it was sent from an address outside its allowed list. Ask `GET /api/v1/entitlement` with the same key: it names the trouble in words, and when it finds none, the permission is what is missing.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("The key is missing, wrong, revoked or expired, or it lacks the `db.download` permission (Download databases, in the console): each is `UNAUTHORIZED`. Ask `GET /api/v1/entitlement` with the same key: it names the trouble in words, and when it finds none, the permission is what is missing.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -674,7 +674,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("The key was sent over `http://` (`KEY_OVER_HTTP`), which is refused even when the key is good. It has crossed the network in the clear, so rotate it, and use `https://`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("The key is good, but the request came from an address its list, or your organization\'s, leaves out (`IP_NOT_ALLOWED`): add the address your server goes out from. Or the key was sent over `http://` (`KEY_OVER_HTTP`), which is refused whatever the key. It has crossed the network in the clear, so rotate it, and use `https://`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 503)
@@ -819,7 +819,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("`UNAUTHORIZED` covers every way a key can fail here: it is missing, wrong, revoked or expired, it lacks the `db.download` permission (Download databases, in the console), or it was sent from an address outside its allowed list. Ask `GET /api/v1/entitlement` with the same key: it names the trouble in words, and when it finds none, the permission is what is missing.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("The key is missing, wrong, revoked or expired, or it lacks the `db.download` permission (Download databases, in the console): each is `UNAUTHORIZED`. Ask `GET /api/v1/entitlement` with the same key: it names the trouble in words, and when it finds none, the permission is what is missing.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -829,7 +829,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("Your organization has no license for this database (`NOT_LICENSED`), or has one that ended or hasn\'t started (`LICENSE_EXPIRED`). `KEY_OVER_HTTP` is a key sent over `http://`: use `https://`, and rotate the key.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("Your organization has no license for this database (`NOT_LICENSED`), or has one that ended or hasn\'t started (`LICENSE_EXPIRED`). `IP_NOT_ALLOWED` is a good key sent from an address its list, or your organization\'s, leaves out: add the address your server goes out from. `KEY_OVER_HTTP` is a key sent over `http://`: use `https://`, and rotate the key.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 404)
@@ -988,7 +988,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("`UNAUTHORIZED` covers every way a key can fail here: it is missing, wrong, revoked or expired, it lacks the `db.download` permission (Download databases, in the console), or it was sent from an address outside its allowed list. Ask `GET /api/v1/entitlement` with the same key: it names the trouble in words, and when it finds none, the permission is what is missing.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("The key is missing, wrong, revoked or expired, or it lacks the `db.download` permission (Download databases, in the console): each is `UNAUTHORIZED`. Ask `GET /api/v1/entitlement` with the same key: it names the trouble in words, and when it finds none, the permission is what is missing.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -998,7 +998,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("The key was sent over `http://` (`KEY_OVER_HTTP`), which is refused even when the key is good. It has crossed the network in the clear, so rotate it, and use `https://`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("The key is good, but the request came from an address its list, or your organization\'s, leaves out (`IP_NOT_ALLOWED`): add the address your server goes out from. Or the key was sent over `http://` (`KEY_OVER_HTTP`), which is refused whatever the key. It has crossed the network in the clear, so rotate it, and use `https://`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 404)
@@ -1142,7 +1142,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("`UNAUTHORIZED` covers every way a key can fail here: it is missing, wrong, revoked or expired, it lacks the `db.download` permission (Download databases, in the console), or it was sent from an address outside its allowed list. Ask `GET /api/v1/entitlement` with the same key: it names the trouble in words, and when it finds none, the permission is what is missing.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("The key is missing, wrong, revoked or expired, or it lacks the `db.download` permission (Download databases, in the console): each is `UNAUTHORIZED`. Ask `GET /api/v1/entitlement` with the same key: it names the trouble in words, and when it finds none, the permission is what is missing.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -1152,7 +1152,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("Your organization has no license for this database (`NOT_LICENSED`), or has one that ended or hasn\'t started (`LICENSE_EXPIRED`). `KEY_OVER_HTTP` is a key sent over `http://`: use `https://`, and rotate the key.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("Your organization has no license for this database (`NOT_LICENSED`), or has one that ended or hasn\'t started (`LICENSE_EXPIRED`). `IP_NOT_ALLOWED` is a good key sent from an address its list, or your organization\'s, leaves out: add the address your server goes out from. `KEY_OVER_HTTP` is a key sent over `http://`: use `https://`, and rotate the key.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 404)
@@ -1280,7 +1280,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("`UNAUTHORIZED` covers every way a key can fail here: it is missing, wrong, revoked or expired, it lacks the `db.download` permission (Download databases, in the console), or it was sent from an address outside its allowed list. Ask `GET /api/v1/entitlement` with the same key: it names the trouble in words, and when it finds none, the permission is what is missing.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("The key is missing, wrong, revoked or expired, or it lacks the `db.download` permission (Download databases, in the console): each is `UNAUTHORIZED`. Ask `GET /api/v1/entitlement` with the same key: it names the trouble in words, and when it finds none, the permission is what is missing.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 403)
@@ -1290,7 +1290,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<Error>("The key was sent over `http://` (`KEY_OVER_HTTP`), which is refused even when the key is good. It has crossed the network in the clear, so rotate it, and use `https://`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<Error>("The key is good, but the request came from an address its list, or your organization\'s, leaves out (`IP_NOT_ALLOWED`): add the address your server goes out from. Or the key was sent over `http://` (`KEY_OVER_HTTP`), which is refused whatever the key. It has crossed the network in the clear, so rotate it, and use `https://`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 503)
