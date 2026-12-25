@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reflection;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
@@ -652,6 +653,29 @@ internal partial class WireClient
             }
         }
         return value;
+    }
+
+    // The longest URL .NET 8 can build: one character more and `new Uri` throws a raw
+    // UriFormatException, where .NET 10 builds any length.
+    private const int LongestUrl = 65_519;
+
+    // Asked by every generated call before it builds its Uri, so a caller's text too long for one is
+    // this library's own error on every runtime, with nothing sent. The message names what is long
+    // and never quotes it.
+    partial void PrepareRequest(HttpClient client, HttpRequestMessage request, StringBuilder urlBuilder)
+    {
+        if (urlBuilder.Length <= LongestUrl)
+        {
+            return;
+        }
+        // A database call holds the caller's text in its query. Elsewhere the longer half says which
+        // it was, the address in the path or the agent after it.
+        var url = urlBuilder.ToString();
+        var query = url.IndexOf('?', StringComparison.Ordinal);
+        var what = url.Contains("api/v1/database/", StringComparison.Ordinal) ? "database ID or build"
+            : query >= 0 && url.Length - query > query ? "user agent"
+            : "address";
+        throw new VpnDetectionException(ErrorKind.BadRequest, $"the {what} is too long to send");
     }
 
     partial void PrepareRequest(HttpClient client, HttpRequestMessage request, string url)

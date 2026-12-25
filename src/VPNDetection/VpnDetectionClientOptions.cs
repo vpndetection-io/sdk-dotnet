@@ -91,8 +91,10 @@ public sealed class LookupOptions
     /// it names and whether this address bears it out. The answer is cached on the address and the
     /// agent together, apart from the address's plain answer and from another agent's. An empty
     /// agent is none, one longer than the API's 1024 characters is sent as it is, and a bogon is
-    /// answered locally with no verdict. <see cref="VpnDetectionClient.MyEntitlementAsync(LookupOptions?, CancellationToken)"/>
-    /// takes none.
+    /// answered locally with no verdict. One that would put the URL past 65,519 characters once
+    /// escaped (about 22,000 characters where each takes three) fails the call as
+    /// <see cref="ErrorKind.BadRequest"/> with nothing sent.
+    /// <see cref="VpnDetectionClient.MyEntitlementAsync(LookupOptions?, CancellationToken)"/> takes none.
     /// </remarks>
     public string? UserAgent { get; init; }
 }
