@@ -181,8 +181,9 @@ public sealed class VpnDetectionClient : IDisposable
     /// Classify one address.
     /// </summary>
     /// <remarks>
-    /// A bogon is answered locally and never reaches the network. Everything else is served, then
-    /// cached for this instance.
+    /// A bogon is answered locally and never reaches the network. Any other text that is no IP address
+    /// is refused as <see cref="ErrorKind.BadRequest"/> with nothing sent. Everything else is served,
+    /// then cached for this instance.
     /// <para>
     /// A spent quota is a 429 without <c>Retry-After</c>, raised as a
     /// <see cref="VpnDetectionException"/> of kind <see cref="ErrorKind.QuotaExceeded"/> and never
@@ -225,6 +226,13 @@ public sealed class VpnDetectionClient : IDisposable
         if (Bogon.IsBogon(ip))
         {
             return Result.Bogon(ip);
+        }
+        // The address is a path of its own on the API, so other text asks something else: `myip`
+        // answers for the caller's own address. A zone is judged without, and sent for the API to
+        // refuse. The text is never quoted, since a visitor may have written it.
+        if (!Bogon.IsAddress(Bogon.Unzoned(ip)))
+        {
+            throw new VpnDetectionException(ErrorKind.BadRequest, "not a valid IP address");
         }
         ip = Bogon.Canonical(ip);
         var agent = AgentOf(options?.UserAgent);

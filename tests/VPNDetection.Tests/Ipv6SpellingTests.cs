@@ -157,24 +157,24 @@ public class Ipv6SpellingTests
     }
 
     [Fact]
-    public async Task AStringThatIsNoPlainAddressIsSentAsItIs()
+    public async Task AZonedAddressIsSentAsItIsAndOtherTextNotAtAll()
     {
-        string[] asIs =
-        [
-            "[2606:4700:4700:0:0:0:0:1111]",
-            "2606:4700:4700:0:0:0:0:1111%eth0",
-            "2606:4700:4700:0:0:0:0:1111/64",
-            "2606:4700:4700:0:0:0:0:gggg",
-        ];
+        const string Zoned = "2606:4700:4700:0:0:0:0:1111%eth0";
         var origin = new AgentOrigin();
         using var client = Stub.Client(origin, new VpnDetectionClientOptions { Retries = 0 });
 
-        foreach (var ip in asIs)
+        await client.LookupAsync(Zoned);
+        foreach (var text in new[]
         {
-            await client.LookupAsync(ip);
+            "[2606:4700:4700:0:0:0:0:1111]",
+            "2606:4700:4700:0:0:0:0:1111/64",
+            "2606:4700:4700:0:0:0:0:gggg",
+        })
+        {
+            await Assert.ThrowsAsync<VpnDetectionException>(() => client.LookupAsync(text));
         }
 
-        Assert.Equal(asIs, Asked(origin));
+        Assert.Equal([Zoned], Asked(origin));
     }
 
     private sealed record Req(string ForwardedFor);

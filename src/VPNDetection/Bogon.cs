@@ -79,6 +79,14 @@ public static class Bogon
     }
 
     /// <summary>
+    /// Whether a text is an address as the API reads one, which is narrower than .NET's parser: that
+    /// also takes brackets, a port, a zone, <c>8.8.8</c> as 8.8.0.8 and a leading zero as octal.
+    /// </summary>
+    internal static bool IsAddress(string ip)
+        => (ip.Contains(':', StringComparison.Ordinal) ? ip.All(IsAddressChar) : IsDottedQuad(ip))
+            && IPAddress.TryParse(ip, out _);
+
+    /// <summary>
     /// The IPv4 address an IPv4-mapped IPv6 address (<c>::ffff:a.b.c.d</c>, in any spelling)
     /// carries, and any other string as given.
     /// </summary>

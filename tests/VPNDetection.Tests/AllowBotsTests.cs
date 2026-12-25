@@ -418,9 +418,9 @@ public class AllowBotsTests
         var lookup = await core.EvaluateAsync(new Req("9.9.9.9:443"), Googlebot);
 
         Assert.Equal(ErrorKind.BadRequest, lookup!.Error!.Kind);
-        Assert.Equal(400, lookup.Error.StatusCode);
+        Assert.Null(lookup.Error.StatusCode);
         Assert.Equal(failClosed, lookup.Blocked);
-        Assert.Single(handler.Calls);
+        Assert.Empty(handler.Calls);
     }
 
     [Fact]

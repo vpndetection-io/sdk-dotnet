@@ -378,15 +378,14 @@ public class MiddlewareFailureTests
         Assert.Equal(ErrorKind.Network, lookup.Error!.Kind);
     }
 
-    // .NET's parser takes each of these for an address. They are none, so the API is asked, and its
-    // refusal is what tells the caller.
+    // .NET's parser takes each of these for an address. They are none, so the client refuses them.
     [Theory]
     [InlineData("9009")]
     [InlineData("10.1")]
     [InlineData("10.0.1")]
     [InlineData("010.0.0.1")]
     [InlineData("10.0.0.01")]
-    public async Task TextThatIsNoAddressIsSentForTheApiToRefuse(string text)
+    public async Task TextThatIsNoAddressIsRefusedWithNothingSent(string text)
     {
         var handler = StubHandler.Lookups(new Dictionary<string, Route>());
         using var client = Uncached(handler);
@@ -395,7 +394,7 @@ public class MiddlewareFailureTests
         var error = await Assert.ThrowsAsync<VpnDetectionException>(() => client.LookupAsync(text));
 
         Assert.Equal(ErrorKind.BadRequest, error.Kind);
-        Assert.Single(handler.Calls);
+        Assert.Empty(handler.Calls);
     }
 
     // The trimmer keeps the whole library for an app published with PublishTrimmed.
