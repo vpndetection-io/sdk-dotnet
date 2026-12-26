@@ -11,8 +11,9 @@ jobs:
     strategy:
       matrix:
         # The library is always built for net8.0; this varies which runtime LOADS it, so the
-        # matrix covers both the compatibility floor and the current LTS a consumer is likely on.
-        runtime: [floor, latest]
+        # matrix covers the compatibility floor, the current LTS a consumer is likely on and the
+        # newest release, which the last leg alone installs.
+        runtime: [floor, latest, newest]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -20,12 +21,13 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+            ${{ matrix.runtime == 'newest' && '11.0.x' || '' }}
       - run: dotnet restore
       - run: dotnet build --no-restore -c Release
       # LatestPatch keeps `floor` on the newest 8.0.x. `Disable` would ALSO turn off patch
       # roll-forward and demand an exact 8.0.0 that no runner has.
       - run: dotnet test --no-build -c Release
         env:
-          DOTNET_ROLL_FORWARD: ${{ matrix.runtime == 'latest' && 'LatestMajor' || 'LatestPatch' }}
+          DOTNET_ROLL_FORWARD: ${{ matrix.runtime == 'floor' && 'LatestPatch' || 'LatestMajor' }}
       - if: matrix.runtime == 'floor'
         run: dotnet format --no-restore --verify-no-changes
