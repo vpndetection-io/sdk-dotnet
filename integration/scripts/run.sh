@@ -134,14 +134,19 @@ function allPublishedVersions() {
     }
     status="${body##*$'\n'}"
     case "$status" in
-        200) body="${body%$'\n'*}" ;;
+        200) body="$(printf '%s' "${body%$'\n'*}" | tr -d ' \r\n')" ;;
         404) return 0 ;;
         *)
             echo "==> FAILED: ${INDEX} answered ${status}" >&2
             return 1
             ;;
     esac
-    printf '%s' "$body" | tr -d ' \r\n' \
+    # A block page answers 200 too.
+    if [[ "$body" != *'"versions":['* ]] ; then
+        echo "==> FAILED: ${INDEX} answered 200 with no list of versions" >&2
+        return 1
+    fi
+    printf '%s' "$body" \
         | sed -n 's/.*"versions":\[\([^]]*\)\].*/\1/p' | tr ',' '\n' | tr -d '"' \
         | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V
     return 0
