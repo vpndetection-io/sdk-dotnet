@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.2.4 are described by their release commits.
 
+## 7.4.1 - 2026-12-26
+
+### Fixes
+
+- Refuse an answer that serves a member of a detail object as null ([`4b0bce6`](https://github.com/vpndetection-io/sdk-dotnet/commit/4b0bce6d92d738c680c0857b3e53bbdbead7d3bf))
+- Middleware: recognize 8 more crawlers ([`885b45a`](https://github.com/vpndetection-io/sdk-dotnet/commit/885b45a79a83f5ebb220f4664d4ec97564c77483))
+
 ## 7.4.0 - 2026-12-25
 
 ### Features
