@@ -515,10 +515,19 @@ internal partial class WireClient
         [typeof(Asn)] = ["country", "rpki_status"],
     };
 
+    // Every type a lookup's answer is made of. The spec marks no member of any of them nullable.
+    internal static readonly HashSet<Type> LookupTypes =
+    [
+        typeof(LookupResponse), typeof(VpnDetail), typeof(ClassDetail), typeof(ProxyDetail), typeof(IspproxyDetail),
+        typeof(PubproxyDetail), typeof(CarrierDetail), typeof(SatelliteDetail), typeof(SshDetail), typeof(SmtpDetail),
+        typeof(WebDetail), typeof(DnsResolverDetail), typeof(BitTorrentDetail), typeof(BotDetail), typeof(Location),
+        typeof(Asn), typeof(Company), typeof(AbuseContact), typeof(UserAgentVerdict),
+    ];
+
     // The AS's `type`, which the free plan's answer lacks, is optional in the spec and typed as never
     // null. Its public type is nullable and reads null where the wire left it out, so it is not in the
     // table above, and one that is there as null is still no answer this client can read. No member of
-    // a lookup's own is nullable either (RequireAnswerMembers).
+    // a lookup's answer is nullable either (LookupTypes).
     internal static readonly IReadOnlyDictionary<Type, string[]> OptionalNeverNull = new Dictionary<Type, string[]>
     {
         [typeof(Asn)] = ["type"],
@@ -589,10 +598,11 @@ internal partial class WireClient
                 property.Set = (target, value) => setDay(target, value is string text ? Day(text, day) : value);
             }
             var name = property.Name;
-            // The spec marks no member of a lookup's answer nullable, so a null one is refused:
-            // `"vpn":null` read as a plan that serves no detail.
+            // The spec marks no member of a lookup's answer nullable, so a null one is refused at any
+            // depth: `"vpn":null` read as a plan that serves no detail, and `"vpn":{"provider":null}`
+            // as one that serves no provider.
             var absentOnly = neverNull.Contains(name)
-                || (info.Type == typeof(LookupResponse) && !members.Contains(name) && !property.IsExtensionData);
+                || (LookupTypes.Contains(info.Type) && !members.Contains(name) && !property.IsExtensionData);
             if (absentOnly && property.Set is { } served)
             {
                 // A member that is there is read as served, and one that is null or of another type
