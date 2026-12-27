@@ -147,6 +147,19 @@ public sealed class VpnDetectionClient : IDisposable
             "BaseUrl is not an http or https URL with a host", nameof(VpnDetectionClientOptions.BaseUrl));
     }
 
+    // The URL less any `user:password@` before its host.
+    private static string WithoutLogin(string url)
+    {
+        var host = url.IndexOf("://", StringComparison.Ordinal) + 3;
+        if (host < 3)
+        {
+            return url;
+        }
+        var end = url.IndexOfAny(['/', '\\'], host);
+        var at = url[host..(end < 0 ? url.Length : end)].LastIndexOf('@');
+        return at < 0 ? url : url.Remove(host, at + 1);
+    }
+
     private VpnDetectionClient(VpnDetectionClientOptions o, HttpClient? supplied)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(o.Concurrency, 1, nameof(o.Concurrency));
@@ -176,7 +189,7 @@ public sealed class VpnDetectionClient : IDisposable
             ? new MemoryCache(new MemoryCacheOptions { SizeLimit = CacheSizeOf(o.CacheSize), Clock = o.CacheClock })
             : null;
         this.Database = new DatabaseApi(this.wire, http, o.Retries, this.requestTimeout);
-        this.Oauth = new OauthApi(http, baseUrl, o.Retries, this.requestTimeout);
+        this.Oauth = new OauthApi(http, baseUrl, WithoutLogin(baseUrl), o.Retries, this.requestTimeout);
     }
 
     /// <summary>The licensed dataset downloads, for keys that carry the <c>db.download</c> scope.</summary>

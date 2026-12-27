@@ -52,13 +52,16 @@ public sealed class OauthApi
 
     private readonly HttpClient http;
     private readonly string baseUrl;
+    // Where AuthorizationUrl sends a person's browser, which never carries a login.
+    private readonly string browserBaseUrl;
     private readonly int retries;
     private readonly TimeSpan? timeout;
 
-    internal OauthApi(HttpClient http, string baseUrl, int retries, TimeSpan? timeout)
+    internal OauthApi(HttpClient http, string baseUrl, string browserBaseUrl, int retries, TimeSpan? timeout)
     {
         this.http = http;
         this.baseUrl = baseUrl;
+        this.browserBaseUrl = browserBaseUrl;
         this.retries = retries;
         this.timeout = timeout;
     }
@@ -269,7 +272,7 @@ public sealed class OauthApi
                 AppendParameter(query, name, value);
             }
         }
-        return $"{baseUrl}/oauth/authorize?{query}";
+        return $"{browserBaseUrl}/oauth/authorize?{query}";
     }
 
     /// <summary>Exchange the code a sign-in's redirect brought back for tokens, once.</summary>
