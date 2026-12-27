@@ -126,7 +126,7 @@ function publishedVersions() {
 # which is indistinguishable from the truth before the first release.
 function allPublishedVersions() {
     local body status
-    # A 404 alone means no such package. A registry that cannot be asked fails the run, or the suite
+    # A 404 that is no page means no such package. A registry that cannot be asked fails the run, or the suite
     # would skip as though nothing were published and stay green.
     body="$(curl -sS -w '\n%{http_code}' "$INDEX")" || {
         echo "==> FAILED: could not ask ${INDEX}" >&2
@@ -135,7 +135,12 @@ function allPublishedVersions() {
     status="${body##*$'\n'}"
     case "$status" in
         200) body="$(printf '%s' "${body%$'\n'*}" | tr -d ' \r\n')" ;;
-        404) return 0 ;;
+        404)
+            # No such package is a 404 in XML. A page there is not the registry answering.
+            [[ "${body,,}" != *'<html'* ]] && return 0
+            echo "==> FAILED: ${INDEX} answered 404 with an HTML page" >&2
+            return 1
+            ;;
         *)
             echo "==> FAILED: ${INDEX} answered ${status}" >&2
             return 1
