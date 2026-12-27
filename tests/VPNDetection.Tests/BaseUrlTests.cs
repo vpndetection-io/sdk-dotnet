@@ -81,6 +81,8 @@ public class BaseUrlTests
     [InlineData("http://SECRET@origin.test/prefix", "http://origin.test/prefix/oauth/authorize?")]
     [InlineData("https://user:SE CRET@api.vpndetection.io", "https://api.vpndetection.io/oauth/authorize?")]
     [InlineData("https://origin.test/a@b", "https://origin.test/a@b/oauth/authorize?")]
+    [InlineData(@"https:\\user:SECRET@origin.test", "https://origin.test/oauth/authorize?")]
+    [InlineData(@"http:/\SECRET@origin.test/prefix", "http://origin.test/prefix/oauth/authorize?")]
     public void ALoginInTheBaseUrlStaysOutOfTheAuthorizationUrl(string baseUrl, string starts)
     {
         using var client = new VpnDetectionClient(new VpnDetectionClientOptions { BaseUrl = baseUrl });
@@ -88,6 +90,7 @@ public class BaseUrlTests
         var url = client.Oauth.AuthorizationUrl("id", "http://127.0.0.1/callback", client.Oauth.CreatePkce().Challenge);
 
         Assert.StartsWith(starts, url, StringComparison.Ordinal);
+        Assert.DoesNotContain("SECRET", url, StringComparison.Ordinal);
     }
 
     // A relative one is the borrowed client's to resolve, but not with a fragment in it.
