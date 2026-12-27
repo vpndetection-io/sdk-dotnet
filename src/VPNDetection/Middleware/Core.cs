@@ -76,8 +76,8 @@ public class MiddlewareOptions<TRequest>
 
     /// <summary>
     /// Where errors go: a lookup past its quota, and one whose key is refused
-    /// (<c>unauthorized</c> or <c>forbidden</c>), each at most once a minute per middleware
-    /// instance. Defaults to Console.Error.
+    /// (<c>unauthorized</c> or <c>forbidden</c>) or whose base URL is wrong (a <c>404</c>), each at most
+    /// once a minute per middleware instance. Defaults to Console.Error.
     /// </summary>
     /// <remarks>
     /// A key past its quota is answered with a 429 <c>quota_exceeded</c> and no answer, and a lookup
@@ -86,7 +86,8 @@ public class MiddlewareOptions<TRequest>
     /// failed lookup: the request passes with nothing attached (<see cref="FailClosed"/>
     /// refuses it), so this line is how you learn that your protection has stopped. A lookup that
     /// failed for a passing reason is a warning instead (<see cref="OnWarn"/>), and a
-    /// <c>bad_request</c> is logged nowhere, since a visitor can cause one.
+    /// <c>bad_request</c> is logged nowhere, since a visitor can cause one, save a <c>404</c>: the
+    /// API answers no address with one, so the base URL is wrong and it goes here.
     /// </remarks>
     public Action<string>? OnError { get; set; }
 
@@ -298,7 +299,8 @@ public sealed class Core<TRequest>
     }
 
     // A failed lookup passes the request with nothing attached, so without a line a site whose key was
-    // revoked runs unchecked and nothing says so. A bad_request says nothing: a visitor can cause one.
+    // revoked runs unchecked and nothing says so. A bad_request says nothing, since a visitor can cause
+    // one, but for a 404.
     // Neither of the last two lines holds any text of the answer or of the request.
     private void LogFailure(VpnDetectionException error)
     {
@@ -312,6 +314,11 @@ public sealed class Core<TRequest>
             case ErrorKind.Unauthorized or ErrorKind.Forbidden when Due(ref refusedLoggedAt):
                 var refusal = error.Kind == ErrorKind.Unauthorized ? "unauthorized" : "forbidden";
                 Error($"lookup failed with {refusal}: check the API key. {Outcome()}");
+                break;
+            // No address is answered with a 404, so the path the client asked is not the API's.
+            case ErrorKind.BadRequest when error.StatusCode == 404 && Due(ref refusedLoggedAt):
+                Error("lookup failed with bad_request: the API answered 404, which it never does for an "
+                    + $"address, so check the base URL. {Outcome()}");
                 break;
             case ErrorKind.Network or ErrorKind.ServerError or ErrorKind.RateLimited when Due(ref failedLoggedAt):
                 var kind = error.Kind switch
