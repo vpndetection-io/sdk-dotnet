@@ -86,8 +86,9 @@ public class MiddlewareOptions<TRequest>
     /// failed lookup: the request passes with nothing attached (<see cref="FailClosed"/>
     /// refuses it), so this line is how you learn that your protection has stopped. A lookup that
     /// failed for a passing reason is a warning instead (<see cref="OnWarn"/>), and a
-    /// <c>bad_request</c> is logged nowhere, since a visitor can cause one, save a <c>404</c>: the
-    /// API answers no address with one, so the base URL is wrong and it goes here.
+    /// <c>bad_request</c> is logged nowhere, since a visitor can cause one, save a <c>404</c> to an
+    /// address with no IPv6 zone: the API answers no address with one, so the base URL is wrong and it
+    /// goes here.
     /// </remarks>
     public Action<string>? OnError { get; set; }
 
@@ -238,7 +239,8 @@ public sealed class Core<TRequest>
         {
             // A lookup past its quota, a 429 or a capped answer, is a failed one like any other: nothing
             // attached, no condition evaluated, and the log is what says so.
-            LogFailure(e);
+            // Zoned as sent: a mapped address goes without its zone.
+            LogFailure(e, zoned: Bogon.AsLookedUp(ip).Contains('%', StringComparison.Ordinal));
             return new Lookup(options.FailClosed, ip, null, e) { AgentWithheld = withheld };
         }
         if (condition is not null)
@@ -304,7 +306,7 @@ public sealed class Core<TRequest>
     // revoked runs unchecked and nothing says so. A bad_request says nothing, since a visitor can cause
     // one, but for a 404.
     // Neither of the last two lines holds any text of the answer or of the request.
-    private void LogFailure(VpnDetectionException error)
+    private void LogFailure(VpnDetectionException error, bool zoned)
     {
         switch (error.Kind)
         {
@@ -317,8 +319,9 @@ public sealed class Core<TRequest>
                 var refusal = error.Kind == ErrorKind.Unauthorized ? "unauthorized" : "forbidden";
                 Error($"lookup failed with {refusal}: check the API key. {Outcome()}");
                 break;
-            // No address is answered with a 404, so the path the client asked is not the API's.
-            case ErrorKind.BadRequest when error.StatusCode == 404 && Due(ref refusedLoggedAt):
+            // No address is answered with a 404, so the path the client asked is not the API's. A
+            // zone is free text a visitor may write, and a gateway may answer such a path 404.
+            case ErrorKind.BadRequest when error.StatusCode == 404 && !zoned && Due(ref refusedLoggedAt):
                 Error("lookup failed with bad_request: the API answered 404, which it never does for an "
                     + $"address, so check the base URL. {Outcome()}");
                 break;

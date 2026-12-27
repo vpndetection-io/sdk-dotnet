@@ -83,6 +83,35 @@ public class MiddlewareFailureTests
         }
     }
 
+    // A zoned address is sent with its zone, free text a visitor may write, so its 404 is said
+    // nowhere and does not spend the minute of the line a wrong base URL raises.
+    [Fact]
+    public async Task A404ToAZonedAddressIsSaidNowhere()
+    {
+        const string Address = "2606:4700:4700::1111";
+        var errors = new List<string>();
+        var warnings = new List<string>();
+        var core = new Core<string>(
+            new MiddlewareOptions<string>
+            {
+                Client = Uncached(Answering(404, """{"error":"not found"}""")),
+                OnError = errors.Add,
+                OnWarn = warnings.Add,
+            },
+            address => address);
+
+        var zoned = await core.EvaluateAsync(Address + "%x/y");
+
+        Assert.Equal(404, Assert.IsType<VpnDetectionException>(zoned!.Error).StatusCode);
+        Assert.Empty(errors);
+        Assert.Empty(warnings);
+
+        await core.EvaluateAsync(Address);
+
+        Assert.Single(errors);
+        Assert.Empty(warnings);
+    }
+
     [Fact]
     public async Task EachFailedLookupTheCorpusNamesIsToldOnceAMinuteAtItsLevel()
     {
