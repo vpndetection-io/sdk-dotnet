@@ -7,7 +7,7 @@ What each release changed for you, newest first. Each line is a commit's summary
 ### Fixes
 
 - Middleware: recognize 4 more crawlers ([`858947d`](https://github.com/vpndetection-io/sdk-dotnet/commit/858947d1a1fe92b67d3c611f07524fd1deb66867))
-- Middleware: log a wrong base URL, which answers every lookup with a 404 ([`0c71388`](https://github.com/vpndetection-io/sdk-dotnet/commit/0c71388cdb9a081cfaf3266b6ee0f6f9b0da6024))
+- Middleware: log a wrong base URL, which answers every lookup with a 404 ([`0c71388`](https://github.com/vpndetection-io/sdk-dotnet/commit/0c71388cdb9a081cfaf3266b6ee0f6f9b0da6024), [`737e501`](https://github.com/vpndetection-io/sdk-dotnet/commit/737e501d0c1514f81eff77e70d06d332f772e4b9))
 - AllowBots: stop reading a very long User-Agent for a crawler's name ([`14d7a8d`](https://github.com/vpndetection-io/sdk-dotnet/commit/14d7a8d950506d58b322011b1855aaf1a8accc67))
 - Downloads: report a link that cannot be fetched as VpnDetectionException ([`ec0a31f`](https://github.com/vpndetection-io/sdk-dotnet/commit/ec0a31f045402235b3204bda144483eddd6a766c))
 - Read a well-formed answer under any 2xx, not the documented 200 alone ([`8695d76`](https://github.com/vpndetection-io/sdk-dotnet/commit/8695d7646c7c9055f14bba50d9209e2e92d2b627))
