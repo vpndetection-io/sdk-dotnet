@@ -115,17 +115,45 @@ public sealed class VpnDetectionClient : IDisposable
         return trimmed;
     }
 
+    // A base URL .NET builds no request from failed every call with a raw UriFormatException,
+    // InvalidOperationException or NotSupportedException, so it is refused as the client is built,
+    // in words that leave it out, since it may hold a login. A borrowed HttpClient may resolve a
+    // relative one against its BaseAddress, or send a scheme its handler knows, so both stay.
+    private static string BaseUrlOf(string? configured, HttpClient? borrowed)
+    {
+        ArgumentNullException.ThrowIfNull(configured, nameof(VpnDetectionClientOptions.BaseUrl));
+        // Every path is appended after a `/`, so a second trailing slash doubled into it, and
+        // `//api/...` is another path, which prod answers with a redirect. All of them are dropped here,
+        // once, for the generated calls and OAuth alike.
+        var baseUrl = configured.TrimEnd('/');
+        var path = baseUrl + "/";
+        // Appended to a query or a fragment, a path becomes part of it, and no call reaches the API.
+        if (baseUrl.IndexOfAny(['?', '#']) >= 0)
+        {
+            throw new ArgumentException(
+                "BaseUrl holds a query or a fragment", nameof(VpnDetectionClientOptions.BaseUrl));
+        }
+        if (borrowed?.BaseAddress is not null && !path.Contains("://", StringComparison.Ordinal)
+            && (path.StartsWith('/') || !Uri.TryCreate(path, UriKind.Absolute, out _)))
+        {
+            return baseUrl;
+        }
+        if (Uri.TryCreate(path, UriKind.Absolute, out var url) && url.Host.Length > 0
+            && (borrowed is not null || url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps))
+        {
+            return baseUrl;
+        }
+        throw new ArgumentException(
+            "BaseUrl is not an http or https URL with a host", nameof(VpnDetectionClientOptions.BaseUrl));
+    }
+
     private VpnDetectionClient(VpnDetectionClientOptions o, HttpClient? supplied)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(o.Concurrency, 1, nameof(o.Concurrency));
         ArgumentOutOfRangeException.ThrowIfNegative(o.Retries, nameof(o.Retries));
         Wire.CheckTimeout(o.RequestTimeout, nameof(o.RequestTimeout));
-        // Every path is appended after a `/`, so a second trailing slash doubled into it, and
-        // `//api/...` is another path, which prod answers with a redirect. All of them are dropped here,
-        // once, for the generated calls and OAuth alike.
-        var baseUrl = o.BaseUrl.TrimEnd('/');
-
         var http = supplied ?? o.HttpClient;
+        var baseUrl = BaseUrlOf(o.BaseUrl, http);
         if (http is null)
         {
             // Redirects OFF: unlike the JDK's client, .NET's follows them by default, and the

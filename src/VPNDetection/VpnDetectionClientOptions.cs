@@ -15,6 +15,8 @@ public sealed class VpnDetectionClientOptions
     /// <remarks>
     /// This is the only place the base URL is read. A borrowed <see cref="HttpClient"/>'s
     /// <see cref="HttpClient.BaseAddress"/> is ignored, because the request path is built here.
+    /// One that is no <c>http</c> or <c>https</c> URL with a host, or that holds a query or a
+    /// fragment, is an <see cref="ArgumentException"/> from the constructor.
     /// </remarks>
     public string BaseUrl { get; set; } = VpnDetectionClient.DefaultBaseUrl;
 
