@@ -2,6 +2,18 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.2.4 are described by their release commits.
 
+## 7.4.2 - 2026-12-27
+
+### Fixes
+
+- Middleware: recognize 4 more crawlers ([`858947d`](https://github.com/vpndetection-io/sdk-dotnet/commit/858947d1a1fe92b67d3c611f07524fd1deb66867))
+- Middleware: log a wrong base URL, which answers every lookup with a 404 ([`0c71388`](https://github.com/vpndetection-io/sdk-dotnet/commit/0c71388cdb9a081cfaf3266b6ee0f6f9b0da6024))
+- AllowBots: stop reading a very long User-Agent for a crawler's name ([`14d7a8d`](https://github.com/vpndetection-io/sdk-dotnet/commit/14d7a8d950506d58b322011b1855aaf1a8accc67))
+- Downloads: report a link that cannot be fetched as VpnDetectionException ([`ec0a31f`](https://github.com/vpndetection-io/sdk-dotnet/commit/ec0a31f045402235b3204bda144483eddd6a766c))
+- Read a well-formed answer under any 2xx, not the documented 200 alone ([`8695d76`](https://github.com/vpndetection-io/sdk-dotnet/commit/8695d7646c7c9055f14bba50d9209e2e92d2b627))
+- Refuse a BaseUrl no request can be built from, or with a query or fragment ([`06b1925`](https://github.com/vpndetection-io/sdk-dotnet/commit/06b192555f36f80805e473b17b801edcd94aa3a3))
+- AuthorizationUrl: leave out a user and password held in the base URL ([`f66ec5c`](https://github.com/vpndetection-io/sdk-dotnet/commit/f66ec5c92dbdda43c53442319efdc2c20b7bc529), [`221a3fd`](https://github.com/vpndetection-io/sdk-dotnet/commit/221a3fd6857fb5b65f3763d0fd0d0826ed22c74c))
+
 ## 7.4.1 - 2026-12-26
 
 ### Fixes
