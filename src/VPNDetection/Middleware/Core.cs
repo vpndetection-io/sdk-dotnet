@@ -222,7 +222,9 @@ public sealed class Core<TRequest>
         var header = whole is null ? null : CrawlerAgents.Cut(whole);
         var crawler = !string.IsNullOrEmpty(header) && CrawlerAgents.NamesCrawler(header);
         // The cut can take a crawler's name, so the whole agent is read only where it dropped some.
-        var claimed = crawler || (header?.Length < whole?.Length && CrawlerAgents.NamesCrawler(whole));
+        // It is read only so far, since a visitor chooses its length.
+        var claimed = crawler || (header?.Length < whole?.Length
+            && (whole.Length > MaxNameScanChars || CrawlerAgents.NamesCrawler(whole)));
         var address = claimed ? Bogon.PublicAddress(ip) : null;
         var agent = crawler && address is not null ? AgentsOf().Claim(address, header!) : null;
         var withheld = address is not null && agent is null;
@@ -376,6 +378,10 @@ public sealed class Core<TRequest>
     }
 
     private static readonly TimeSpan LogEvery = TimeSpan.FromMinutes(1);
+
+    // The most of an agent read for a crawler's name the cut dropped. A longer one counts as naming
+    // one, since a name can be padded past any bound.
+    private const int MaxNameScanChars = 16 * 1024;
 
     // A misconfiguration is the same on every request, so saying so once is a warning and saying
     // so a million times is an outage of its own. A message holding what a visitor wrote is keyed on

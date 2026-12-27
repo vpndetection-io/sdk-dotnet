@@ -489,6 +489,24 @@ public class AllowBotsTests
         Assert.Equal(new string?[] { null, null, "Googlebot/2.1 " + new string('a', 1010) }, origin.Agents);
     }
 
+    // The whole agent is read for a name the cut dropped only so far, since a visitor chooses its
+    // length, and one past that counts as naming a crawler.
+    [Fact]
+    public async Task AnAgentTooLongToBeReadForANameCountsAsNamingOne()
+    {
+        var origin = new Origin(new(), any: "verified");
+        var core = CoreFor(origin, allowBots: true, condition: IsBot);
+
+        var read = await core.EvaluateAsync(new Req(Peer), new string('a', 16 * 1024));
+        Assert.False(read!.AgentWithheld);
+
+        var unread = await core.EvaluateAsync(new Req(Peer), new string('a', 16 * 1024 + 1));
+        Assert.True(unread!.AgentWithheld);
+        Assert.True(unread.Blocked, "no verdict came back, so nothing lets it through");
+
+        Assert.Equal(new string?[] { null, null }, origin.Agents);
+    }
+
     [Fact]
     public async Task AFailedLookupStillSaysItsAgentWasWithheld()
     {
