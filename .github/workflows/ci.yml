@@ -16,12 +16,17 @@ jobs:
         runtime: [floor, latest, newest]
     steps:
       - uses: actions/checkout@v7
+      # A directory of the job's own, so a leg has the versions it names and none the runner came
+      # with: LatestMajor loaded the runner's .NET 11 on every leg but the floor.
       - uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
           dotnet-version: |
             8.0.x
             10.0.x
             ${{ matrix.runtime == 'newest' && '11.0.x' || '' }}
+      - run: dotnet --list-runtimes
       - run: dotnet restore
       - run: dotnet build --no-restore -c Release
       # LatestPatch keeps `floor` on the newest 8.0.x. `Disable` would ALSO turn off patch
