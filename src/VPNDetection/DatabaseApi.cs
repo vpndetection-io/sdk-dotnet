@@ -129,6 +129,12 @@ public sealed class DatabaseApi
                     throw new ClassifiedException(new VpnDetectionException(
                         ErrorKind.ServerError, "the API redirected without a Location header", 302, null, e));
                 }
+                if (!IsWholeLink(location))
+                {
+                    // No cause and no link in the message, since a link is signed.
+                    throw new ClassifiedException(new VpnDetectionException(
+                        ErrorKind.ServerError, "the API answered with a download link that cannot be fetched", 302));
+                }
                 return location;
             }
             // ProcessResponse refuses a 2xx from the link; anything else reaching here is no link
@@ -264,14 +270,6 @@ public sealed class DatabaseApi
         string id, DatabaseFormat format, DownloadOptions? options, CancellationToken cancellationToken)
     {
         var url = await DownloadUrlAsync(id, format, options, cancellationToken).ConfigureAwait(false);
-        // Judged before anything is asked, so what the HttpClient and its handlers raise stays
-        // theirs. It is the server's link, so the server's fault, and neither the message nor a
-        // cause quotes it, since it is signed.
-        if (!Fetchable(url))
-        {
-            throw new VpnDetectionException(
-                ErrorKind.ServerError, "the API answered with a download link that cannot be fetched", 302);
-        }
         return await Wire.ExecuteAsync(retries, timeout, async ct =>
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -301,13 +299,14 @@ public sealed class DatabaseApi
         }, cancellationToken).ConfigureAwait(false);
     }
 
-    // An http or https URL, or a relative one a borrowed HttpClient resolves against its
-    // BaseAddress. A port past 65535 or a bad host does not parse at all.
-    private bool Fetchable(string url)
-        => Uri.TryCreate(url, UriKind.RelativeOrAbsolute, out var link)
-            && (link.IsAbsoluteUri
-                ? link.Scheme == Uri.UriSchemeHttp || link.Scheme == Uri.UriSchemeHttps
-                : transfer.BaseAddress is not null);
+    // `http://host...` or `https://host...` and nothing less. The text is asked first, since .NET
+    // reads `/x` as a file URI and repairs `http:\\host`; a port past 65535 or a bad host does not
+    // parse at all.
+    private static bool IsWholeLink(string url)
+        => (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+                || url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            && Uri.TryCreate(url, UriKind.Absolute, out var link)
+            && link.Host.Length > 0;
 
     private static async Task<long> CopyAsync(
         HttpResponseMessage response, Stream destination, CancellationToken cancellationToken)

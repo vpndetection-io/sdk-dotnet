@@ -43,6 +43,44 @@ public class DownloadLinkTests
         Assert.False(File.Exists(path + ".part"));
     }
 
+    // Only a whole http or https link is handed back: anything less is an answer the client cannot
+    // read, retried as an empty one is, and never quoted.
+    [Theory]
+    [InlineData("/dl/x?" + Signature)]
+    [InlineData("//storage.test/x?" + Signature)]
+    [InlineData("x?" + Signature)]
+    [InlineData("http:///x?" + Signature)]
+    [InlineData("http:/storage.test/x?" + Signature)]
+    [InlineData("http:\\\\storage.test\\x?" + Signature)]
+    [InlineData("file:///x?" + Signature)]
+    [InlineData("ftp://storage.test/x?" + Signature)]
+    [InlineData("http://storage.test:99999/x?" + Signature)]
+    public async Task ALinkThatIsNoWholeUrlIsNeverHandedBack(string link)
+    {
+        var handler = new StubHandler(_ => StubHandler.Json(
+            new Route("", 302, new Dictionary<string, string> { ["Location"] = link })));
+        using var client = Stub.Client(handler, new VpnDetectionClientOptions { Retries = 1 });
+
+        var error = await Assert.ThrowsAsync<VpnDetectionException>(
+            () => client.Database.DownloadUrlAsync("bogon_ip_v1", DatabaseFormat.Csvgz));
+
+        Assert.Equal(ErrorKind.ServerError, error.Kind);
+        Assert.Equal(302, error.StatusCode);
+        Assert.True(error.Retryable);
+        Assert.Equal(2, handler.Calls.Count);
+        Assert.DoesNotContain("5ec2e7", error.ToString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("http://storage.test/x?" + Signature)]
+    [InlineData("HTTPS://storage.test/x?" + Signature)]
+    public async Task AWholeLinkIsHandedBackAsServed(string link)
+    {
+        using var client = Client(link);
+
+        Assert.Equal(link, await client.Database.DownloadUrlAsync("bogon_ip_v1", DatabaseFormat.Csvgz));
+    }
+
     // The transport's own error for a port nothing listens on names the host, never the query.
     [Fact]
     public async Task AClosedPortIsANetworkErrorThatLeavesOutTheLink()
