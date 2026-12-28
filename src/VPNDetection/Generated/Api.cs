@@ -504,6 +504,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
+                            objectResponse_.Object.Status = status_;
                             return objectResponse_.Object;
                         }
                         else
@@ -3855,12 +3856,12 @@ namespace VPNDetection
     {
 
         /// <summary>
-        /// <summary>
         /// How the address matched, on `resproxy` and `mobproxy` alone. With `address`, this exact address was in the proxy network in the last 90 days. With `block`, another address in the same home's or phone's block (its IPv6 /64) was, in the last 7 days, and the other fields describe that block over those 7 days. An IPv4 address only ever matches as `address`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("match")]
         public ProxyDetailMatch? Match { get; set; } = default!;
 
+        /// <summary>
         /// The proxy network's ID. When several had the address, this is the one that had it on the most days. It is empty when we can't say which it was.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("provider")]
@@ -6699,7 +6700,6 @@ namespace VPNDetection
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     [System.Text.Json.Serialization.JsonConverter(typeof(VocabularyConverter<ProxyDetailMatch>))]
     public sealed class ProxyDetailMatch : System.IEquatable<ProxyDetailMatch>, IVocabulary<ProxyDetailMatch>
     {
@@ -6743,6 +6743,7 @@ namespace VPNDetection
         static ProxyDetailMatch IVocabulary<ProxyDetailMatch>.Of(string value) => new(value);
     }
 
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     [System.Text.Json.Serialization.JsonConverter(typeof(VocabularyConverter<IspproxyDetailConfidence>))]
     public sealed class IspproxyDetailConfidence : System.IEquatable<IspproxyDetailConfidence>, IVocabulary<IspproxyDetailConfidence>
     {

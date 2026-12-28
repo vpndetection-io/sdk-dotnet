@@ -425,6 +425,12 @@ internal sealed class ClassifiedException(VpnDetectionException failure)
     internal VpnDetectionException Failure { get; } = failure;
 }
 
+public partial class BatchLookupResponse
+{
+    /// <summary>The status the answer came with, set as it is read.</summary>
+    internal int Status { get; set; }
+}
+
 // The generated client emits no auth plumbing at all and knows nothing about redirects, so both
 // go on through the two hooks it does leave open.
 internal partial class WireClient

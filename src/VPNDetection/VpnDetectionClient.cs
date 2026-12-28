@@ -774,11 +774,11 @@ public sealed class VpnDetectionClient : IDisposable
             if ((Unreadable(body.Results, ip) ?? Unreadable(body.Errors, ip)) is { } why)
             {
                 answers[key] = BatchResult.Failed(new VpnDetectionException(
-                    ErrorKind.ServerError, $"the batch answer's entry for {ip} could not be read: {why}", 200, null, null));
+                    ErrorKind.ServerError, $"the batch answer's entry for {ip} could not be read: {why}", body.Status, null, null));
                 continue;
             }
             answers[key] = BatchResult.Failed(new VpnDetectionException(
-                ErrorKind.ServerError, $"the batch answer did not include {ip}", 200, null, null));
+                ErrorKind.ServerError, $"the batch answer did not include {ip}", body.Status, null, null));
         }
         return answers;
     }

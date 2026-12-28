@@ -77,6 +77,27 @@ public class AnyStatusTests
         Assert.Equal(status, error.StatusCode);
     }
 
+    // An entry the answer lacks, or holds in a shape this client cannot read, is that address's
+    // error under the status the whole answer came with.
+    [Theory]
+    [InlineData(200)]
+    [InlineData(201)]
+    [InlineData(203)]
+    public async Task ABatchEntryThatCannotBeReadCarriesTheStatusServed(int status)
+    {
+        const string Missing = "1.1.1.1";
+        const string Unreadable = "8.8.8.8";
+        const string UnreadableError = "9.9.9.9";
+        var body = "{\"results\":{\"" + Unreadable + "\":1},\"errors\":{\"" + UnreadableError + "\":1}}";
+        using var client = Stub.Client(
+            new StubHandler(_ => StubHandler.Json(new Route(body, status))),
+            new VpnDetectionClientOptions { Retries = 0 });
+
+        var answers = await client.LookupBatchAsync([Missing, Unreadable, UnreadableError]);
+
+        Assert.All(answers.Values, answer => Assert.Equal(status, answer.Error!.StatusCode));
+    }
+
     private static async Task Batch(VpnDetectionClient client)
     {
         var answers = await client.LookupBatchAsync([Ip]);
