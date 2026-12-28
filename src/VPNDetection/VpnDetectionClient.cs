@@ -1,4 +1,6 @@
+using System.Buffers;
 using System.Collections.Concurrent;
+using System.Text.Json;
 
 using Microsoft.Extensions.Caching.Memory;
 
@@ -21,6 +23,9 @@ public sealed class VpnDetectionClient : IDisposable
     // The most addresses POST /batch takes in one call; a larger batch is sent in chunks of this
     // size.
     private const int BatchMax = 1000;
+
+    // The longest body POST /batch reads: a longer one is refused whole, with a 413.
+    private const int BatchMaxBytes = 3 * 1024 * 1024;
 
     private readonly WireClient wire;
     private readonly HttpClient? ownedHttpClient;
@@ -477,7 +482,7 @@ public sealed class VpnDetectionClient : IDisposable
     /// </summary>
     /// <remarks>
     /// Bogons are answered locally and cached answers are reused; everything else goes to the
-    /// batch endpoint in chunks of up to 1000 addresses, with at most <c>Concurrency</c> chunks in
+    /// batch endpoint in chunks of up to 1000 addresses and 3 MB, with at most <c>Concurrency</c> chunks in
     /// flight. Keyed by address rather than positional, so duplicates in the input collapse to a
     /// single entry and the caller never has to line two lists up. An address that fails carries
     /// its error as its value, so one bad entry cannot lose the rest of the answers: the API reports
@@ -601,14 +606,11 @@ public sealed class VpnDetectionClient : IDisposable
             pending.Add(pair);
         }
 
-        var chunks = new List<List<Pair>>();
-        for (var from = 0; from < pending.Count; from += BatchMax)
-        {
-            chunks.Add(pending.GetRange(from, Math.Min(BatchMax, pending.Count - from)));
-        }
         var retries = options?.Retries ?? this.retries;
         try
         {
+            // Built in here, so nothing thrown while measuring leaves a boarded address waiting.
+            var chunks = ChunksOf(pending);
             // Parallel.ForEachAsync bounds itself, so a per-call concurrency cannot be capped by
             // the client's the way a shared limiter would cap it.
             await Parallel.ForEachAsync(
@@ -648,6 +650,55 @@ public sealed class VpnDetectionClient : IDisposable
         {
             answers[pair.Key] = await AwaitFlightAsync(pair, flight, options, timeout, cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    // The requests a round is sent in, each of at most BatchMax addresses and a body the API
+    // reads, so over-long lines never take the rest down with them. One too long on its own is
+    // sent alone, and the API's 413 is its error. Measured entry by entry, since many enormous
+    // lines serialized together could run past what one array holds.
+    private static List<List<Pair>> ChunksOf(List<Pair> pending)
+    {
+        // A batch's body before any entry is in it.
+        var empty = "{\"ips\":[],\"user_agents\":{}}".Length;
+        var chunks = new List<List<Pair>>();
+        var chunk = new List<Pair>();
+        long bytes = empty;
+        foreach (var pair in pending)
+        {
+            var ip = SentBytes(pair.Ip);
+            // Its text and a comma in `ips`, and the text again beside its agent in `user_agents`.
+            var entry = ip + 1 + (pair.Agent is null ? 0 : ip + SentBytes(pair.Agent) + 2);
+            if (chunk.Count == BatchMax || (chunk.Count > 0 && bytes + entry > BatchMaxBytes))
+            {
+                chunks.Add(chunk);
+                chunk = new List<Pair>();
+                bytes = empty;
+            }
+            chunk.Add(pair);
+            bytes += entry;
+        }
+        if (chunk.Count > 0)
+        {
+            chunks.Add(chunk);
+        }
+        return chunks;
+    }
+
+    // What a string takes in a request body, quoted and escaped by the writer the request's body
+    // goes through. Written directly, since a trimmed app has no reflection-based serialization.
+    // One already longer than any body is not written at all.
+    private static long SentBytes(string text)
+    {
+        if (text.Length > BatchMaxBytes)
+        {
+            return text.Length;
+        }
+        var written = new ArrayBufferWriter<byte>();
+        using (var writer = new Utf8JsonWriter(written))
+        {
+            writer.WriteStringValue(text);
+        }
+        return written.WrittenCount;
     }
 
     // A batch's answer for a pair a lookup was already fetching. Should that lookup be cancelled,

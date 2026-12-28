@@ -152,7 +152,7 @@ foreach (var (ip, answer) in answers)
 
 What you get back is a dictionary in the order of your file, with each address once. If a line is no address, its entry holds the error and the others hold their answers. When your quota runs out halfway, the addresses it didn't reach have an `Error` whose `Kind` is `QuotaExceeded`, so you can save the rest and ask about those later. `GetResultOrThrow()` on an entry is for when you'd rather it threw.
 
-The list can be as long as you like and goes out a thousand addresses at a time. That is for paid plans, though. With a free key every public address comes back as a `BadRequest`, so there you call `LookupAsync` in a loop. `BatchOptions` sets the retries, the timeout and how many requests run at once.
+The list can be as long as you like and goes out a thousand addresses at a time, or fewer where its lines are very long. That is for paid plans, though. With a free key every public address comes back as a `BadRequest`, so there you call `LookupAsync` in a loop. `BatchOptions` sets the retries, the timeout and how many requests run at once.
 
 ## Ask about a crawler
 

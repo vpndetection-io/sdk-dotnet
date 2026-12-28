@@ -38,7 +38,7 @@ public sealed class VpnDetectionClientOptions
     // The cache's clock, which a test moves rather than waits on. Null is the system clock.
     internal Microsoft.Extensions.Internal.ISystemClock? CacheClock { get; set; }
 
-    /// <summary>Concurrent batch requests - chunks of up to 1000 addresses - during a batch. Default 8.</summary>
+    /// <summary>Concurrent batch requests - chunks of up to 1000 addresses and 3 MB - during a batch. Default 8.</summary>
     public int Concurrency { get; set; } = 8;
 
     /// <summary>Retry attempts for a transient failure. Default 2.</summary>
@@ -113,7 +113,7 @@ public sealed class BatchOptions
     /// <summary>Retry attempts for a transient failure, per address.</summary>
     public int? Retries { get; init; }
 
-    /// <summary>Concurrent batch requests - chunks of up to 1000 addresses - for THIS batch only.</summary>
+    /// <summary>Concurrent batch requests - chunks of up to 1000 addresses and 3 MB - for THIS batch only.</summary>
     public int? Concurrency { get; init; }
 
     /// <summary>How long one attempt at one chunk of THIS batch may take before it is abandoned.</summary>
