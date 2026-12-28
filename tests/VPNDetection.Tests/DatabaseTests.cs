@@ -7,9 +7,14 @@ using Xunit;
 
 namespace VPNDetection.Tests;
 
+// Two tests below measure what the whole process allocates, so nothing else may run beside them.
+[CollectionDefinition(nameof(NothingBeside), DisableParallelization = true)]
+public sealed class NothingBeside;
+
 // The database responses nest their payload, and an unwrap at the wrong depth returns nothing
 // against a perfectly healthy API. The Node SDK shipped exactly that in 1.0.x: `checksums` read a
 // top-level `sha256` that is not there.
+[Collection(nameof(NothingBeside))]
 public class DatabaseTests
 {
     private static readonly Dictionary<string, string> Bodies = new()
