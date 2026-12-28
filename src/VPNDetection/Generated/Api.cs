@@ -3447,7 +3447,7 @@ namespace VPNDetection
         public bool? IsBot { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address was in a residential proxy network in the last 90 days. It is usually somebody's home connection, lent to strangers, often without its owner knowing, and by now it may be another household's. Ask for more before you refuse. From the `scale` tier.
+        /// Whether the address was in a residential proxy network in the last 90 days or, for IPv6, whether another address in the same home was in the last 7. It is usually somebody's home connection, lent to strangers, often without its owner knowing, and by now it may be another household's. Ask for more before you refuse. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_resproxy")]
         public bool? IsResproxy { get; set; } = default!;
@@ -3459,7 +3459,7 @@ namespace VPNDetection
         public bool? IsDcproxy { get; set; } = default!;
 
         /// <summary>
-        /// Whether the address was in a mobile proxy network in the last 90 days. Phones share addresses by the thousand, so one phone lent to strangers marks all the others. From the `scale` tier.
+        /// Whether the address was in a mobile proxy network in the last 90 days or, for IPv6, whether another address of the same phone was in the last 7. Phones share IPv4 addresses by the thousand, so one phone lent to strangers marks all the others. From the `scale` tier.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("is_mobproxy")]
         public bool? IsMobproxy { get; set; } = default!;
@@ -3657,7 +3657,7 @@ namespace VPNDetection
         public UserAgentVerdict? UserAgent { get; set; } = default!;
 
         /// <summary>
-        /// Always `false`. A key past its quota gets a `429` and no answer, so there is nothing to test here. The field stays for clients that already read it.
+        /// No longer returned, since a key past its quota gets a `429` and no answer. It is declared only so that code written for it keeps compiling.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cap_reached")]
         public bool? CapReached { get; set; } = default!;
@@ -3848,13 +3848,19 @@ namespace VPNDetection
     }
 
     /// <summary>
-    /// Which proxy network had the address, and how steadily, over the last 90 days. An address in steady use and one that was seen a single time both set the flag, and these numbers tell them apart. The object is `{}` when the flag is `false`, which it becomes 90 days after `last_seen`. On the `max` tier.
+    /// Which proxy network had the address, and how steadily, over the last 90 days. An address in steady use and one that was seen a single time both set the flag, and these numbers tell them apart. An IPv6 address can also match because of its neighbors in the same home or phone: `match` says when, and the numbers are then the whole block's. The object is `{}` when the flag is `false`, which it becomes 90 days after `last_seen`, or 7 when `match` is `block`. On the `max` tier.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ProxyDetail
     {
 
         /// <summary>
+        /// <summary>
+        /// How the address matched, on `resproxy` and `mobproxy` alone. With `address`, this exact address was in the proxy network in the last 90 days. With `block`, another address in the same home's or phone's block (its IPv6 /64) was, in the last 7 days, and the other fields describe that block over those 7 days. An IPv4 address only ever matches as `address`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("match")]
+        public ProxyDetailMatch? Match { get; set; } = default!;
+
         /// The proxy network's ID. When several had the address, this is the one that had it on the most days. It is empty when we can't say which it was.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("provider")]
@@ -3867,31 +3873,31 @@ namespace VPNDetection
         public string? ProviderName { get; set; } = default!;
 
         /// <summary>
-        /// The first of the last 90 days on which a proxy network had the address. It may have had it before that too.
+        /// The first of the last 90 days on which a proxy network had the address. It may have had it before that too. When `match` is `block`, the first of the last 7 days on which one had the block.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("first_seen")]
         public System.DateOnly? FirstSeen { get; set; } = default!;
 
         /// <summary>
-        /// The last day a proxy network had the address, never more than 90 days ago. The longer ago, the likelier that somebody else has the address now.
+        /// The last day a proxy network had the address, never more than 90 days ago. The longer ago, the likelier that somebody else has the address now. When `match` is `block`, the last day one had the block, never more than 7 days ago.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("last_seen")]
         public System.DateOnly? LastSeen { get; set; } = default!;
 
         /// <summary>
-        /// How many times the address turned up in a proxy network over the 90 days.
+        /// How many times the address turned up in a proxy network over the 90 days, or its block over the 7 when `match` is `block`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("hits")]
         public int? Hits { get; set; } = default!;
 
         /// <summary>
-        /// On what share of the 90 days, in percent, the address was in the proxy network that had it the most: `100` is every day, `1` a single one.
+        /// On what share of the 90 days, in percent, the address was in the proxy network that had it the most: `100` is every day, `1` a single one. When `match` is `block`, it is the block's share of the 7 days, so a single day is `14`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("hits_days_pct")]
         public int? HitsDaysPct { get; set; } = default!;
 
         /// <summary>
-        /// How many different proxy networks had the address over the 90 days.
+        /// How many different proxy networks had the address over the 90 days, or its block over the 7 when `match` is `block`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("providers_num")]
         public int? ProvidersNum { get; set; } = default!;
@@ -4233,7 +4239,7 @@ namespace VPNDetection
         public string Kind { get; set; } = default!;
 
         /// <summary>
-        /// `verified`: a bot whose operator vouches for this address, so it is what it says. `spoofed`: it uses the name of a bot whose operator vouches for other addresses, and not for this one. `unverifiable`: a bot, with nothing published to check it against. `not_bot`: it doesn't say it is a bot. A script may not say so either, so read `kind` as well.
+        /// `verified`: a bot whose operator vouches for this address, so it is what it says. `spoofed`: it uses the name of a bot whose operator vouches for other addresses, and not for this one. `unverifiable`: a bot, with nothing published to check it against, or an address that may still be its operator's. `not_bot`: it doesn't say it is a bot. A script may not say so either, so read `kind` as well.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("verdict")]
         public Verdict Verdict { get; set; } = default!;
@@ -6693,6 +6699,50 @@ namespace VPNDetection
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.Text.Json.Serialization.JsonConverter(typeof(VocabularyConverter<ProxyDetailMatch>))]
+    public sealed class ProxyDetailMatch : System.IEquatable<ProxyDetailMatch>, IVocabulary<ProxyDetailMatch>
+    {
+        /// <summary><c>address</c></summary>
+        public static ProxyDetailMatch Address { get; } = new("address");
+
+        /// <summary><c>block</c></summary>
+        public static ProxyDetailMatch Block { get; } = new("block");
+
+        /// <summary>Every value this release was built with, in the spec's order.</summary>
+        public static System.Collections.Generic.IReadOnlyList<ProxyDetailMatch> Known { get; } = [Address, Block];
+
+        /// <summary>A value as the API spells it, one this release was built with or not.</summary>
+        public ProxyDetailMatch(string value)
+        {
+            Value = value ?? throw new System.ArgumentNullException(nameof(value));
+        }
+
+        /// <summary>The value as the API spells it.</summary>
+        public string Value { get; }
+
+        /// <summary>
+        /// Whether this release was built with the value, one of <see cref="Known"/>. A value the API
+        /// added since reads as itself with this false, rather than failing the call.
+        /// </summary>
+        public bool IsKnown => System.Linq.Enumerable.Contains(Known, this);
+
+        public bool Equals(ProxyDetailMatch? other) => other is not null && string.Equals(Value, other.Value, System.StringComparison.Ordinal);
+
+        public override bool Equals(object? obj) => Equals(obj as ProxyDetailMatch);
+
+        public override int GetHashCode() => System.StringComparer.Ordinal.GetHashCode(Value);
+
+        /// <summary>The value as the API spells it.</summary>
+        public override string ToString() => Value;
+
+        public static bool operator ==(ProxyDetailMatch? left, ProxyDetailMatch? right) => left is null ? right is null : left.Equals(right);
+
+        public static bool operator !=(ProxyDetailMatch? left, ProxyDetailMatch? right) => !(left == right);
+
+        static ProxyDetailMatch IVocabulary<ProxyDetailMatch>.Of(string value) => new(value);
+    }
+
     [System.Text.Json.Serialization.JsonConverter(typeof(VocabularyConverter<IspproxyDetailConfidence>))]
     public sealed class IspproxyDetailConfidence : System.IEquatable<IspproxyDetailConfidence>, IVocabulary<IspproxyDetailConfidence>
     {

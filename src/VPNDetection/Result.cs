@@ -299,7 +299,8 @@ public sealed class Result
     public AbuseContact? Abuse => raw.Abuse;
 
     /// <summary>
-    /// <c>false</c> on every answer served today. An answer with <c>true</c> (none is today) never
+    /// No longer returned, and kept until the next major version so that code reading it still
+    /// compiles. An answer with <c>true</c> (none is today) never
     /// reaches a caller as a returned <see cref="Result"/>: the call raises
     /// <see cref="CappedAnswerException"/> carrying it as <see cref="VpnDetectionException.Result"/>.
     /// Null on an answer that does not carry it.

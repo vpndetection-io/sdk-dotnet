@@ -20,6 +20,7 @@ internal static class Staging
 
     private static readonly string[] ProxyKeys =
         { "provider", "provider_name", "first_seen", "last_seen", "hits", "hits_days_pct", "providers_num" };
+    private static readonly string[] MatchKey = { "match" };
 
     internal static readonly IReadOnlyDictionary<string, Detail> Members = new Dictionary<string, Detail>
     {
@@ -28,9 +29,9 @@ internal static class Staging
         ["relay"] = new(ClassKeys, Array.Empty<string>()),
         ["tor"] = new(ClassKeys, Array.Empty<string>()),
         ["cdn"] = new(ClassKeys, Array.Empty<string>()),
-        ["resproxy"] = new(ProxyKeys, Array.Empty<string>()),
+        ["resproxy"] = new(ProxyKeys, MatchKey),
         ["dcproxy"] = new(ProxyKeys, Array.Empty<string>()),
-        ["mobproxy"] = new(ProxyKeys, Array.Empty<string>()),
+        ["mobproxy"] = new(ProxyKeys, MatchKey),
         ["ispproxy"] = new(
             new[] { "provider", "provider_name", "first_seen", "last_seen", "confidence" }, Array.Empty<string>()),
         ["carrier"] = new(new[] { "name", "mcc", "mnc", "country", "confidence" }, Array.Empty<string>()),

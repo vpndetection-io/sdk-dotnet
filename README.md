@@ -51,6 +51,8 @@ Console.WriteLine(await ReviewAsync("77.243.191.195")); // ask: a VPN server in 
 
 All three flags come with a free key, and so do `renter.Location?.CountryName` and `renter.Asn?.Name`. Proxies, servers and the name of the VPN (`renter.Vpn?.ProviderName`) take [a paid plan that answers them](https://vpndetection.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet).
 
+A residential or mobile proxy answer can also say how it matched. When `renter.Resproxy?.Match` is `ProxyDetailMatch.Block`, nobody saw this exact IPv6 address in the network: it was another address in the same home or phone, in the last 7 days. `ProxyDetailMatch.Address` means this address itself.
+
 For a web app there's [middleware for ASP.NET Core](https://docs.vpndetection.io/sdks/aspnet-core?utm_source=readme&utm_medium=referral&utm_campaign=sdk-dotnet), which has the answer ready before your endpoint runs.
 
 ## A `bool?` has a third value

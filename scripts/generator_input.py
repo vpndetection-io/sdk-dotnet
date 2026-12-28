@@ -19,11 +19,9 @@ each must be found exactly where it is expected or the run fails:
   web, DNS resolver and BitTorrent details `format: date`, which would turn
   each from `string?` into `DateOnly?`, so they stay strings. Wire.cs's
   DayMembers still refuses one that is not a calendar day as YYYY-MM-DD.
-- Spec 2026.11.29 keeps `VpnDetail.method`, declared `deprecated` and never
-  returned since 2026-10-20, so that a client typed against it kept compiling.
-  Generated, it would stay a member of the public `VpnDetail`; 7.0.0 drops it,
-  so the copy leaves it out and an answer that somehow carries one lands in
-  `AdditionalProperties`.
+- Spec 2026.12.28 marks the answer's `cap_reached` `deprecated`. Generated, that is an
+  `[Obsolete]` on a public member, which fails the build of anyone who reads it with warnings as
+  errors, so the line is taken out and the member stays as it was until a major.
 
 The AS's `type` and the lookup's `is_vpn`, which the spec no longer requires
 (2026.11.26 and 2026.11.28), are generated as the spec has them: `string?` and
@@ -50,16 +48,15 @@ REQUIRED_KEPT = []
 # (schema, property, line): a line dropped from one property's own block.
 PROPERTY_LINES_DROPPED = [
     ("SatelliteDetail", "asn", "format: int64"),
+    ("LookupResponse", "cap_reached", "deprecated: true"),
 ] + [
     (schema, prop, "format: date")
     for schema in ("BotDetail", "SshDetail", "SmtpDetail", "WebDetail", "DnsResolverDetail", "BitTorrentDetail")
     for prop in ("first_seen", "last_seen")
 ]
 
-# (schema, property): a property dropped, with everything indented under it.
-PROPERTIES_DROPPED = [
-    ("VpnDetail", "method"),
-]
+# (schema, property): a property dropped, with everything indented under it. None is now.
+PROPERTIES_DROPPED = []
 
 SCHEMA_INDENT = " " * 4
 FIELD_INDENT = " " * 6
