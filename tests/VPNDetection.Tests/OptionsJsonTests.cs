@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 using VPNDetection.Middleware;
 
@@ -25,6 +26,21 @@ public class OptionsJsonTests
         var json = JsonSerializer.Serialize(new MiddlewareOptions<string> { ApiKey = Key });
 
         Assert.DoesNotContain("5ec2e7", json, StringComparison.Ordinal);
+    }
+
+    // A source generator drops a converter the app's assembly cannot reach, and writes the key. This
+    // suite sees the library's internals, so only the type's visibility shows it.
+    [Fact]
+    public void TheConverterIsOneAnAppsOwnSerializerCanReach()
+    {
+        foreach (var options in new[] { typeof(VpnDetectionClientOptions), typeof(MiddlewareOptions<string>) })
+        {
+            var converter = options.GetProperty("ApiKey")!
+                .GetCustomAttributes(typeof(JsonConverterAttribute), inherit: true)
+                .Cast<JsonConverterAttribute>().Single().ConverterType!;
+
+            Assert.True(converter.IsVisible, $"{converter.Name} is not public");
+        }
     }
 
     [Fact]
