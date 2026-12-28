@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace VPNDetection;
 
 /// <summary>Settings for a <see cref="VpnDetectionClient"/>. Every one of them has a working default.</summary>
@@ -7,8 +9,10 @@ public sealed class VpnDetectionClientOptions
     /// Your API key: create a free one in the console at https://app.vpndetection.io. A free key
     /// answers the core answer on its organization's quota, and past it each lookup raises
     /// <see cref="ErrorKind.QuotaExceeded"/> until the quota resets. A paid plan answers more
-    /// fields. A batch needs a key on a paid plan.
+    /// fields. A batch needs a key on a paid plan. Serializing these options to JSON writes it as
+    /// null.
     /// </summary>
+    [JsonConverter(typeof(UnwrittenSecretConverter))]
     public string? ApiKey { get; set; }
 
     /// <summary>Where the API lives. Defaults to <see cref="VpnDetectionClient.DefaultBaseUrl"/>.</summary>

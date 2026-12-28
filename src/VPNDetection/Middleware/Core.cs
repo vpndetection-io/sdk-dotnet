@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -43,6 +44,7 @@ public class MiddlewareOptions<TRequest>
     /// </summary>
     public VpnDetectionClient? Client { get; set; }
 
+    [JsonConverter(typeof(UnwrittenSecretConverter))]
     public string? ApiKey { get; set; }
 
     public string? BaseUrl { get; set; }
