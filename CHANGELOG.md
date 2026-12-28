@@ -2,6 +2,20 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.2.4 are described by their release commits.
 
+## 7.5.0 - 2026-12-28
+
+### Features
+
+- Lookups: say how a residential or mobile proxy matched ([`a43665a`](https://github.com/vpndetection-io/sdk-dotnet/commit/a43665a9d8626855e2d17e43d40ced7144ddf4e8))
+
+### Fixes
+
+- Batches: cut requests by size too, so over-long lines fail alone ([`831c2ae`](https://github.com/vpndetection-io/sdk-dotnet/commit/831c2ae3fad4fe29a0ffacd6df8a867106ebe076))
+- Batches: a missing or unreadable entry carries the status served ([`3da0551`](https://github.com/vpndetection-io/sdk-dotnet/commit/3da0551fae8f4ee342fda24416c418d3c97ee429))
+- Downloads: hand back only a whole http or https link ([`6339262`](https://github.com/vpndetection-io/sdk-dotnet/commit/6339262dddf082bc9e3d5564665ec844ea3cd37f))
+- Leave the API key out of options written as JSON ([`7a61ffb`](https://github.com/vpndetection-io/sdk-dotnet/commit/7a61ffb27d8f189cacd9700760e54a8ab94ef6f7))
+- Middleware: recognize five more crawlers ([`3f0eb47`](https://github.com/vpndetection-io/sdk-dotnet/commit/3f0eb473b2b95aa340a15b5244d8810dfe7dc08a))
+
 ## 7.4.2 - 2026-12-27
 
 ### Fixes
