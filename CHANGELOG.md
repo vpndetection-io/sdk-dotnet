@@ -2,6 +2,16 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.2.4 are described by their release commits.
 
+## 7.5.1 - 2026-12-29
+
+### Fixes
+
+- Middleware: read a visitor's address that a proxy wrote with its port ([`56f9e83`](https://github.com/vpndetection-io/sdk-dotnet/commit/56f9e83a1047f35f88272b64aa862efe6aa9d765))
+- Refuse a BaseUrl with an @ past its host, where a password may have ended ([`ad12ee4`](https://github.com/vpndetection-io/sdk-dotnet/commit/ad12ee4c874fea82fa8e5aa2ca51e73abece9c10))
+- Leave a BaseUrl's login and a supplied HttpClient out of options written as JSON ([`3fa8fdf`](https://github.com/vpndetection-io/sdk-dotnet/commit/3fa8fdf11fd4501c040cabdd416276dea391dc83), [`51960ff`](https://github.com/vpndetection-io/sdk-dotnet/commit/51960ffd40aee3ea3307868b60f9e8bb0d54b8af))
+- AuthorizationUrl: leave out the login of a BaseUrl that starts with // ([`e17c892`](https://github.com/vpndetection-io/sdk-dotnet/commit/e17c8926ba4bc14200284049e55024d96aa56124))
+- Middleware: recognize three more crawlers ([`343d87e`](https://github.com/vpndetection-io/sdk-dotnet/commit/343d87e776c932613eec0aca671ff13aa976ed05))
+
 ## 7.5.0 - 2026-12-28
 
 ### Features
