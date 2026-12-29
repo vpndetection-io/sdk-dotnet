@@ -198,7 +198,7 @@ public sealed class Core<TRequest>
         {
             return null;
         }
-        string ip = (selector(request) ?? string.Empty).Trim();
+        string ip = ForwardedAddress.WithoutPort((selector(request) ?? string.Empty).Trim());
         if (ip.Length == 0)
         {
             Warn("could not resolve a client address from this request; pass an IpSelector that "

@@ -288,10 +288,11 @@ public class MiddlewareTests
 
     // Any text may follow a zone's %, and a visitor can write the header it is in.
     [Theory]
-    [InlineData("fe80::1%\u001b[2J forged log text", "fe80::1")]
-    [InlineData("[fe80::1%\u001b[2J forged log text]:443", "[fe80::1]:443")]
-    [InlineData("::ffff:10.0.0.1%\u001b[2J forged log text", "::ffff:10.0.0.1")]
-    public async Task ThePrivateAddressWarningNamesTheAddressWithoutItsZone(string zoned, string named)
+    [InlineData("fe80::1%\u001b[2J forged log text", "fe80::1%\u001b[2J forged log text", "fe80::1")]
+    [InlineData("[fe80::1%\u001b[2J forged log text]:443", "fe80::1%\u001b[2J forged log text", "fe80::1")]
+    [InlineData("::ffff:10.0.0.1%\u001b[2J forged log text", "::ffff:10.0.0.1%\u001b[2J forged log text",
+        "::ffff:10.0.0.1")]
+    public async Task ThePrivateAddressWarningNamesTheAddressWithoutItsZone(string zoned, string read, string named)
     {
         var handler = StubHandler.Lookups(Stub.Route(PublicIp, Stub.LookupBody(PublicIp)));
         var warnings = new List<string>();
@@ -308,8 +309,8 @@ public class MiddlewareTests
         Assert.Contains($"as {named}, which is not a public address", warning, StringComparison.Ordinal);
         Assert.DoesNotContain("forged", warning, StringComparison.Ordinal);
         Assert.DoesNotContain("\u001b", warning, StringComparison.Ordinal);
-        // The answer keeps the text as passed.
-        Assert.Equal(zoned, lookup!.Result!.Ip);
+        // The answer keeps the text as read: as passed, less any brackets and port.
+        Assert.Equal(read, lookup!.Result!.Ip);
         Assert.Empty(handler.Calls);
     }
 

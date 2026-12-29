@@ -365,9 +365,9 @@ public class AllowBotsTests
             $"2606:4700:4700::1111%{long8k}",
             "2606:4700:4700::1111%eth0",
             "::ffff:8.8.8.8%eth0",
-            "[2606:4700:4700::1111]",
-            "[::ffff:8.8.8.8]:443",
-            "9.9.9.9:443",
+            "[2606:4700:4700::1111]443",
+            "[8.8.8.8]:443",
+            "9.9.9.9:443:1",
             "8.8.8",
             "0x08.8.8.8",
             "example.com",
@@ -401,7 +401,7 @@ public class AllowBotsTests
         }
 
         await Visit("2606:4700:4700::1111", "2606:4700:4700::1111", "2606:4700:4700::1111", "2606:4700:4700::1111");
-        await Visit("2606:4700:4700::1111%eth1", "2606:4700:4700::1111%2", "[2606:4700:4700::1111]",
+        await Visit("2606:4700:4700::1111%eth1", "2606:4700:4700::1111%2", "[2606:4700:4700::1111]:443",
             "2606:4700:4700:0:0:0:0:1111");
 
         Assert.Equal(4, origin.Agents.Count(agent => agent is not null));
@@ -427,7 +427,7 @@ public class AllowBotsTests
             FailClosed = failClosed,
         }, request => request.Ip);
 
-        var lookup = await core.EvaluateAsync(new Req("9.9.9.9:443"), Googlebot);
+        var lookup = await core.EvaluateAsync(new Req("9.9.9.9:443:1"), Googlebot);
 
         Assert.Equal(ErrorKind.BadRequest, lookup!.Error!.Kind);
         Assert.Null(lookup.Error.StatusCode);
