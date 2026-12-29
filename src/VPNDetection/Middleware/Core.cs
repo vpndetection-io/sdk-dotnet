@@ -47,6 +47,11 @@ public class MiddlewareOptions<TRequest>
     [JsonConverter(typeof(UnwrittenSecretConverter))]
     public string? ApiKey { get; set; }
 
+    /// <summary>
+    /// Where the API is. Ignored when <see cref="Client"/> is set. Serializing these options to JSON
+    /// leaves a <c>user:password@</c> out of it.
+    /// </summary>
+    [JsonConverter(typeof(UnwrittenLoginConverter))]
     public string? BaseUrl { get; set; }
 
     /// <summary>How long a lookup may hold the request. Ignored when <see cref="Client"/> is set.</summary>

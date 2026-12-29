@@ -22,8 +22,10 @@ public sealed class VpnDetectionClientOptions
     /// One that is no <c>http</c> or <c>https</c> URL with a host, or that holds a query or a
     /// fragment, is an <see cref="ArgumentException"/> from the constructor, and so is one with an
     /// <c>@</c> past its host: write it as <c>%40</c>, and percent-encode a <c>/</c>, <c>?</c> or
-    /// <c>#</c> in a password.
+    /// <c>#</c> in a password. Serializing these options to JSON leaves a <c>user:password@</c> out
+    /// of it.
     /// </remarks>
+    [JsonConverter(typeof(UnwrittenLoginConverter))]
     public string BaseUrl { get; set; } = VpnDetectionClient.DefaultBaseUrl;
 
     /// <summary>Set false to answer every lookup from the network.</summary>
@@ -68,8 +70,11 @@ public sealed class VpnDetectionClientOptions
     /// </summary>
     /// <remarks>
     /// It MUST NOT follow redirects, or <see cref="DatabaseApi.DownloadUrlAsync(string, DatabaseFormat, CancellationToken)"/> would
-    /// fetch the dataset instead of returning its link. A client supplied here is never disposed.
+    /// fetch the dataset instead of returning its link. A client supplied here is never disposed, and
+    /// is left out of these options written as JSON, since its default headers may hold a token of
+    /// yours.
     /// </remarks>
+    [JsonIgnore]
     public HttpClient? HttpClient { get; set; }
 }
 
