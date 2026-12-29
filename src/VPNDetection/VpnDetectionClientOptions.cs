@@ -9,8 +9,8 @@ public sealed class VpnDetectionClientOptions
     /// Your API key: create a free one in the console at https://app.vpndetection.io. A free key
     /// answers the core answer on its organization's quota, and past it each lookup raises
     /// <see cref="ErrorKind.QuotaExceeded"/> until the quota resets. A paid plan answers more
-    /// fields. A batch needs a key on a paid plan. Serializing these options to JSON writes it as
-    /// null.
+    /// fields. A batch needs a key on a paid plan. Serializing these options with System.Text.Json
+    /// writes it as null; another serializer writes the key.
     /// </summary>
     [JsonConverter(typeof(UnwrittenSecretConverter))]
     public string? ApiKey { get; set; }
@@ -22,8 +22,8 @@ public sealed class VpnDetectionClientOptions
     /// One that is no <c>http</c> or <c>https</c> URL with a host, or that holds a query or a
     /// fragment, is an <see cref="ArgumentException"/> from the constructor, and so is one with an
     /// <c>@</c> past its host: write it as <c>%40</c>, and percent-encode a <c>/</c>, <c>?</c> or
-    /// <c>#</c> in a password. Serializing these options to JSON leaves a <c>user:password@</c> out
-    /// of it.
+    /// <c>#</c> in a password. Serializing these options with System.Text.Json leaves a
+    /// <c>user:password@</c> out of it; another serializer writes it.
     /// </remarks>
     [JsonConverter(typeof(UnwrittenLoginConverter))]
     public string BaseUrl { get; set; } = VpnDetectionClient.DefaultBaseUrl;
@@ -70,9 +70,9 @@ public sealed class VpnDetectionClientOptions
     /// </summary>
     /// <remarks>
     /// It MUST NOT follow redirects, or <see cref="DatabaseApi.DownloadUrlAsync(string, DatabaseFormat, CancellationToken)"/> would
-    /// fetch the dataset instead of returning its link. A client supplied here is never disposed, and
-    /// is left out of these options written as JSON, since its default headers may hold a token of
-    /// yours.
+    /// fetch the dataset instead of returning its link. A client supplied here is never disposed.
+    /// System.Text.Json leaves it out of these options written as JSON, since its default headers may
+    /// hold a token of yours.
     /// </remarks>
     [JsonIgnore]
     public HttpClient? HttpClient { get; set; }

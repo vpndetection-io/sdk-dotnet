@@ -48,8 +48,8 @@ public class MiddlewareOptions<TRequest>
     public string? ApiKey { get; set; }
 
     /// <summary>
-    /// Where the API is. Ignored when <see cref="Client"/> is set. Serializing these options to JSON
-    /// leaves a <c>user:password@</c> out of it.
+    /// Where the API is. Ignored when <see cref="Client"/> is set. Serializing these options with
+    /// System.Text.Json leaves a <c>user:password@</c> out of it; another serializer writes it.
     /// </summary>
     [JsonConverter(typeof(UnwrittenLoginConverter))]
     public string? BaseUrl { get; set; }

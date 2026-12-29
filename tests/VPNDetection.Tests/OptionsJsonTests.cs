@@ -39,6 +39,8 @@ public class OptionsJsonTests
     [InlineData("http://alice:p@5ec2e7/word@proxy", null)]
     [InlineData("alice:5ec2e7@proxy.example.test", null)]
     [InlineData(@"https:\\alice:5ec2e7@proxy.example.test", null)]
+    [InlineData(@"https:\\alice:5ec2e7://x@proxy.example.test", null)]
+    [InlineData("alice:5ec2e7://x@proxy.example.test", null)]
     // One with no login is written as it is.
     [InlineData("https://proxy.example.test/v1", "https://proxy.example.test/v1")]
     [InlineData("https://proxy.example.test/v1/%40edge", "https://proxy.example.test/v1/%40edge")]

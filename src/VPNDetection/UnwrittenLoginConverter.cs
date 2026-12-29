@@ -22,7 +22,8 @@ public sealed class UnwrittenLoginConverter : JsonConverter<string>
     {
         var url = value;
         var host = url.IndexOf("://", StringComparison.Ordinal) + 3;
-        if (host >= 3)
+        // Only a scheme comes before the `://` that starts a host: any other one may be a password's.
+        if (host >= 3 && Uri.CheckSchemeName(url[..(host - 3)].TrimStart()))
         {
             var end = url.IndexOfAny(['/', '\\', '?', '#'], host);
             var at = url[host..(end < 0 ? url.Length : end)].LastIndexOf('@');
