@@ -174,10 +174,20 @@ public sealed class VpnDetectionClient : IDisposable
     // The URL less any `user:password@` before its host. Read from the parsed URL, since .NET also
     // takes `http:\\user:password@host`, which no search for `://` finds.
     private static string WithoutLogin(string url)
-        => Uri.TryCreate(url, UriKind.Absolute, out var parsed) && parsed.UserInfo.Length > 0
+    {
+        // One that starts with //, which a borrowed client resolves against its BaseAddress, parses
+        // as no URL with a login, so its login is cut from the text.
+        if (url.StartsWith("//", StringComparison.Ordinal))
+        {
+            var end = url.IndexOf('/', 2);
+            var at = url[2..(end < 0 ? url.Length : end)].LastIndexOf('@');
+            return at < 0 ? url : url.Remove(2, at + 1);
+        }
+        return Uri.TryCreate(url, UriKind.Absolute, out var parsed) && parsed.UserInfo.Length > 0
             ? parsed.GetComponents(UriComponents.AbsoluteUri & ~UriComponents.UserInfo, UriFormat.UriEscaped)
                 .TrimEnd('/')
             : url;
+    }
 
     private VpnDetectionClient(VpnDetectionClientOptions o, HttpClient? supplied)
     {

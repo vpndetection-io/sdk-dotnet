@@ -164,6 +164,22 @@ public class BaseUrlTests
         Assert.DoesNotContain("SECRET", url, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void ALoginInAUrlWithNoSchemeStaysOutOfTheAuthorizationUrlToo()
+    {
+        var http = new HttpClient(new StubHandler(_ => new HttpResponseMessage()))
+        {
+            BaseAddress = new Uri("https://origin.test/"),
+        };
+        using var client = new VpnDetectionClient(
+            http, new VpnDetectionClientOptions { BaseUrl = "//alice:SECRET@proxy.test" });
+
+        var url = client.Oauth.AuthorizationUrl("id", "http://127.0.0.1/callback", client.Oauth.CreatePkce().Challenge);
+
+        Assert.StartsWith("//proxy.test/oauth/authorize?", url, StringComparison.Ordinal);
+        Assert.DoesNotContain("SECRET", url, StringComparison.Ordinal);
+    }
+
     // A relative one is the borrowed client's to resolve, but not with a fragment in it.
     [Fact]
     public void ABorrowedClientsRelativeOneWithAFragmentIsRefused()
