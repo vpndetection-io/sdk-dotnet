@@ -132,6 +132,13 @@ public sealed class VpnDetectionClient : IDisposable
         // once, for the generated calls and OAuth alike.
         var baseUrl = configured.TrimEnd('/');
         var path = baseUrl + "/";
+        // Asked before the query and the fragment, which a password holding a ? or # also makes.
+        if (HoldsAtPastHost(path))
+        {
+            throw new ArgumentException(
+                "BaseUrl holds an @ past its host: write it as %40, and percent-encode a /, ? or # in a password",
+                nameof(VpnDetectionClientOptions.BaseUrl));
+        }
         // Appended to a query or a fragment, a path becomes part of it, and no call reaches the API.
         if (baseUrl.IndexOfAny(['?', '#']) >= 0)
         {
@@ -150,6 +157,18 @@ public sealed class VpnDetectionClient : IDisposable
         }
         throw new ArgumentException(
             "BaseUrl is not an http or https URL with a host", nameof(VpnDetectionClientOptions.BaseUrl));
+    }
+
+    // A raw /, ? or # in a password ends the host early, so `https://alice:123/456@host` is the host
+    // `alice`, port 123, and the key would go there. No @ is taken past the host for that reason.
+    private static bool HoldsAtPastHost(string url)
+    {
+        // .NET reads a backslash as a slash, in `https:\\host` too.
+        var slashed = url.Replace('\\', '/');
+        var scheme = slashed.IndexOf("://", StringComparison.Ordinal);
+        var host = scheme >= 0 ? scheme + 3 : slashed.StartsWith("//", StringComparison.Ordinal) ? 2 : 0;
+        var end = slashed.IndexOfAny(['/', '?', '#'], host);
+        return end >= 0 && slashed.IndexOf('@', end) >= 0;
     }
 
     // The URL less any `user:password@` before its host. Read from the parsed URL, since .NET also

@@ -20,7 +20,9 @@ public sealed class VpnDetectionClientOptions
     /// This is the only place the base URL is read. A borrowed <see cref="HttpClient"/>'s
     /// <see cref="HttpClient.BaseAddress"/> is ignored, because the request path is built here.
     /// One that is no <c>http</c> or <c>https</c> URL with a host, or that holds a query or a
-    /// fragment, is an <see cref="ArgumentException"/> from the constructor.
+    /// fragment, is an <see cref="ArgumentException"/> from the constructor, and so is one with an
+    /// <c>@</c> past its host: write it as <c>%40</c>, and percent-encode a <c>/</c>, <c>?</c> or
+    /// <c>#</c> in a password.
     /// </remarks>
     public string BaseUrl { get; set; } = VpnDetectionClient.DefaultBaseUrl;
 

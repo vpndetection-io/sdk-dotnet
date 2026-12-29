@@ -1,3 +1,5 @@
+using VPNDetection.Middleware;
+
 using Xunit;
 
 namespace VPNDetection.Tests;
@@ -41,6 +43,76 @@ public class BaseUrlTests
         Assert.DoesNotContain("SECRET", error.ToString(), StringComparison.Ordinal);
     }
 
+    // A raw /, ? or # in a password ends the host early, and the key would go to the host named there.
+    [Fact]
+    public void CorpusAPasswordThatEndsTheHostEarlyIsRefused()
+    {
+        foreach (var url in Corpus.Data.GetProperty("baseUrlLogin").GetProperty("refused").EnumerateArray())
+        {
+            var baseUrl = url.GetString()!;
+            foreach (var borrowed in new[] { false, true })
+            {
+                var handler = new StubHandler(_ => new HttpResponseMessage());
+                var options = new VpnDetectionClientOptions { ApiKey = "k", BaseUrl = baseUrl };
+
+                var error = Record.Exception(() => borrowed
+                    ? new VpnDetectionClient(new HttpClient(handler), options)
+                    : new VpnDetectionClient(options));
+
+                Assert.True(error is ArgumentException { ParamName: "BaseUrl" }, $"taken: {baseUrl}");
+                Assert.Contains("%40", error.Message, StringComparison.Ordinal);
+                foreach (var part in new[] { "alice", "123", "456", "vpndetection.io" })
+                {
+                    Assert.DoesNotContain(part, error.ToString().Split('\n')[0], StringComparison.Ordinal);
+                }
+                Assert.Empty(handler.Calls);
+            }
+        }
+    }
+
+    [Fact]
+    public void CorpusAPercentEncodedAtIsTaken()
+    {
+        foreach (var url in Corpus.Data.GetProperty("baseUrlLogin").GetProperty("accepted").EnumerateArray())
+        {
+            using var client = new VpnDetectionClient(new VpnDetectionClientOptions { BaseUrl = url.GetString()! });
+        }
+    }
+
+    // No @ is taken past the host, whatever it is there for: in a path, behind a backslash, which .NET
+    // reads as a slash, past a line separator, or in a relative URL a borrowed client would resolve.
+    [Theory]
+    [InlineData("https://origin.test/a@b")]
+    [InlineData("https://origin.test/v1/@edge")]
+    [InlineData("https://user:pass@origin.test/a@b")]
+    [InlineData(@"https://alice:123\456@api.example.test")]
+    [InlineData(@"https:\\alice:123/456@api.example.test")]
+    [InlineData("https://alice:123/456\u2028@api.example.test")]
+    [InlineData("https://alice:123/456\n@api.example.test")]
+    [InlineData(" https://alice:123/456@api.example.test")]
+    [InlineData("//alice:123/456@api.example.test")]
+    [InlineData("/prefix/@edge")]
+    public void AnAtPastTheHostIsRefused(string baseUrl)
+    {
+        var http = new HttpClient(new StubHandler(_ => new HttpResponseMessage()))
+        {
+            BaseAddress = new Uri("http://origin.test/"),
+        };
+
+        var error = Assert.Throws<ArgumentException>(
+            () => new VpnDetectionClient(http, new VpnDetectionClientOptions { BaseUrl = baseUrl }));
+
+        Assert.Equal("BaseUrl", error.ParamName);
+        Assert.StartsWith("BaseUrl holds an @ past its host", error.Message, StringComparison.Ordinal);
+    }
+
+    // The middleware builds its client from its options, so the same URL stops it being built.
+    [Fact]
+    public void AMiddlewareGivenOneIsNotBuilt()
+        => Assert.Equal("BaseUrl", Assert.Throws<ArgumentException>(() => new Core<string>(
+            new MiddlewareOptions<string> { ApiKey = "k", BaseUrl = "https://alice:123/456@api.vpndetection.io" },
+            ip => ip)).ParamName);
+
     [Fact]
     public void ANullBaseUrlIsRefused()
         => Assert.Equal("BaseUrl", Assert.Throws<ArgumentNullException>(
@@ -80,7 +152,6 @@ public class BaseUrlTests
     [InlineData("http://user:SECRET@127.0.0.1:8080", "http://127.0.0.1:8080/oauth/authorize?")]
     [InlineData("http://SECRET@origin.test/prefix", "http://origin.test/prefix/oauth/authorize?")]
     [InlineData("https://user:SE CRET@api.vpndetection.io", "https://api.vpndetection.io/oauth/authorize?")]
-    [InlineData("https://origin.test/a@b", "https://origin.test/a@b/oauth/authorize?")]
     [InlineData(@"https:\\user:SECRET@origin.test", "https://origin.test/oauth/authorize?")]
     [InlineData(@"http:/\SECRET@origin.test/prefix", "http://origin.test/prefix/oauth/authorize?")]
     public void ALoginInTheBaseUrlStaysOutOfTheAuthorizationUrl(string baseUrl, string starts)
