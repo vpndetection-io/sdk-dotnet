@@ -317,7 +317,7 @@ The redirect may be an https address anybody can reach, or plain http back to th
 
 The library reads JSON by reflection, which the trimmer can't follow, so the package tells it to keep the whole library. An app published with `PublishTrimmed` needs no line of its own.
 
-Native AOT is another matter: every call throws a `NotSupportedException` there, which slips past a `catch (VpnDetectionException)`.
+The library doesn't support Native AOT. A lookup can throw `NotSupportedException` while reading the answer, so `catch (VpnDetectionException)` won't catch it.
 
 ## Other Libraries
 
