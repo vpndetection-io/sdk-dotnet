@@ -25,7 +25,22 @@ public sealed class Result
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         TypeInfoResolver = new DefaultJsonTypeInfoResolver(),
+        // A JSON number outside double's range can read as infinity. Keep the parsed value
+        // in our private copy without changing what the API client accepts.
+        NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
+        Converters = { new ExtraFieldConverter() },
     };
+
+    // An unknown field can hold an escaped string a .NET string cannot represent. Keep the
+    // JSON as received instead of asking the writer to decode each of its strings again.
+    private sealed class ExtraFieldConverter : JsonConverter<JsonElement>
+    {
+        public override JsonElement Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+            => JsonElement.ParseValue(ref reader);
+
+        public override void Write(Utf8JsonWriter writer, JsonElement value, JsonSerializerOptions options)
+            => writer.WriteRawValue(value.GetRawText());
+    }
 
     private readonly LookupResponse raw;
     private readonly byte[]? saved;
@@ -45,8 +60,15 @@ public sealed class Result
         => new(body, body.IsBogon ?? false, forCache);
 
     // Every nested object can be edited. Only an unshared answer can be handed out as it is.
-    internal Result ForCaller()
-        => saved is null ? this : Of(JsonSerializer.Deserialize<LookupResponse>(saved, CopyOptions)!);
+    internal Result ForCaller(bool anotherSpelling = false)
+    {
+        if (saved is null && !anotherSpelling)
+        {
+            return this;
+        }
+        var snapshot = saved ?? JsonSerializer.SerializeToUtf8Bytes(raw, CopyOptions);
+        return Of(JsonSerializer.Deserialize<LookupResponse>(snapshot, CopyOptions)!);
+    }
 
     /// <summary>
     /// The answer a bogon gets, in the full shape the API serves at its widest plan:

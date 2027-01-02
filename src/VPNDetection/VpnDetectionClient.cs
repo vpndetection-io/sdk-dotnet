@@ -596,9 +596,13 @@ public sealed class VpnDetectionClient : IDisposable
         var byAsked = new Dictionary<string, BatchResult>(StringComparer.Ordinal);
         foreach (var ip in asked)
         {
-            var answer = answers[askedKeys[ip]];
+            var key = askedKeys[ip];
+            var answer = answers[key];
+            // Two spellings can share a pair even for a local answer or with the cache off.
+            var anotherSpelling = unique.Count < asked.Count && !seen.Remove(key);
             var result = answer.Result ?? answer.Error?.Result;
-            byAsked[ip] = cache is not null && result is not null ? Answered(result.ForCaller()) : answer;
+            var own = result?.ForCaller(anotherSpelling);
+            byAsked[ip] = own is not null && own != result ? Answered(own) : answer;
         }
         return new OrderedResults(asked, byAsked);
     }
@@ -639,15 +643,15 @@ public sealed class VpnDetectionClient : IDisposable
         var boarded = new Dictionary<string, TaskCompletionSource<Result>>(StringComparer.Ordinal);
         foreach (var pair in round)
         {
+            if (Bogon.IsBogon(pair.Ip))
+            {
+                answers[pair.Key] = BatchResult.Found(Result.Bogon(pair.Ip));
+                continue;
+            }
             if (HasBrokenSurrogate(pair.Ip))
             {
                 answers[pair.Key] = BatchResult.Failed(new VpnDetectionException(
                     ErrorKind.BadRequest, "not a valid IP address"));
-                continue;
-            }
-            if (Bogon.IsBogon(pair.Ip))
-            {
-                answers[pair.Key] = BatchResult.Found(Result.Bogon(pair.Ip));
                 continue;
             }
             if (cache is not null)
