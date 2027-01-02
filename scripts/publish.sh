@@ -51,8 +51,12 @@ docker run --rm \
             echo "DRY_RUN set, not pushing"
             exit 0
         fi
+        # NuGet reads the exported key itself. Passing it as an argument shows it to other users.
+        if [[ "$(dotnet nuget push --help)" != *NUGET_API_KEY* ]] ; then
+            echo "Use an SDK image with NuGet 7.6 or later to read NUGET_API_KEY." >&2
+            exit 1
+        fi
         dotnet nuget push "artifacts/*.nupkg" \
             --source https://api.nuget.org/v3/index.json \
-            --api-key "$NUGET_API_KEY" \
             --skip-duplicate
     '
