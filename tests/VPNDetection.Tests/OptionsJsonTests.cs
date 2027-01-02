@@ -28,6 +28,29 @@ public class OptionsJsonTests
         Assert.DoesNotContain("5ec2e7", json, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void SerializingTheMiddlewaresOptionsKeepsConditionsAndOmitsCallbacks()
+    {
+        var options = new MiddlewareOptions<string>
+        {
+            ApiKey = Key,
+            IpSelector = ip => ip,
+            Skip = _ => false,
+            OnWarn = _ => { },
+            OnError = _ => { },
+            BlockCondition = [new Condition { ["is_tor"] = true }],
+        };
+
+        var json = JsonSerializer.Serialize(options);
+
+        Assert.DoesNotContain(Key, json, StringComparison.Ordinal);
+        Assert.Contains("\"is_tor\":true", json, StringComparison.Ordinal);
+        foreach (var name in new[] { "IpSelector", "Skip", "OnWarn", "OnError" })
+        {
+            Assert.DoesNotContain(name, json, StringComparison.Ordinal);
+        }
+    }
+
     [Theory]
     [InlineData("https://alice:5ec2e7@proxy.example.test/v1", "https://proxy.example.test/v1")]
     [InlineData("https://5ec2e7@proxy.example.test", "https://proxy.example.test")]

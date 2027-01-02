@@ -61,6 +61,7 @@ public class MiddlewareOptions<TRequest>
     public int Retries { get; set; } = DefaultRetries;
 
     /// <summary>How the client address is decided. Defaults to the framework's own accessor.</summary>
+    [JsonIgnore]
     public Func<TRequest, string?>? IpSelector { get; set; }
 
     /// <summary>What to block on. Leave it null to only enrich the request.</summary>
@@ -72,6 +73,7 @@ public class MiddlewareOptions<TRequest>
     public MissingField OnMissingField { get; set; } = MissingField.Warn;
 
     /// <summary>Skip classification for this request entirely.</summary>
+    [JsonIgnore]
     public Func<TRequest, bool>? Skip { get; set; }
 
     /// <summary>
@@ -79,6 +81,7 @@ public class MiddlewareOptions<TRequest>
     /// <c>network</c>, <c>server_error</c> or <c>rate_limited</c>, at most once a minute per
     /// middleware instance. Defaults to Console.Error.
     /// </summary>
+    [JsonIgnore]
     public Action<string>? OnWarn { get; set; }
 
     /// <summary>
@@ -97,6 +100,7 @@ public class MiddlewareOptions<TRequest>
     /// address with no IPv6 zone: the API answers no address with one, so the base URL is wrong and it
     /// goes here.
     /// </remarks>
+    [JsonIgnore]
     public Action<string>? OnError { get; set; }
 
     /// <summary>
@@ -107,9 +111,9 @@ public class MiddlewareOptions<TRequest>
     /// </summary>
     /// <remarks>
     /// Off by default, so the cache holds one answer per address rather than one per agent. Any
-    /// other agent, or none, is not sent, since its verdict could only be <c>Not_bot</c>, and none
-    /// is sent unless the selector answers a public IP address, with no zone, port or bracket. One
-    /// address is looked up with at most <see cref="CrawlerAgents.MaxAgentsPerAddress"/> crawler
+    /// other agent is left out. A crawler's agent goes with a public IP address without a zone.
+    /// The middleware removes a port and brackets before checking the address.
+    /// One address is looked up with at most <see cref="CrawlerAgents.MaxAgentsPerAddress"/> crawler
     /// agents an hour: past those its lookup sends none, and a request passes as a crawler only
     /// where the answer's <c>Bot.Verified</c> is true. <see cref="Lookup.AgentWithheld"/> says when a
     /// crawler's agent was not sent. A <c>user_agent</c> verdict comes only with a
