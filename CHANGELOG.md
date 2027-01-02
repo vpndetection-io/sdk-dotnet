@@ -2,6 +2,24 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.2.4 are described by their release commits.
 
+## 7.6.0 - 2027-01-02
+
+### Features
+
+- List a database column’s possible values, labels and descriptions ([`ca62108`](https://github.com/vpndetection-io/sdk-dotnet/commit/ca62108aa40219adf4a2f51f3d132b9f096b5d08))
+
+### Fixes
+
+- Ignore empty alternatives in block conditions and match is_bogon ([`34d47aa`](https://github.com/vpndetection-io/sdk-dotnet/commit/34d47aabbed34ff82537b3ddaee52accd62abba1))
+- Keep a login out of the OAuth link when BaseUrl starts with backslashes ([`1b63a9f`](https://github.com/vpndetection-io/sdk-dotnet/commit/1b63a9f06895e6bd121bd65ee9a0f523d71c7ed5))
+- Give each caller a separate copy of a cached lookup ([`f43238a`](https://github.com/vpndetection-io/sdk-dotnet/commit/f43238a0cbc63522b092504db57e2d746956fa01))
+- Keep batch answers separate for two spellings of the same address ([`a21c8d2`](https://github.com/vpndetection-io/sdk-dotnet/commit/a21c8d21f9baed1cfde0ad1b9f163541b9fc545a))
+- Reject broken UTF-16 in a batch and keep visitor text out of entry errors ([`3454a8d`](https://github.com/vpndetection-io/sdk-dotnet/commit/3454a8dfccc8e5184091385ee26e77008e306e9a))
+- Let System.Text.Json write middleware options with callbacks ([`b203f9f`](https://github.com/vpndetection-io/sdk-dotnet/commit/b203f9ffe705c996c983be5fc4080d3323d1f3f6))
+- Warn once when ApiKey is an empty or whitespace-only string ([`881151c`](https://github.com/vpndetection-io/sdk-dotnet/commit/881151c50c5da0758155d7d7bc70cf4ae7ac341c))
+- Read a database error before its rc when both are present ([`0a605e6`](https://github.com/vpndetection-io/sdk-dotnet/commit/0a605e673ed427c49764126dfa3284926bac7e07))
+- Recognize more crawlers when AllowBots is on ([`a8a3087`](https://github.com/vpndetection-io/sdk-dotnet/commit/a8a308721459d037ede3fe325658f09758924107))
+
 ## 7.5.1 - 2026-12-29
 
 ### Fixes
