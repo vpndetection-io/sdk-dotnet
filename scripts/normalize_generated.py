@@ -13,6 +13,7 @@ Same idea as the Python SDK normalizing the generator's em-dashes: run from
 scripts/generate.sh, right after generating, so regeneration stays byte-stable.
 """
 
+import os
 import re
 import sys
 
@@ -26,6 +27,51 @@ INTERNAL_TYPES = [
     "Response",
     "Response2",
     "Response3",
+    # The client exposes no calls for these account operations.
+    "AccountRefusal",
+    "BillingOrgPlan",
+    "BillingPlan",
+    "BillingPlans",
+    "BillingPrice",
+    "BillingScheduledPlan",
+    "By",
+    "By2",
+    "DeliveryAttempt",
+    "DeliveryCreateRequest",
+    "DeliveryCreateRequestKind",
+    "DeliveryDestination",
+    "DeliveryDestinationList",
+    "DeliveryDestinationResult",
+    "DeliveryFile",
+    "DeliveryFileChoice",
+    "DeliveryHistory",
+    "DeliveryLimit",
+    "DeliveryMode",
+    "DeliveryNowRequest",
+    "DeliveryNowResult",
+    "DeliveryRefusal",
+    "DeliveryRotatedSecret",
+    "DeliverySecret",
+    "DeliverySetUpBy",
+    "DeliveryTestResult",
+    "DeliveryTestStep",
+    "DeliveryUpdateRequest",
+    "DeliveryWebhookAttempt",
+    "DeliveryWebhookAttempts",
+    "Scheduled",
+    "Set_up_by",
+    "Usage",
+    "UsageAlert",
+    "UsageAlertCreateRequest",
+    "UsageAlertList",
+    "UsageAlertResult",
+    "UsageAlertUpdateRequest",
+    "UsageGrain",
+    "UsagePoint",
+    "UsageRanking",
+    "UsageRankingRow",
+    "UsageRefusal",
+    "UsageSeries",
 ]
 
 # A type keeps the name NSwag builds unless it is given one here. An inline enum is named after the
@@ -159,9 +205,9 @@ def main() -> int:
     src, retyped = rename_types(src)
     src, folded = fold_duplicate_format_enums(src)
     src, renamed = pascal_case_properties(src)
-    src, hidden = hide_wire_types(src)
     src, members = fix_enum_member_names(src)
     src, opened = open_answer_enums(src)
+    src, hidden = hide_wire_types(src)
     src, raw = RESPONSE_HEADERS.subn("foreach (var item_ in response_.Headers.NonValidated)\n", src)
     src, any_2xx = ONLY_200.subn("if (status_ >= 200 && status_ < 300)\n", src)
     src = BATCH_ANSWER.sub(rf"\g<1>{BATCH_STATUS}\n\g<indent>return objectResponse_.Object;", src, count=1)
@@ -345,15 +391,78 @@ def hide_wire_types(src):
     """
     hidden = []
     for name in INTERNAL_TYPES:
-        pattern = rf"^(\s*)public (partial class|enum) {re.escape(name)}(?=[\s<:])"
+        pattern = rf"^(\s*)public (partial class|sealed class|enum) {re.escape(name)}(?=[\s<:])"
         src, n = re.subn(pattern, r"\1internal \2 " + name, src, flags=re.MULTILINE)
         if n:
             hidden.append(name)
     return src, hidden
 
 
+# These types shipped public and stay so until a major release. No new type should join them.
+UNREACHED_TYPES = [
+    "AccountCreateApikeyRequest",
+    "AccountCreatedApikey",
+    "AccountOrg",
+    "AccountOrgMember",
+    "AccountOrgMembers",
+    "AccountOrgWrap",
+    "AccountRc",
+    "AccountRevealedApikey",
+    "ApikeyDetail",
+    "ApikeyList",
+    "BatchLookupRequest",
+    "ClientRegistrationRequest",
+    "Code_challenge_method",
+    "DeviceAuthorizationRequest",
+    "EntitlementError",
+    "OauthError",
+    "Response_type",
+    "RevokeRequest",
+    "TokenRequest",
+]
+
+TYPE_DECLARATION = re.compile(
+    r"^[ \t]*(public|internal) (?:(?:sealed|partial|abstract|static) )*(?:class|enum|record|struct) ([A-Za-z_]\w*)([^\n{]*)", re.M)
+
+
+def handwritten_signatures() -> str:
+    """Every public signature of the hand-written sources, which is where a public call starts."""
+    library = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "VPNDetection")
+    signatures = []
+    for folder, subfolders, names in os.walk(library):
+        subfolders[:] = [d for d in subfolders if d not in ("bin", "obj", "Generated")]
+        for name in names:
+            if not name.endswith(".cs"):
+                continue
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                code = re.sub(r"//[^\n]*", "", f.read())
+            signatures += re.findall(r"\bpublic\b[^{;=]*", code)
+    return "\n".join(signatures)
+
+
+def unreached_types(src, roots) -> list:
+    """The public generated types no chain of public members leads to from a hand-written signature."""
+    declared = list(TYPE_DECLARATION.finditer(src))
+    bodies = {}
+    for i, m in enumerate(declared):
+        if m.group(1) != "public":
+            continue
+        # Up to the next type of any visibility, so an internal type's members count for nothing.
+        end = declared[i + 1].start() if i + 1 < len(declared) else len(src)
+        members = re.findall(r"^[ \t]*public (?!partial class|enum)([^\n{(=]*)", src[m.end():end], re.M)
+        bodies[m.group(2)] = m.group(3) + " " + " ".join(members)
+    reached = set()
+    pending = [roots]
+    while pending:
+        for word in re.findall(r"[A-Za-z_]\w*", pending.pop()):
+            if word in bodies and word not in reached:
+                reached.add(word)
+                pending.append(bodies[word])
+    return sorted(set(bodies) - reached)
+
+
 def check(src) -> int:
-    """Refuses to leave behind the two defects this script exists to remove."""
+    """Checks that the generated client keeps the public contracts."""
     bad = []
     classes = class_starts(src)
     for m in PROPERTY.finditer(src):
@@ -372,6 +481,11 @@ def check(src) -> int:
         bad.append("an answer is refused under a 2xx other than 200")
     if src.count(BATCH_STATUS) != 1:
         bad.append("a batch answer does not keep the status it came with")
+    if re.search(r"\[System\.Obsolete\]", src):
+        bad.append("a deprecated member names no replacement")
+    for name in unreached_types(src, handwritten_signatures()):
+        if name not in UNREACHED_TYPES:
+            bad.append(f"no public call reaches the public type {name}: add it to INTERNAL_TYPES")
     for line in bad:
         print(f"NORMALIZE FAILED: {line}", file=sys.stderr)
     return 1 if bad else 0

@@ -1547,6 +1547,47 @@
       "requests": 0,
       "message": "not a valid IP address"
     },
+    "invalidEncoding": {
+      "why": "A lone UTF-16 surrogate or a stray UTF-8 byte has no JSON string. Replacing it changes the address and loses the error returned under it. Where a string can hold one, build it from the code unit, look it up alone and then in a batch with the good address. Refuse it as above, and look up only the good address.",
+      "utf16CodeUnit": 55296,
+      "utf8Byte": 255,
+      "goodAddress": "8.8.8.8"
+    },
+    "batchEntry": {
+      "why": "The caller can find an entry by its key. A missing or unreadable entry is a server error for that entry alone. Keep the caller's text out of the error message, including any JSON path in it.",
+      "text": "diagnostic-visitor-address",
+      "goodAddress": "8.8.8.8",
+      "results": {
+        "8.8.8.8": {
+          "ip": "8.8.8.8",
+          "is_vpn": true
+        }
+      },
+      "cases": [
+        {
+          "errors": {
+            "diagnostic-visitor-address": {
+              "status": 400,
+              "error": "not an address"
+            }
+          },
+          "kind": "bad_request"
+        },
+        {
+          "errors": {},
+          "kind": "server_error"
+        },
+        {
+          "errors": {
+            "diagnostic-visitor-address": {
+              "status": "400",
+              "error": "not an address"
+            }
+          },
+          "kind": "server_error"
+        }
+      ]
+    },
     "texts": [
       "myip",
       "MyIP",
@@ -1565,6 +1606,8 @@
       "134744072",
       "0x8.0x8.0x8.0x8",
       "8.8.8.8%eth0",
+      "::ffff:10.+0.0.1",
+      "::ffff:8.+8.8.8",
       "2606:4700:4700::1111/128",
       "2606:4700:4700::1111:",
       "example.com",
@@ -2817,7 +2860,7 @@
           "port": 53,
           "recursion_available": true,
           "rcode": 0,
-          "answer_correct": true,
+          "answer_correct": false,
           "first_seen": "2026-08-04",
           "last_seen": "2026-11-15"
         },
@@ -2934,7 +2977,7 @@
           "port": 53,
           "recursion_available": true,
           "rcode": 0,
-          "answer_correct": true,
+          "answer_correct": false,
           "first_seen": "2026-08-04",
           "last_seen": "2026-11-15"
         },
@@ -3316,7 +3359,7 @@
         "abuse": {
           "email": "abuse@spacex.com",
           "name": "SpaceX Abuse",
-          "phone": "",
+          "phone": "+1 310 555 0142",
           "address": "Hawthorne, CA, US",
           "country": "US",
           "network": "98.97.0.0-98.97.15.255",
@@ -3393,7 +3436,7 @@
         "abuse": {
           "email": "abuse@spacex.com",
           "name": "SpaceX Abuse",
-          "phone": "",
+          "phone": "+1 310 555 0142",
           "address": "Hawthorne, CA, US",
           "country": "US",
           "network": "98.97.0.0-98.97.15.255",
@@ -3557,7 +3600,7 @@
           "identity": "verified",
           "verified_by": "list",
           "confidence": "high",
-          "first_seen": "2026-11-21",
+          "first_seen": "2026-08-21",
           "last_seen": "2026-11-21"
         },
         "resproxy": {},
@@ -3655,12 +3698,42 @@
           "identity": "verified",
           "verified_by": "list",
           "confidence": "high",
-          "first_seen": "2026-11-21",
+          "first_seen": "2026-08-21",
           "last_seen": "2026-11-21"
         }
       }
     }
   ],
+  "databaseMetadata": {
+    "id": "vpn_provider_v3",
+    "updated": "2027-01-01",
+    "entries": 1,
+    "schema": {
+      "csvgz": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "features",
+          "type": "string",
+          "description": "Features separated by a vertical bar.",
+          "values": [
+            {
+              "value": "no_logging_policy",
+              "label": "No Logging Policy",
+              "description": "The provider states a no-logs policy."
+            },
+            {
+              "value": "kill_switch",
+              "label": "Kill Switch",
+              "description": "Offers a kill switch that blocks traffic if the tunnel drops."
+            }
+          ]
+        }
+      ]
+    }
+  },
   "errors": [
     {
       "name": "invalid-ip",
@@ -8957,6 +9030,110 @@
         }
       },
       {
+        "name": "any-of-false-entry-is-ignored",
+        "why": "A false entry of a list names nothing, as a false member does. Compared with the answer it matched every visitor who is not on Tor.",
+        "body": {
+          "ip": "45.83.91.1",
+          "is_vpn": true,
+          "is_hosting": true,
+          "is_relay": false,
+          "is_tor": false,
+          "is_cdn": false,
+          "is_resproxy": true,
+          "is_dcproxy": false,
+          "is_mobproxy": false,
+          "is_ispproxy": false,
+          "vpn": {
+            "provider": "nordvpn",
+            "confidence": "high",
+            "last_seen": "2026-09-01"
+          },
+          "hosting": {
+            "provider": "ovh",
+            "confidence": "medium",
+            "last_seen": "2026-09-01"
+          },
+          "relay": {},
+          "tor": {},
+          "cdn": {},
+          "resproxy": {
+            "provider": "brightdata",
+            "first_seen": "2026-06-01",
+            "last_seen": "2026-09-01",
+            "hits": 7,
+            "hits_days_pct": 42,
+            "providers_num": 2
+          },
+          "dcproxy": {},
+          "mobproxy": {},
+          "ispproxy": {}
+        },
+        "condition": {
+          "is_tor": [
+            true,
+            false
+          ]
+        },
+        "expect": {
+          "blocked": false,
+          "missing": []
+        }
+      },
+      {
+        "name": "any-of-object-naming-nothing-is-ignored",
+        "why": "An object of a list whose members are all ignored names nothing. Matched, it held for every VPN whatever its provider.",
+        "body": {
+          "ip": "45.83.91.1",
+          "is_vpn": true,
+          "is_hosting": true,
+          "is_relay": false,
+          "is_tor": false,
+          "is_cdn": false,
+          "is_resproxy": true,
+          "is_dcproxy": false,
+          "is_mobproxy": false,
+          "is_ispproxy": false,
+          "vpn": {
+            "provider": "nordvpn",
+            "confidence": "high",
+            "last_seen": "2026-09-01"
+          },
+          "hosting": {
+            "provider": "ovh",
+            "confidence": "medium",
+            "last_seen": "2026-09-01"
+          },
+          "relay": {},
+          "tor": {},
+          "cdn": {},
+          "resproxy": {
+            "provider": "brightdata",
+            "first_seen": "2026-06-01",
+            "last_seen": "2026-09-01",
+            "hits": 7,
+            "hits_days_pct": 42,
+            "providers_num": 2
+          },
+          "dcproxy": {},
+          "mobproxy": {},
+          "ispproxy": {}
+        },
+        "condition": {
+          "vpn": [
+            {
+              "provider": false
+            },
+            {
+              "provider": "mullvad"
+            }
+          ]
+        },
+        "expect": {
+          "blocked": false,
+          "missing": []
+        }
+      },
+      {
         "name": "empty-detail-is-a-real-false",
         "why": "An empty detail object means the flag above it is false. That is a served answer, not a plan gap, so it must not be reported as missing.",
         "body": {
@@ -10473,6 +10650,11 @@
         "condition": {}
       },
       {
+        "name": "empty-condition-list",
+        "why": "An empty list can never match a visitor. Omit the condition to let everyone through.",
+        "condition": []
+      },
+      {
         "name": "every-entry-ignored",
         "why": "Ignoring false leaves this constraining nothing, so it must be refused rather than silently blocking everybody.",
         "condition": {
@@ -10756,7 +10938,9 @@
       "https://alice:12/3/@api.vpndetection.io",
       "https://alice:123/456@api.vpndetection.io/v1",
       "https://alice:123?456@api.vpndetection.io",
-      "https://alice:123#456@api.vpndetection.io"
+      "https://alice:123#456@api.vpndetection.io",
+      "http://alice:12/3/@gateway/v1",
+      "https://alice:123/456/@localhost"
     ],
     "accepted": [
       "https://proxy.example.test/v1",
@@ -12862,7 +13046,9 @@
       "apis-google",
       "arrowmonitor",
       "artemis web reader",
+      "barefootbuyer catalogsync/",
       "barkrowler",
+      "belby/",
       "better stack",
       "betterstack",
       "bigscootsmonitor",
@@ -12883,6 +13069,7 @@
       "claude-agent",
       "claude-user",
       "claude-web",
+      "cloudbizagent",
       "cloudflare custom hostname verification",
       "cloudflare-agentreadiness",
       "cloudflare-ai-search",
@@ -12893,6 +13080,7 @@
       "compatible: feedblitz",
       "compatible; detectify",
       "compatible; inoreader.com",
+      "compatible;pingbreak",
       "conductor monitoring",
       "cortexwp-ai-connector",
       "crawl",
@@ -12998,6 +13186,8 @@
       "paymentic/",
       "paypal ipn",
       "perplexity-user",
+      "pingbreak-webhook/",
+      "pingbreak/",
       "pingdom",
       "pingping.io/",
       "pinterest",
@@ -13008,6 +13198,7 @@
       "proximic",
       "pulsetic.com",
       "pwabuilderhttpagent",
+      "quantelix-agent",
       "redactuswebclassifier/",
       "rsiteauditor",
       "rssapi/",
@@ -13019,6 +13210,7 @@
       "semonto/",
       "sendcloud/",
       "shopify-captain-hook",
+      "shopify/cloudsurf",
       "simpay-ipn",
       "sistrix optimizer",
       "site24x7",
@@ -13033,6 +13225,8 @@
       "spider",
       "stape",
       "statuscake",
+      "statusdrift-browser/",
+      "statusdrift/",
       "stripe/1.0",
       "super monitoring",
       "trustedsite/",
@@ -13042,6 +13236,7 @@
       "updown.io daemon",
       "uptime",
       "uptimia",
+      "wallabag;",
       "watchfulli/",
       "wayflyer/",
       "websiteops",
@@ -13052,8 +13247,10 @@
       "wordfence central",
       "wp-compress/saas",
       "wpmu dev broken link checker",
+      "wpthin/",
       "wpumbrella",
       "www.deadlinkchecker.com",
+      "wydtn/",
       "x-wiz-redagent",
       "y!j-bru",
       "y!j-brw",
@@ -13088,6 +13285,22 @@
       "CortexWP-AI-Connector",
       "Kerubi Crawler/1.0",
       "Super Monitoring",
+      "Mozilla/5.0 (compatible; wallabag; +https://wallabag.it)",
+      "Mozilla/5.0 (compatible; StatusDrift/1.0; https://statusdrift.com/user-agent)",
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 StatusDrift-Browser/2027.02 (+https://statusdrift.com)",
+      "CheckTheCal LinkFinderBot/1.0 (+https://checkthecal.com/link-finder-bot; calendar link finder)",
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36 KonversAI-Bot/1.0 (+https://konvers.ai; contact@konvers.ai)",
+      "AnaleoBot-Manual/1.0",
+      "Mozilla/5.0 (compatible; PingBreak Free monitoring; +https://pingbreak.com/)",
+      "Pingbreak-Webhook/2",
+      "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Mobile Safari/537.36 WPThin/1.0",
+      "Quantelix-Agent",
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Shopify/Cloudsurf (bot; +https://www.shopify.com)",
+      "wydtn/1.0",
+      "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0 Iztok/1.0 (+https://iztok.ai/bot)",
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.5993.70 Safari/537.36 (compatible; CMbot/1.0; +https://cmbot.cm.com; web scraping for knowledge; contact: support@cm.com)",
+      "CloudbizAgent/1.0 (+https://agent.cloudbiz.com)",
+      "Mozilla/5.0 (compatible; ZamenPriceBot/1.0; +https://zamen.io/bot)",
       "UptimeBot/1.0 (+https://www.getuptime.co)",
       "FeedOtter/2.1",
       "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
@@ -13124,6 +13337,17 @@
       "Mozilla/5.0 (compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)",
       "Mozilla/5.0 (compatible; CCBot/2.0; +https://commoncrawl.org/faq/)",
       "Mozilla/5.0 (Linux; Android 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36 (compatible; Bytespider; spider-feedback@bytedance.com)",
+      "NobiBot/1.0 (+https://nobi.ai/bot)",
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36 AudEstoBot/1.0",
+      "WebfonBot/1.0 (+https://webfon.io/legal/bot)",
+      "Mozilla/5.0 (compatible; BanyanBot/1.0; +https://trybanyan.ai/bot)",
+      "BarefootBuyer CatalogSync/1.0 (+https://barefootrussia.ru/bot)",
+      "Mozilla/5.0 (compatible; Belby/1.0; +https://belby.ai)",
+      "ContextDevBot/2.0 (+https://docs.context.dev/bot)",
+      "crawler0000000000000000000000000000000000000000000000000000000000000000000000a",
+      "Acme SiteCrawler",
+      "Mozilla/5.0 (compatible; Acme SiteCrawler; +https://a.com) MyLib/2.0",
+      "0000000000000000000000000000000000000000000000000000000000000000bot/1.0",
       "Mozilla/5.0 (compatible; CensysInspect/1.1; +https://about.censys.io/)",
       "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent) Chrome/145.0.0.0 Safari/537.36",
       "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Amzn-SearchBot/0.1) Chrome/119.0.6045.214 Safari/537.36",
@@ -13179,10 +13403,21 @@
       "Mozilla/5.0 (Linux; U; Android 11; en; Galaxy Watch4) AppleWebKit/537.36 Chrome/61 Mobile Safari/537.36",
       "Stopwatch%20App/3 CFNetwork/1410 Darwin/22.6.0",
       "WordPress/6.9; https://follow.it",
+      "WordPress/6.9; https://pingbreak.com",
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36 DomainScopeWatch/1.0",
       "Mozilla/5.0 (compatible; competitor-watch/1.0)",
       "Mozilla/5.0 (Linux; Android 4.4.2; C6833 Build/14.3.A.0.681) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/30.0.0.0 Mobile Safari/537.36 SmartWatch(Sony;SW2;660x800)",
       "BlackBerry9000/4.6.0.167 Profile/MIDP-2.0 Configuration/CLDC-1.1 VendorID/102",
+      "Jamaat/1 CFNetwork/3896.300.71.2.4 Darwin/27.3.0",
+      "Mozilla/5.0 (Series40; NokiaC3-03/07.48; Profile/MIDP-2.1 Configuration/CLDC-1.1) Gecko/20100401 S40OviBrowser/2.2.0.0.33",
+      "Mozilla/5.0 (Symbian/3; Series60/5.2 NokiaN8-00/014.002; Profile/MIDP-2.1 Configuration/CLDC-1.1; en-us) AppleWebKit/525 (KHTML, like Gecko) Version/3.0 BrowserNG/7.2.8.10",
+      "POLARIS/6.01 (BREW 3.1.5; U; en-us; LG; LX265; POLARIS/6.01/WAP) MMP/2.0 profile/MIDP-2.1 Configuration/CLDC-1.1",
+      "Opera/9.80 (Bada; Opera Mini/6.5/32.855; U; en) Presto/2.8.119 Version/11.10",
+      "Mozilla/5.0 (Maemo; Linux armv7l; rv:10.0.1) Gecko/20100101 Firefox/10.0.1 Fennec/10.0.1",
+      "Mozilla/4.0 (compatible; MSIE 4.01; Windows CE; PPC; 240x320)",
+      "Mozilla/4.0 (compatible; MSIE 6.0; Windows CE; Android 4.0)",
+      "MyApp/1 CFNetwork/1128.0.1 Darwin/19.6.0 (x86_64)",
+      "Mozilla/5.0 (X11; U; Linux i686; en-US) AppleWebKit/534.3 (KHTML, like Gecko) MeeGo/1.0 Chrome/6.0.472.63 Safari/534.3",
       "Mozilla/5.0 (SymbianOS/9.2; U; Series60/3.1 NokiaN95/12.0.013; Profile/MIDP-2.0 Configuration/CLDC-1.1 ) AppleWebKit/413 (KHTML, like Gecko) Safari/413",
       "Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0) AppleWebKit/537.36 (KHTML, like Gecko) Version/7.0 Chrome/145.0.0.0 TV Safari/537.36",
       "Mozilla/5.0 (PlayStation; PlayStation 5/2.26) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.0 Safari/605.1.15",

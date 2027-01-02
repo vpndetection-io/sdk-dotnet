@@ -901,6 +901,11 @@ namespace VPNDetection
         /// <br/>One answer covers every format the database is built in, so there is
         /// <br/>no `format` to send. It takes a key and no license: it answers for
         /// <br/>each database in your list.
+        /// <br/>
+        /// <br/>The example shows two columns of `vpn_provider_v3` and two of
+        /// <br/>the possible values for `features`. If you see `kill_switch` in
+        /// <br/>the file, look it up in that column's `values` for its label
+        /// <br/>and meaning.
         /// </remarks>
         /// <param name="id">Which database, by the `id` it has in the list's `versions`, such as `vpn_ip_v1`.</param>
         /// <returns>The current build's day, size and columns, and a few of its rows.</returns>
@@ -923,6 +928,11 @@ namespace VPNDetection
         /// <br/>One answer covers every format the database is built in, so there is
         /// <br/>no `format` to send. It takes a key and no license: it answers for
         /// <br/>each database in your list.
+        /// <br/>
+        /// <br/>The example shows two columns of `vpn_provider_v3` and two of
+        /// <br/>the possible values for `features`. If you see `kill_switch` in
+        /// <br/>the file, look it up in that column's `values` for its label
+        /// <br/>and meaning.
         /// </remarks>
         /// <param name="id">Which database, by the `id` it has in the list's `versions`, such as `vpn_ip_v1`.</param>
         /// <returns>The current build's day, size and columns, and a few of its rows.</returns>
@@ -1557,7 +1567,17 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The token lacks the scope this call takes, or an API key was sent in place of a token (`FORBIDDEN`). The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1667,7 +1687,17 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The token lacks the scope this call takes, or an API key was sent in place of a token (`FORBIDDEN`). The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1777,7 +1807,17 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The token lacks the scope this call takes, or an API key was sent in place of a token (`FORBIDDEN`). The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1887,7 +1927,17 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The token lacks the scope this call takes, or an API key was sent in place of a token (`FORBIDDEN`). The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -1918,8 +1968,21 @@ namespace VPNDetection
         /// <br/>reading it later takes `reveal` and a scope of its own.
         /// <br/>
         /// <br/>Say in `allowed_scopes` what the key is for: one made without any can
-        /// <br/>neither look an address up nor download a database. Takes the
-        /// <br/>`apikeys.manage` scope, which only an app we registered can hold.
+        /// <br/>neither look an address up nor download a database.
+        /// <br/>
+        /// <br/>An API key can make one too, so your own agent gets a key for testing
+        /// <br/>and another for the server without anybody opening the console. The
+        /// <br/>new key never does more than the one that makes it: the same
+        /// <br/>permissions or fewer, from the same addresses or fewer, until the same
+        /// <br/>date or sooner. `usage.read`, `alerts.manage`, `delivery.manage` and
+        /// <br/>`apikeys.create` are never passed on. The people who manage your keys
+        /// <br/>get an email about each, and the new key goes on working after the
+        /// <br/>first is revoked. Give a new key half a minute: until it's known
+        /// <br/>everywhere, it can be answered `401`.
+        /// <br/>
+        /// <br/>Takes the `apikeys.create` scope, which a key has once somebody who
+        /// <br/>manages your keys ticks Make narrower keys on it, or `apikeys.manage`,
+        /// <br/>which only an app we registered can hold.
         /// </remarks>
         /// <returns>The key, with its secret.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
@@ -1938,8 +2001,21 @@ namespace VPNDetection
         /// <br/>reading it later takes `reveal` and a scope of its own.
         /// <br/>
         /// <br/>Say in `allowed_scopes` what the key is for: one made without any can
-        /// <br/>neither look an address up nor download a database. Takes the
-        /// <br/>`apikeys.manage` scope, which only an app we registered can hold.
+        /// <br/>neither look an address up nor download a database.
+        /// <br/>
+        /// <br/>An API key can make one too, so your own agent gets a key for testing
+        /// <br/>and another for the server without anybody opening the console. The
+        /// <br/>new key never does more than the one that makes it: the same
+        /// <br/>permissions or fewer, from the same addresses or fewer, until the same
+        /// <br/>date or sooner. `usage.read`, `alerts.manage`, `delivery.manage` and
+        /// <br/>`apikeys.create` are never passed on. The people who manage your keys
+        /// <br/>get an email about each, and the new key goes on working after the
+        /// <br/>first is revoked. Give a new key half a minute: until it's known
+        /// <br/>everywhere, it can be answered `401`.
+        /// <br/>
+        /// <br/>Takes the `apikeys.create` scope, which a key has once somebody who
+        /// <br/>manages your keys ticks Make narrower keys on it, or `apikeys.manage`,
+        /// <br/>which only an app we registered can hold.
         /// </remarks>
         /// <returns>The key, with its secret.</returns>
         /// <exception cref="WireException">A server side error occurred.</exception>
@@ -2001,12 +2077,173 @@ namespace VPNDetection
                         else
                         if (status_ == 400)
                         {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRefusal>("Something in the call can\'t be read (`INVALID`), and no key was made. `errors` names each\nfield, such as `allowed_scopes:MISSING` or `expires:PAST`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 401)
+                        {
                             var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
                             if (objectResponse_.Object == null)
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The body has no `name`, or isn\'t JSON (`INVALID`).", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRefusal>("The scope this call takes is missing (`FORBIDDEN`), or an API key asked for more than it\nhas itself (`EXCEEDS_KEY`). `errors` then says what: `allowed_scopes:delivery.manage`,\n`allowed_cidrs:OUTSIDE_KEY` or `expires:AFTER_KEY`.\nWith a token, `SCOPES_EXCEED_PERMISSIONS` means the new key would grant more than\nthe person or app may do. A suspended organization gets `ORG_BANNED`. If you sent a\ncredential over HTTP (`KEY_OVER_HTTP`), replace it and use HTTPS.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 409)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRefusal>("Your organization\'s keys have made 50 others that still work or are less than a day old\n(`LIMIT_REACHED`). Revoke some in the console.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 429)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRefusal>("Another of your keys is being made this very moment (`TOO_SOON`). Ask again after\n`retry_after`, a second from now.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 502)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The key service couldn\'t confirm the change (`APIKEY_ERROR`). Check the key\'s status before trying again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Rotate itself
+        /// </summary>
+        /// <remarks>
+        /// Gives the API key that makes this call a new secret and answers with
+        /// <br/>it. The secret you called with stops working within seconds, so save
+        /// <br/>the new one first thing.
+        /// <br/>
+        /// <br/>Takes the `apikeys.create` scope, which a key has once somebody who
+        /// <br/>manages your keys ticks Make narrower keys on it.
+        /// </remarks>
+        /// <returns>The key, with its new secret.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<AccountCreatedApikey> AccountRotateSelfAsync()
+        {
+            return AccountRotateSelfAsync(System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Rotate itself
+        /// </summary>
+        /// <remarks>
+        /// Gives the API key that makes this call a new secret and answers with
+        /// <br/>it. The secret you called with stops working within seconds, so save
+        /// <br/>the new one first thing.
+        /// <br/>
+        /// <br/>Takes the `apikeys.create` scope, which a key has once somebody who
+        /// <br/>manages your keys ticks Make narrower keys on it.
+        /// </remarks>
+        /// <returns>The key, with its new secret.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<AccountCreatedApikey> AccountRotateSelfAsync(System.Threading.CancellationToken cancellationToken)
+        {
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Content = new System.Net.Http.StringContent(string.Empty, System.Text.Encoding.UTF8, "application/json");
+                    request_.Method = new System.Net.Http.HttpMethod("POST");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/apikeys/self/rotate"
+                    urlBuilder_.Append("api/v1/iam/apikeys/self/rotate");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountCreatedApikey>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
                         }
                         else
                         if (status_ == 401)
@@ -2026,7 +2263,166 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The token lacks the scope this call takes, or an API key was sent in place of a token (`FORBIDDEN`). The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The calling key or token lacks the scope this call needs (`FORBIDDEN`), the organization is suspended (`ORG_BANNED`), or you sent a credential over HTTP (`KEY_OVER_HTTP`). Replace a credential sent over HTTP and use HTTPS.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 502)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The key service couldn\'t confirm the change (`APIKEY_ERROR`). Check the key\'s status before trying again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Revoke itself
+        /// </summary>
+        /// <remarks>
+        /// Ends the API key that makes this call, for good. The keys it made go
+        /// <br/>on working.
+        /// <br/>
+        /// <br/>Takes the `apikeys.create` scope, which a key has once somebody who
+        /// <br/>manages your keys ticks Make narrower keys on it.
+        /// </remarks>
+        /// <returns>The key is revoked.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<AccountRc> AccountRevokeSelfAsync()
+        {
+            return AccountRevokeSelfAsync(System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Revoke itself
+        /// </summary>
+        /// <remarks>
+        /// Ends the API key that makes this call, for good. The keys it made go
+        /// <br/>on working.
+        /// <br/>
+        /// <br/>Takes the `apikeys.create` scope, which a key has once somebody who
+        /// <br/>manages your keys ticks Make narrower keys on it.
+        /// </remarks>
+        /// <returns>The key is revoked.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<AccountRc> AccountRevokeSelfAsync(System.Threading.CancellationToken cancellationToken)
+        {
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Content = new System.Net.Http.StringContent(string.Empty, System.Text.Encoding.UTF8, "application/json");
+                    request_.Method = new System.Net.Http.HttpMethod("POST");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/apikeys/self/revoke"
+                    urlBuilder_.Append("api/v1/iam/apikeys/self/revoke");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The calling key or token lacks the scope this call needs (`FORBIDDEN`), the organization is suspended (`ORG_BANNED`), or you sent a credential over HTTP (`KEY_OVER_HTTP`). Replace a credential sent over HTTP and use HTTPS.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 502)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The key service couldn\'t confirm the change (`APIKEY_ERROR`). Check the key\'s status before trying again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -2154,7 +2550,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The token lacks the scope this call takes, or an API key was sent in place of a token (`FORBIDDEN`). The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The token lacks the scope this call needs (`FORBIDDEN`), or the key would grant more than the person or app may do (`SCOPES_EXCEED_PERMISSIONS`). A suspended organization gets `ORG_BANNED`. If you sent a credential over HTTP (`KEY_OVER_HTTP`), replace it and use HTTPS.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 404)
@@ -2165,6 +2561,26 @@ namespace VPNDetection
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<AccountRc>("Your organization has no such key, or the key you meant to rotate is revoked (`NOT_FOUND`).", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 502)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The key service couldn\'t confirm the change (`APIKEY_ERROR`). Check the key\'s status before trying again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -2282,7 +2698,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The token lacks the scope this call takes, or an API key was sent in place of a token (`FORBIDDEN`). The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The calling key or token lacks the scope this call needs (`FORBIDDEN`), the organization is suspended (`ORG_BANNED`), or you sent a credential over HTTP (`KEY_OVER_HTTP`). Replace a credential sent over HTTP and use HTTPS.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 404)
@@ -2293,6 +2709,26 @@ namespace VPNDetection
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<AccountRc>("Your organization has no such key, or the key you meant to rotate is revoked (`NOT_FOUND`).", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 502)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The key service couldn\'t confirm the change (`APIKEY_ERROR`). Check the key\'s status before trying again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -2424,7 +2860,7 @@ namespace VPNDetection
                             {
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
-                            throw new WireException<AccountRc>("The token lacks the scope this call takes, or an API key was sent in place of a token (`FORBIDDEN`). The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                            throw new WireException<AccountRc>("The token lacks the scope this call needs (`FORBIDDEN`), or the key would grant more than the person or app may do (`SCOPES_EXCEED_PERMISSIONS`). A suspended organization gets `ORG_BANNED`. If you sent a credential over HTTP (`KEY_OVER_HTTP`), replace it and use HTTPS.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         if (status_ == 404)
@@ -2435,6 +2871,3649 @@ namespace VPNDetection
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<AccountRc>("Your organization has no such key (`NOT_FOUND`), or its secret can\'t be read back (`NOT_RETRIEVABLE`).", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// List
+        /// </summary>
+        /// <remarks>
+        /// Every place your organization's databases are sent to, with how each is doing, and
+        /// <br/>how many of each kind you may have.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <returns>The destinations.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<DeliveryDestinationList> DeliveryListDestinationsAsync()
+        {
+            return DeliveryListDestinationsAsync(System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// List
+        /// </summary>
+        /// <remarks>
+        /// Every place your organization's databases are sent to, with how each is doing, and
+        /// <br/>how many of each kind you may have.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <returns>The destinations.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<DeliveryDestinationList> DeliveryListDestinationsAsync(System.Threading.CancellationToken cancellationToken)
+        {
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/delivery/destinations"
+                    urlBuilder_.Append("api/v1/iam/delivery/destinations");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryDestinationList>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Create
+        /// </summary>
+        /// <remarks>
+        /// Adds a place to send your databases to. It starts as a draft and nothing is sent
+        /// <br/>until you activate it.
+        /// <br/>
+        /// <br/>A `kind` and a `name` are enough to start, and you can send the rest in the same
+        /// <br/>call if you know it. The answer's `setup` holds what your side needs: the trust
+        /// <br/>policy for an AWS role, the account to grant and the file to place on Google Cloud,
+        /// <br/>the SSH key to authorize, or `signing_secret` for a webhook. `next` says what is
+        /// <br/>still missing.
+        /// <br/>
+        /// <br/>For Amazon S3 you can choose the role's name first and send its ARN here, then make
+        /// <br/>the role with the policy that comes back.
+        /// <br/>
+        /// <br/>If something in the call is wrong, nothing is added.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <returns>The destination as it is now.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<DeliveryDestinationResult> DeliveryCreateDestinationAsync(DeliveryCreateRequest body)
+        {
+            return DeliveryCreateDestinationAsync(body, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Create
+        /// </summary>
+        /// <remarks>
+        /// Adds a place to send your databases to. It starts as a draft and nothing is sent
+        /// <br/>until you activate it.
+        /// <br/>
+        /// <br/>A `kind` and a `name` are enough to start, and you can send the rest in the same
+        /// <br/>call if you know it. The answer's `setup` holds what your side needs: the trust
+        /// <br/>policy for an AWS role, the account to grant and the file to place on Google Cloud,
+        /// <br/>the SSH key to authorize, or `signing_secret` for a webhook. `next` says what is
+        /// <br/>still missing.
+        /// <br/>
+        /// <br/>For Amazon S3 you can choose the role's name first and send its ARN here, then make
+        /// <br/>the role with the policy that comes back.
+        /// <br/>
+        /// <br/>If something in the call is wrong, nothing is added.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <returns>The destination as it is now.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<DeliveryDestinationResult> DeliveryCreateDestinationAsync(DeliveryCreateRequest body, System.Threading.CancellationToken cancellationToken)
+        {
+            if (body == null)
+                throw new System.ArgumentNullException("body");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    var json_ = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(body, JsonSerializerSettings);
+                    var content_ = new System.Net.Http.ByteArrayContent(json_);
+                    content_.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse("application/json");
+                    request_.Content = content_;
+                    request_.Method = new System.Net.Http.HttpMethod("POST");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/delivery/destinations"
+                    urlBuilder_.Append("api/v1/iam/delivery/destinations");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 201)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryDestinationResult>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 400)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<DeliveryRefusal>("Something in the call is wrong (`INVALID`), and nothing was changed. `errors` names\neach field and what is the matter with it, such as `bucket:BAD_BUCKET`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 409)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<DeliveryRefusal>("The destination can\'t do that now: `LIMIT_REACHED` (you have as many of this kind as\nyou may), `NOT_VERIFIED` (test it first, or choose a database), `WRONG_STATE` (it is\nalready so), `WRONG_KIND` (only a webhook has this, or only storage does),\n`NOT_CONFIGURED` (it has no address yet) or `PAUSED_BY_US`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Get
+        /// </summary>
+        /// <remarks>
+        /// One destination as it stands, with its `setup` again.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <returns>The destination as it is now.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<DeliveryDestinationResult> DeliveryGetDestinationAsync(System.Guid id)
+        {
+            return DeliveryGetDestinationAsync(id, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Get
+        /// </summary>
+        /// <remarks>
+        /// One destination as it stands, with its `setup` again.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <returns>The destination as it is now.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<DeliveryDestinationResult> DeliveryGetDestinationAsync(System.Guid id, System.Threading.CancellationToken cancellationToken)
+        {
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/delivery/destinations/{id}"
+                    urlBuilder_.Append("api/v1/iam/delivery/destinations/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryDestinationResult>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("Your organization has no such destination (`NOT_FOUND`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Update
+        /// </summary>
+        /// <remarks>
+        /// Changes any part of a destination. Send only what changes; `config` is the exception
+        /// <br/>and is replaced whole.
+        /// <br/>
+        /// <br/>Pointing it somewhere else, or giving it a new credential, makes it a draft again.
+        /// <br/>Test it and activate it to go on.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <returns>The destination as it is now.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<DeliveryDestinationResult> DeliveryUpdateDestinationAsync(System.Guid id, DeliveryUpdateRequest body)
+        {
+            return DeliveryUpdateDestinationAsync(id, body, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Update
+        /// </summary>
+        /// <remarks>
+        /// Changes any part of a destination. Send only what changes; `config` is the exception
+        /// <br/>and is replaced whole.
+        /// <br/>
+        /// <br/>Pointing it somewhere else, or giving it a new credential, makes it a draft again.
+        /// <br/>Test it and activate it to go on.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <returns>The destination as it is now.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<DeliveryDestinationResult> DeliveryUpdateDestinationAsync(System.Guid id, DeliveryUpdateRequest body, System.Threading.CancellationToken cancellationToken)
+        {
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            if (body == null)
+                throw new System.ArgumentNullException("body");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    var json_ = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(body, JsonSerializerSettings);
+                    var content_ = new System.Net.Http.ByteArrayContent(json_);
+                    content_.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse("application/json");
+                    request_.Content = content_;
+                    request_.Method = new System.Net.Http.HttpMethod("PUT");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/delivery/destinations/{id}"
+                    urlBuilder_.Append("api/v1/iam/delivery/destinations/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryDestinationResult>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 400)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<DeliveryRefusal>("Something in the call is wrong (`INVALID`), and nothing was changed. `errors` names\neach field and what is the matter with it, such as `bucket:BAD_BUCKET`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("Your organization has no such destination (`NOT_FOUND`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Delete
+        /// </summary>
+        /// <remarks>
+        /// Stops sending there and forgets the destination. The files it already received stay
+        /// <br/>where they are.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <returns>Done.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<AccountRc> DeliveryDeleteDestinationAsync(System.Guid id)
+        {
+            return DeliveryDeleteDestinationAsync(id, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Delete
+        /// </summary>
+        /// <remarks>
+        /// Stops sending there and forgets the destination. The files it already received stay
+        /// <br/>where they are.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <returns>Done.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<AccountRc> DeliveryDeleteDestinationAsync(System.Guid id, System.Threading.CancellationToken cancellationToken)
+        {
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("DELETE");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/delivery/destinations/{id}"
+                    urlBuilder_.Append("api/v1/iam/delivery/destinations/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("Your organization has no such destination (`NOT_FOUND`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Test
+        /// </summary>
+        /// <remarks>
+        /// Connects to the destination, writes a small file and deletes it again, or posts a
+        /// <br/>test event to a webhook. It can take a minute and a half when a server doesn't
+        /// <br/>answer.
+        /// <br/>
+        /// <br/>A test that fails still answers `200`, with `ok` false and the step that failed.
+        /// <br/>Your organization's keys and apps get 30 tests an hour between them.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <returns>What the test found, step by step.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<DeliveryTestResult> DeliveryTestDestinationAsync(System.Guid id)
+        {
+            return DeliveryTestDestinationAsync(id, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Test
+        /// </summary>
+        /// <remarks>
+        /// Connects to the destination, writes a small file and deletes it again, or posts a
+        /// <br/>test event to a webhook. It can take a minute and a half when a server doesn't
+        /// <br/>answer.
+        /// <br/>
+        /// <br/>A test that fails still answers `200`, with `ok` false and the step that failed.
+        /// <br/>Your organization's keys and apps get 30 tests an hour between them.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <returns>What the test found, step by step.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<DeliveryTestResult> DeliveryTestDestinationAsync(System.Guid id, System.Threading.CancellationToken cancellationToken)
+        {
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Content = new System.Net.Http.StringContent(string.Empty, System.Text.Encoding.UTF8, "application/json");
+                    request_.Method = new System.Net.Http.HttpMethod("POST");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/delivery/destinations/{id}/test"
+                    urlBuilder_.Append("api/v1/iam/delivery/destinations/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/test");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryTestResult>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("Your organization has no such destination (`NOT_FOUND`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 429)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<DeliveryRefusal>("Too many tests this hour, or a full send less than an hour after the last\n(`TOO_SOON`). `retry_after` says when to try again.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Activate
+        /// </summary>
+        /// <remarks>
+        /// Starts sending. The first files go out within about a minute, and every new build
+        /// <br/>after that.
+        /// <br/>
+        /// <br/>It needs a passed test of the settings as they are now, and at least one database
+        /// <br/>chosen. Whoever may manage deliveries in your organization gets an email when a key
+        /// <br/>or an app has set one up.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <returns>The destination as it is now.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<DeliveryDestinationResult> DeliveryActivateDestinationAsync(System.Guid id)
+        {
+            return DeliveryActivateDestinationAsync(id, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Activate
+        /// </summary>
+        /// <remarks>
+        /// Starts sending. The first files go out within about a minute, and every new build
+        /// <br/>after that.
+        /// <br/>
+        /// <br/>It needs a passed test of the settings as they are now, and at least one database
+        /// <br/>chosen. Whoever may manage deliveries in your organization gets an email when a key
+        /// <br/>or an app has set one up.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <returns>The destination as it is now.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<DeliveryDestinationResult> DeliveryActivateDestinationAsync(System.Guid id, System.Threading.CancellationToken cancellationToken)
+        {
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Content = new System.Net.Http.StringContent(string.Empty, System.Text.Encoding.UTF8, "application/json");
+                    request_.Method = new System.Net.Http.HttpMethod("POST");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/delivery/destinations/{id}/activate"
+                    urlBuilder_.Append("api/v1/iam/delivery/destinations/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/activate");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryDestinationResult>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("Your organization has no such destination (`NOT_FOUND`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 409)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<DeliveryRefusal>("The destination can\'t do that now: `LIMIT_REACHED` (you have as many of this kind as\nyou may), `NOT_VERIFIED` (test it first, or choose a database), `WRONG_STATE` (it is\nalready so), `WRONG_KIND` (only a webhook has this, or only storage does),\n`NOT_CONFIGURED` (it has no address yet) or `PAUSED_BY_US`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Pause
+        /// </summary>
+        /// <remarks>
+        /// Stops sending until you resume it. A file already on its way still arrives.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <returns>The destination as it is now.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<DeliveryDestinationResult> DeliveryPauseDestinationAsync(System.Guid id)
+        {
+            return DeliveryPauseDestinationAsync(id, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Pause
+        /// </summary>
+        /// <remarks>
+        /// Stops sending until you resume it. A file already on its way still arrives.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <returns>The destination as it is now.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<DeliveryDestinationResult> DeliveryPauseDestinationAsync(System.Guid id, System.Threading.CancellationToken cancellationToken)
+        {
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Content = new System.Net.Http.StringContent(string.Empty, System.Text.Encoding.UTF8, "application/json");
+                    request_.Method = new System.Net.Http.HttpMethod("POST");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/delivery/destinations/{id}/pause"
+                    urlBuilder_.Append("api/v1/iam/delivery/destinations/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/pause");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryDestinationResult>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("Your organization has no such destination (`NOT_FOUND`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 409)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<DeliveryRefusal>("The destination can\'t do that now: `LIMIT_REACHED` (you have as many of this kind as\nyou may), `NOT_VERIFIED` (test it first, or choose a database), `WRONG_STATE` (it is\nalready so), `WRONG_KIND` (only a webhook has this, or only storage does),\n`NOT_CONFIGURED` (it has no address yet) or `PAUSED_BY_US`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Resume
+        /// </summary>
+        /// <remarks>
+        /// Starts sending again, beginning with whatever changed in the meantime. One that we
+        /// <br/>paused answers `PAUSED_BY_US`, and support can tell you why.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <returns>The destination as it is now.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<DeliveryDestinationResult> DeliveryResumeDestinationAsync(System.Guid id)
+        {
+            return DeliveryResumeDestinationAsync(id, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Resume
+        /// </summary>
+        /// <remarks>
+        /// Starts sending again, beginning with whatever changed in the meantime. One that we
+        /// <br/>paused answers `PAUSED_BY_US`, and support can tell you why.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <returns>The destination as it is now.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<DeliveryDestinationResult> DeliveryResumeDestinationAsync(System.Guid id, System.Threading.CancellationToken cancellationToken)
+        {
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Content = new System.Net.Http.StringContent(string.Empty, System.Text.Encoding.UTF8, "application/json");
+                    request_.Method = new System.Net.Http.HttpMethod("POST");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/delivery/destinations/{id}/resume"
+                    urlBuilder_.Append("api/v1/iam/delivery/destinations/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/resume");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryDestinationResult>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("Your organization has no such destination (`NOT_FOUND`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 409)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<DeliveryRefusal>("The destination can\'t do that now: `LIMIT_REACHED` (you have as many of this kind as\nyou may), `NOT_VERIFIED` (test it first, or choose a database), `WRONG_STATE` (it is\nalready so), `WRONG_KIND` (only a webhook has this, or only storage does),\n`NOT_CONFIGURED` (it has no address yet) or `PAUSED_BY_US`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Deliver now
+        /// </summary>
+        /// <remarks>
+        /// Sends what has changed now, not at the next build. With `full` it sends every file
+        /// <br/>again, which you can ask for once an hour.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <returns>Files that have changed go out within about a minute.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<DeliveryNowResult> DeliveryDeliverNowAsync(System.Guid id, DeliveryNowRequest? body)
+        {
+            return DeliveryDeliverNowAsync(id, body, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Deliver now
+        /// </summary>
+        /// <remarks>
+        /// Sends what has changed now, not at the next build. With `full` it sends every file
+        /// <br/>again, which you can ask for once an hour.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <returns>Files that have changed go out within about a minute.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<DeliveryNowResult> DeliveryDeliverNowAsync(System.Guid id, DeliveryNowRequest? body, System.Threading.CancellationToken cancellationToken)
+        {
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    var json_ = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(body, JsonSerializerSettings);
+                    var content_ = new System.Net.Http.ByteArrayContent(json_);
+                    content_.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse("application/json");
+                    request_.Content = content_;
+                    request_.Method = new System.Net.Http.HttpMethod("POST");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/delivery/destinations/{id}/deliver"
+                    urlBuilder_.Append("api/v1/iam/delivery/destinations/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/deliver");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryNowResult>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 400)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<DeliveryRefusal>("Something in the call is wrong (`INVALID`), and nothing was changed. `errors` names\neach field and what is the matter with it, such as `bucket:BAD_BUCKET`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("Your organization has no such destination (`NOT_FOUND`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 409)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<DeliveryRefusal>("The destination can\'t do that now: `LIMIT_REACHED` (you have as many of this kind as\nyou may), `NOT_VERIFIED` (test it first, or choose a database), `WRONG_STATE` (it is\nalready so), `WRONG_KIND` (only a webhook has this, or only storage does),\n`NOT_CONFIGURED` (it has no address yet) or `PAUSED_BY_US`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 429)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<DeliveryRefusal>("Too many tests this hour, or a full send less than an hour after the last\n(`TOO_SOON`). `retry_after` says when to try again.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Destination history
+        /// </summary>
+        /// <remarks>
+        /// What was sent to one destination and what failed, newest first, for the last 90
+        /// <br/>days.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <param name="page">Which page, from 1.</param>
+        /// <param name="page_size">How many on a page.</param>
+        /// <returns>One page of the history.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<DeliveryHistory> DeliveryDestinationHistoryAsync(System.Guid id, int? page, int? page_size)
+        {
+            return DeliveryDestinationHistoryAsync(id, page, page_size, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Destination history
+        /// </summary>
+        /// <remarks>
+        /// What was sent to one destination and what failed, newest first, for the last 90
+        /// <br/>days.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <param name="page">Which page, from 1.</param>
+        /// <param name="page_size">How many on a page.</param>
+        /// <returns>One page of the history.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<DeliveryHistory> DeliveryDestinationHistoryAsync(System.Guid id, int? page, int? page_size, System.Threading.CancellationToken cancellationToken)
+        {
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/delivery/destinations/{id}/history"
+                    urlBuilder_.Append("api/v1/iam/delivery/destinations/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/history");
+                    urlBuilder_.Append('?');
+                    if (page != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("page")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(page, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    if (page_size != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("page_size")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(page_size, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    urlBuilder_.Length--;
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryHistory>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("Your organization has no such destination (`NOT_FOUND`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// History
+        /// </summary>
+        /// <remarks>
+        /// What was sent to all your destinations and what failed, newest first, for the last
+        /// <br/>90 days.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="page">Which page, from 1.</param>
+        /// <param name="page_size">How many on a page.</param>
+        /// <returns>One page of the history.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<DeliveryHistory> DeliveryHistoryAsync(int? page, int? page_size)
+        {
+            return DeliveryHistoryAsync(page, page_size, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// History
+        /// </summary>
+        /// <remarks>
+        /// What was sent to all your destinations and what failed, newest first, for the last
+        /// <br/>90 days.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="page">Which page, from 1.</param>
+        /// <param name="page_size">How many on a page.</param>
+        /// <returns>One page of the history.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<DeliveryHistory> DeliveryHistoryAsync(int? page, int? page_size, System.Threading.CancellationToken cancellationToken)
+        {
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/delivery/history"
+                    urlBuilder_.Append("api/v1/iam/delivery/history");
+                    urlBuilder_.Append('?');
+                    if (page != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("page")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(page, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    if (page_size != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("page_size")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(page_size, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    urlBuilder_.Length--;
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryHistory>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Webhook attempts
+        /// </summary>
+        /// <remarks>
+        /// Each event posted to a webhook and how your endpoint answered.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <param name="limit">How many events to answer with.</param>
+        /// <param name="iterator">The `next` of the answer before, to go on from there.</param>
+        /// <returns>The events, newest first.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<DeliveryWebhookAttempts> DeliveryWebhookAttemptsAsync(System.Guid id, int? limit, string? iterator)
+        {
+            return DeliveryWebhookAttemptsAsync(id, limit, iterator, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Webhook attempts
+        /// </summary>
+        /// <remarks>
+        /// Each event posted to a webhook and how your endpoint answered.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <param name="limit">How many events to answer with.</param>
+        /// <param name="iterator">The `next` of the answer before, to go on from there.</param>
+        /// <returns>The events, newest first.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<DeliveryWebhookAttempts> DeliveryWebhookAttemptsAsync(System.Guid id, int? limit, string? iterator, System.Threading.CancellationToken cancellationToken)
+        {
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/delivery/destinations/{id}/webhook-attempts"
+                    urlBuilder_.Append("api/v1/iam/delivery/destinations/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/webhook-attempts");
+                    urlBuilder_.Append('?');
+                    if (limit != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("limit")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(limit, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    if (iterator != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("iterator")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(iterator, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    urlBuilder_.Length--;
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryWebhookAttempts>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 400)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<DeliveryRefusal>("Something in the call is wrong (`INVALID`), and nothing was changed. `errors` names\neach field and what is the matter with it, such as `bucket:BAD_BUCKET`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("Your organization has no such destination (`NOT_FOUND`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 409)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<DeliveryRefusal>("The destination can\'t do that now: `LIMIT_REACHED` (you have as many of this kind as\nyou may), `NOT_VERIFIED` (test it first, or choose a database), `WRONG_STATE` (it is\nalready so), `WRONG_KIND` (only a webhook has this, or only storage does),\n`NOT_CONFIGURED` (it has no address yet) or `PAUSED_BY_US`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Resend
+        /// </summary>
+        /// <remarks>
+        /// Posts one event to the webhook again.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <param name="msg_id">The event's `msg_id`, from the webhook attempts.</param>
+        /// <returns>Done.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<AccountRc> DeliveryResendWebhookAsync(System.Guid id, string msg_id)
+        {
+            return DeliveryResendWebhookAsync(id, msg_id, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Resend
+        /// </summary>
+        /// <remarks>
+        /// Posts one event to the webhook again.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <param name="msg_id">The event's `msg_id`, from the webhook attempts.</param>
+        /// <returns>Done.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<AccountRc> DeliveryResendWebhookAsync(System.Guid id, string msg_id, System.Threading.CancellationToken cancellationToken)
+        {
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            if (msg_id == null)
+                throw new System.ArgumentNullException("msg_id");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Content = new System.Net.Http.StringContent(string.Empty, System.Text.Encoding.UTF8, "application/json");
+                    request_.Method = new System.Net.Http.HttpMethod("POST");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/delivery/destinations/{id}/webhook-attempts/{msg_id}/resend"
+                    urlBuilder_.Append("api/v1/iam/delivery/destinations/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/webhook-attempts/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(msg_id, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/resend");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("Your organization has no such destination (`NOT_FOUND`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 409)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<DeliveryRefusal>("The destination can\'t do that now: `LIMIT_REACHED` (you have as many of this kind as\nyou may), `NOT_VERIFIED` (test it first, or choose a database), `WRONG_STATE` (it is\nalready so), `WRONG_KIND` (only a webhook has this, or only storage does),\n`NOT_CONFIGURED` (it has no address yet) or `PAUSED_BY_US`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Signing secret
+        /// </summary>
+        /// <remarks>
+        /// Reads the secret a webhook's events are signed with, to check that a request is
+        /// <br/>ours.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <returns>The secret.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<DeliverySecret> DeliveryRevealSecretAsync(System.Guid id)
+        {
+            return DeliveryRevealSecretAsync(id, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Signing secret
+        /// </summary>
+        /// <remarks>
+        /// Reads the secret a webhook's events are signed with, to check that a request is
+        /// <br/>ours.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <returns>The secret.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<DeliverySecret> DeliveryRevealSecretAsync(System.Guid id, System.Threading.CancellationToken cancellationToken)
+        {
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/delivery/destinations/{id}/secret"
+                    urlBuilder_.Append("api/v1/iam/delivery/destinations/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/secret");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliverySecret>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("Your organization has no such destination (`NOT_FOUND`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 409)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<DeliveryRefusal>("The destination can\'t do that now: `LIMIT_REACHED` (you have as many of this kind as\nyou may), `NOT_VERIFIED` (test it first, or choose a database), `WRONG_STATE` (it is\nalready so), `WRONG_KIND` (only a webhook has this, or only storage does),\n`NOT_CONFIGURED` (it has no address yet) or `PAUSED_BY_US`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Rotate secret
+        /// </summary>
+        /// <remarks>
+        /// Gives a webhook a new signing secret and answers with it. The old one goes on
+        /// <br/>verifying for 24 hours.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <returns>The new secret.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<DeliveryRotatedSecret> DeliveryRotateSecretAsync(System.Guid id)
+        {
+            return DeliveryRotateSecretAsync(id, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Rotate secret
+        /// </summary>
+        /// <remarks>
+        /// Gives a webhook a new signing secret and answers with it. The old one goes on
+        /// <br/>verifying for 24 hours.
+        /// <br/>
+        /// <br/>Takes the `delivery.manage` scope, which a key has once somebody who may manage
+        /// <br/>deliveries ticks Manage database delivery on it.
+        /// </remarks>
+        /// <param name="id">The destination's `id`.</param>
+        /// <returns>The new secret.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<DeliveryRotatedSecret> DeliveryRotateSecretAsync(System.Guid id, System.Threading.CancellationToken cancellationToken)
+        {
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Content = new System.Net.Http.StringContent(string.Empty, System.Text.Encoding.UTF8, "application/json");
+                    request_.Method = new System.Net.Http.HttpMethod("POST");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/delivery/destinations/{id}/secret/rotate"
+                    urlBuilder_.Append("api/v1/iam/delivery/destinations/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/secret/rotate");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryRotatedSecret>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("Your organization has no such destination (`NOT_FOUND`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 409)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<DeliveryRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<DeliveryRefusal>("The destination can\'t do that now: `LIMIT_REACHED` (you have as many of this kind as\nyou may), `NOT_VERIFIED` (test it first, or choose a database), `WRONG_STATE` (it is\nalready so), `WRONG_KIND` (only a webhook has this, or only storage does),\n`NOT_CONFIGURED` (it has no address yet) or `PAUSED_BY_US`.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Over time
+        /// </summary>
+        /// <remarks>
+        /// How many requests your organization made, hour by hour, or day by day once you ask
+        /// <br/>for more than 14 days. Without `since` and `until` it covers the last 30 days.
+        /// <br/>
+        /// <br/>Leave `by` out and the figures are exact: they are the ones your quota and your
+        /// <br/>invoice are counted from, for the last 90 days. Split by `status` or `key` they come
+        /// <br/>from the request log, which also holds the requests we refused, so the two can
+        /// <br/>differ a little.
+        /// <br/>
+        /// <br/>Takes the `usage.read` scope, which a key has once somebody ticks See usage on it.
+        /// </remarks>
+        /// <param name="since">The start, as an instant with its offset, such as `2026-12-01T00:00:00Z`.</param>
+        /// <param name="until">The end, which is left out itself. Now, when you leave it out.</param>
+        /// <param name="by">Split the requests by how they ended or by the key that made them.</param>
+        /// <returns>The requests, as one series or one per value.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<Usage> UsageSeriesAsync(System.DateTimeOffset? since, System.DateTimeOffset? until, By? by)
+        {
+            return UsageSeriesAsync(since, until, by, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Over time
+        /// </summary>
+        /// <remarks>
+        /// How many requests your organization made, hour by hour, or day by day once you ask
+        /// <br/>for more than 14 days. Without `since` and `until` it covers the last 30 days.
+        /// <br/>
+        /// <br/>Leave `by` out and the figures are exact: they are the ones your quota and your
+        /// <br/>invoice are counted from, for the last 90 days. Split by `status` or `key` they come
+        /// <br/>from the request log, which also holds the requests we refused, so the two can
+        /// <br/>differ a little.
+        /// <br/>
+        /// <br/>Takes the `usage.read` scope, which a key has once somebody ticks See usage on it.
+        /// </remarks>
+        /// <param name="since">The start, as an instant with its offset, such as `2026-12-01T00:00:00Z`.</param>
+        /// <param name="until">The end, which is left out itself. Now, when you leave it out.</param>
+        /// <param name="by">Split the requests by how they ended or by the key that made them.</param>
+        /// <returns>The requests, as one series or one per value.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<Usage> UsageSeriesAsync(System.DateTimeOffset? since, System.DateTimeOffset? until, By? by, System.Threading.CancellationToken cancellationToken)
+        {
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/usage"
+                    urlBuilder_.Append("api/v1/iam/usage");
+                    urlBuilder_.Append('?');
+                    if (since != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("since")).Append('=').Append(System.Uri.EscapeDataString(since.Value.ToString("s", System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    if (until != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("until")).Append('=').Append(System.Uri.EscapeDataString(until.Value.ToString("s", System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    if (by != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("by")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(by, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    urlBuilder_.Length--;
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<Usage>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 400)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<UsageRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<UsageRefusal>("Something in the call can\'t be read (`INVALID`). `errors` names each part and what is\nthe matter with it, such as `sinse:UNKNOWN` or `threshold_pct:MISSING`. Nothing was\nchanged.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 429)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<UsageRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<UsageRefusal>("Too many different questions this minute (`TOO_SOON`). Asking the same one again\nwithin seconds costs nothing. `retry_after` says when to go on.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Ranking
+        /// </summary>
+        /// <remarks>
+        /// What your requests have most in common, largest first. Choose with `by`:
+        /// <br/>
+        /// <br/>- `status` and `key`: how the requests ended, and which of your keys made them.
+        /// <br/>  Both count refused requests, which the quota doesn't.
+        /// <br/>- `client_ip` and `user_agent`: where they came from. Only the 50 busiest are kept,
+        /// <br/>  so there is no `total`.
+        /// <br/>- `dataset`, `country`, `asn` and `company_type`: what the addresses you looked up
+        /// <br/>  turned out to be. An address can be in several datasets, so those can add up to
+        /// <br/>  more than `total`.
+        /// <br/>- `kind`: whether you looked up addresses, networks or domains.
+        /// <br/>
+        /// <br/>The lookups are sorted overnight, a whole UTC day at a time. `through` is the last
+        /// <br/>day that's done, so today isn't in them yet. Requests, the first two lines, count up
+        /// <br/>to now, and `through` is `null`.
+        /// <br/>
+        /// <br/>Takes the `usage.read` scope, which a key has once somebody ticks See usage on it.
+        /// </remarks>
+        /// <param name="since">The start, as an instant with its offset, such as `2026-12-01T00:00:00Z`.</param>
+        /// <param name="until">The end, which is left out itself. Now, when you leave it out.</param>
+        /// <param name="by">What to rank.</param>
+        /// <returns>The ranking.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<UsageRanking> UsageTopAsync(System.DateTimeOffset? since, System.DateTimeOffset? until, By2 by)
+        {
+            return UsageTopAsync(since, until, by, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Ranking
+        /// </summary>
+        /// <remarks>
+        /// What your requests have most in common, largest first. Choose with `by`:
+        /// <br/>
+        /// <br/>- `status` and `key`: how the requests ended, and which of your keys made them.
+        /// <br/>  Both count refused requests, which the quota doesn't.
+        /// <br/>- `client_ip` and `user_agent`: where they came from. Only the 50 busiest are kept,
+        /// <br/>  so there is no `total`.
+        /// <br/>- `dataset`, `country`, `asn` and `company_type`: what the addresses you looked up
+        /// <br/>  turned out to be. An address can be in several datasets, so those can add up to
+        /// <br/>  more than `total`.
+        /// <br/>- `kind`: whether you looked up addresses, networks or domains.
+        /// <br/>
+        /// <br/>The lookups are sorted overnight, a whole UTC day at a time. `through` is the last
+        /// <br/>day that's done, so today isn't in them yet. Requests, the first two lines, count up
+        /// <br/>to now, and `through` is `null`.
+        /// <br/>
+        /// <br/>Takes the `usage.read` scope, which a key has once somebody ticks See usage on it.
+        /// </remarks>
+        /// <param name="since">The start, as an instant with its offset, such as `2026-12-01T00:00:00Z`.</param>
+        /// <param name="until">The end, which is left out itself. Now, when you leave it out.</param>
+        /// <param name="by">What to rank.</param>
+        /// <returns>The ranking.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<UsageRanking> UsageTopAsync(System.DateTimeOffset? since, System.DateTimeOffset? until, By2 by, System.Threading.CancellationToken cancellationToken)
+        {
+            if (by == null)
+                throw new System.ArgumentNullException("by");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/usage/top"
+                    urlBuilder_.Append("api/v1/iam/usage/top");
+                    urlBuilder_.Append('?');
+                    if (since != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("since")).Append('=').Append(System.Uri.EscapeDataString(since.Value.ToString("s", System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    if (until != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("until")).Append('=').Append(System.Uri.EscapeDataString(until.Value.ToString("s", System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    urlBuilder_.Append(System.Uri.EscapeDataString("by")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(by, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    urlBuilder_.Length--;
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<UsageRanking>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 400)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<UsageRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<UsageRefusal>("Something in the call can\'t be read (`INVALID`). `errors` names each part and what is\nthe matter with it, such as `sinse:UNKNOWN` or `threshold_pct:MISSING`. Nothing was\nchanged.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 429)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<UsageRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<UsageRefusal>("Too many different questions this minute (`TOO_SOON`). Asking the same one again\nwithin seconds costs nothing. `retry_after` says when to go on.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// List alerts
+        /// </summary>
+        /// <remarks>
+        /// The alerts your organization has. An alert is an email to everybody in the
+        /// <br/>organization who hasn't turned usage alerts off, sent once your usage passes a share
+        /// <br/>of the quota, and again after the quota resets if it does. Every organization starts with two, at 70% and 100%.
+        /// <br/>
+        /// <br/>Takes the `usage.read` or the `alerts.manage` scope.
+        /// </remarks>
+        /// <returns>The alerts, and how many you may have.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<UsageAlertList> UsageListAlertsAsync()
+        {
+            return UsageListAlertsAsync(System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// List alerts
+        /// </summary>
+        /// <remarks>
+        /// The alerts your organization has. An alert is an email to everybody in the
+        /// <br/>organization who hasn't turned usage alerts off, sent once your usage passes a share
+        /// <br/>of the quota, and again after the quota resets if it does. Every organization starts with two, at 70% and 100%.
+        /// <br/>
+        /// <br/>Takes the `usage.read` or the `alerts.manage` scope.
+        /// </remarks>
+        /// <returns>The alerts, and how many you may have.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<UsageAlertList> UsageListAlertsAsync(System.Threading.CancellationToken cancellationToken)
+        {
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/usage/alerts"
+                    urlBuilder_.Append("api/v1/iam/usage/alerts");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<UsageAlertList>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Create alert
+        /// </summary>
+        /// <remarks>
+        /// Adds an alert at another share of your quota. `threshold_pct` can go past 100, for a
+        /// <br/>plan that keeps answering past its quota.
+        /// <br/>
+        /// <br/>Takes the `alerts.manage` scope, which a key has once somebody who may change your
+        /// <br/>organization's settings ticks Manage usage alerts on it.
+        /// </remarks>
+        /// <returns>The alert you added.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<UsageAlertResult> UsageCreateAlertAsync(UsageAlertCreateRequest body)
+        {
+            return UsageCreateAlertAsync(body, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Create alert
+        /// </summary>
+        /// <remarks>
+        /// Adds an alert at another share of your quota. `threshold_pct` can go past 100, for a
+        /// <br/>plan that keeps answering past its quota.
+        /// <br/>
+        /// <br/>Takes the `alerts.manage` scope, which a key has once somebody who may change your
+        /// <br/>organization's settings ticks Manage usage alerts on it.
+        /// </remarks>
+        /// <returns>The alert you added.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<UsageAlertResult> UsageCreateAlertAsync(UsageAlertCreateRequest body, System.Threading.CancellationToken cancellationToken)
+        {
+            if (body == null)
+                throw new System.ArgumentNullException("body");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    var json_ = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(body, JsonSerializerSettings);
+                    var content_ = new System.Net.Http.ByteArrayContent(json_);
+                    content_.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse("application/json");
+                    request_.Content = content_;
+                    request_.Method = new System.Net.Http.HttpMethod("POST");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/usage/alerts"
+                    urlBuilder_.Append("api/v1/iam/usage/alerts");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 201)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<UsageAlertResult>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 400)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<UsageRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<UsageRefusal>("Something in the call can\'t be read (`INVALID`). `errors` names each part and what is\nthe matter with it, such as `sinse:UNKNOWN` or `threshold_pct:MISSING`. Nothing was\nchanged.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 409)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<UsageRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<UsageRefusal>("You have as many alerts as you may (`LIMIT_REACHED`), or one at this share already\n(`DUPLICATE_THRESHOLD`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Update alert
+        /// </summary>
+        /// <remarks>
+        /// Changes an alert's name, its share of the quota, or both. What you leave out stays.
+        /// <br/>
+        /// <br/>Takes the `alerts.manage` scope, which a key has once somebody who may change your
+        /// <br/>organization's settings ticks Manage usage alerts on it.
+        /// </remarks>
+        /// <param name="id">The alert's ID.</param>
+        /// <returns>The alert as it is now.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<UsageAlertResult> UsageUpdateAlertAsync(System.Guid id, UsageAlertUpdateRequest body)
+        {
+            return UsageUpdateAlertAsync(id, body, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Update alert
+        /// </summary>
+        /// <remarks>
+        /// Changes an alert's name, its share of the quota, or both. What you leave out stays.
+        /// <br/>
+        /// <br/>Takes the `alerts.manage` scope, which a key has once somebody who may change your
+        /// <br/>organization's settings ticks Manage usage alerts on it.
+        /// </remarks>
+        /// <param name="id">The alert's ID.</param>
+        /// <returns>The alert as it is now.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<UsageAlertResult> UsageUpdateAlertAsync(System.Guid id, UsageAlertUpdateRequest body, System.Threading.CancellationToken cancellationToken)
+        {
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            if (body == null)
+                throw new System.ArgumentNullException("body");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    var json_ = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(body, JsonSerializerSettings);
+                    var content_ = new System.Net.Http.ByteArrayContent(json_);
+                    content_.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse("application/json");
+                    request_.Content = content_;
+                    request_.Method = new System.Net.Http.HttpMethod("PUT");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/usage/alerts/{id}"
+                    urlBuilder_.Append("api/v1/iam/usage/alerts/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<UsageAlertResult>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 400)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<UsageRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<UsageRefusal>("Something in the call can\'t be read (`INVALID`). `errors` names each part and what is\nthe matter with it, such as `sinse:UNKNOWN` or `threshold_pct:MISSING`. Nothing was\nchanged.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("Your organization has no such alert (`NOT_FOUND`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 409)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<UsageRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<UsageRefusal>("You have as many alerts as you may (`LIMIT_REACHED`), or one at this share already\n(`DUPLICATE_THRESHOLD`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Delete alert
+        /// </summary>
+        /// <remarks>
+        /// Removes an alert, so nobody gets its email again. The two you started with don't come
+        /// <br/>back by themselves.
+        /// <br/>
+        /// <br/>Takes the `alerts.manage` scope, which a key has once somebody who may change your
+        /// <br/>organization's settings ticks Manage usage alerts on it.
+        /// </remarks>
+        /// <param name="id">The alert's ID.</param>
+        /// <returns>Done.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<AccountRc> UsageDeleteAlertAsync(System.Guid id)
+        {
+            return UsageDeleteAlertAsync(id, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Delete alert
+        /// </summary>
+        /// <remarks>
+        /// Removes an alert, so nobody gets its email again. The two you started with don't come
+        /// <br/>back by themselves.
+        /// <br/>
+        /// <br/>Takes the `alerts.manage` scope, which a key has once somebody who may change your
+        /// <br/>organization's settings ticks Manage usage alerts on it.
+        /// </remarks>
+        /// <param name="id">The alert's ID.</param>
+        /// <returns>Done.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<AccountRc> UsageDeleteAlertAsync(System.Guid id, System.Threading.CancellationToken cancellationToken)
+        {
+            if (id == null)
+                throw new System.ArgumentNullException("id");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("DELETE");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/usage/alerts/{id}"
+                    urlBuilder_.Append("api/v1/iam/usage/alerts/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(id, System.Globalization.CultureInfo.InvariantCulture)));
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 404)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("Your organization has no such alert (`NOT_FOUND`).\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Plans
+        /// </summary>
+        /// <remarks>
+        /// Lists every plan you can buy, what each costs, and which one you're on. Each price has a
+        /// <br/>`payment_url`.
+        /// <br/>
+        /// <br/>Give that link to whoever looks after your billing. It opens the console on the plan you
+        /// <br/>picked, for your organization, and shows what they'll be charged before they pay. Nothing
+        /// <br/>here spends money by itself, so a program can recommend a plan and a person decides.
+        /// <br/>
+        /// <br/>Every working API key can ask this, whichever scopes it has. An OAuth token needs
+        /// <br/>`org.read`.
+        /// </remarks>
+        /// <returns>Your plan, and the ones you can buy.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<BillingPlans> BillingPlansAsync()
+        {
+            return BillingPlansAsync(System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Plans
+        /// </summary>
+        /// <remarks>
+        /// Lists every plan you can buy, what each costs, and which one you're on. Each price has a
+        /// <br/>`payment_url`.
+        /// <br/>
+        /// <br/>Give that link to whoever looks after your billing. It opens the console on the plan you
+        /// <br/>picked, for your organization, and shows what they'll be charged before they pay. Nothing
+        /// <br/>here spends money by itself, so a program can recommend a plan and a person decides.
+        /// <br/>
+        /// <br/>Every working API key can ask this, whichever scopes it has. An OAuth token needs
+        /// <br/>`org.read`.
+        /// </remarks>
+        /// <returns>Your plan, and the ones you can buy.</returns>
+        /// <exception cref="WireException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<BillingPlans> BillingPlansAsync(System.Threading.CancellationToken cancellationToken)
+        {
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                    if (!string.IsNullOrEmpty(_baseUrl)) urlBuilder_.Append(_baseUrl);
+                    // Operation Path: "api/v1/iam/billing/plans"
+                    urlBuilder_.Append("api/v1/iam/billing/plans");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers.NonValidated)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ >= 200 && status_ < 300)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<BillingPlans>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 400)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<UsageRefusal>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<UsageRefusal>("Something in the call can\'t be read (`INVALID`). `errors` names each part and what is\nthe matter with it, such as `sinse:UNKNOWN` or `threshold_pct:MISSING`. Nothing was\nchanged.\n", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 401)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("There is no bearer token in the `Authorization` header (`NO_CREDENTIAL`), or the one there has expired or was ended (`INVALID_CREDENTIAL`). Refresh it, or have the person sign in again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 403)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The token or key lacks the scope this call takes (`FORBIDDEN`). A key can hold `usage.read`, `alerts.manage`, `delivery.manage` and `apikeys.create`, and none of the others here. The answer doesn\'t say which scope it wanted. `KEY_OVER_HTTP` is a credential sent over `http://`, refused whatever it is: use `https://`, and replace the one that crossed in the clear.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<AccountRc>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<AccountRc>("The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -2671,6 +6750,16 @@ namespace VPNDetection
                             throw new WireException<OauthError>("`invalid_client`: no app has this `client_id`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<OauthError>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<OauthError>("`server_error`: the request failed on our side.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
                         {
                             var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
                             throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
@@ -2810,6 +6899,16 @@ namespace VPNDetection
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             throw new WireException<OauthError>("`invalid_redirect_uri` names the redirect address we refused, and why. `invalid_client_metadata` is anything else wrong with the metadata, such as an app that doesn\'t use authorization codes. `slow_down`: too many apps were registered from your address in the last minute.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<OauthError>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<OauthError>("`server_error`: the request failed on our side.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -3138,6 +7237,16 @@ namespace VPNDetection
                             throw new WireException<OauthError>("`invalid_client`: no app has this `client_id`.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<OauthError>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<OauthError>("`server_error`: the request failed on our side.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
+                        }
+                        else
                         {
                             var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
                             throw new WireException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
@@ -3242,6 +7351,16 @@ namespace VPNDetection
                                 throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
                             }
                             return objectResponse_.Object;
+                        }
+                        else
+                        if (status_ == 500)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<OauthError>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WireException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            throw new WireException<OauthError>("`server_error`: the request failed on our side.", status_, objectResponse_.Text, headers_, objectResponse_.Object, null);
                         }
                         else
                         {
@@ -3922,7 +8041,7 @@ namespace VPNDetection
     {
 
         /// <summary>
-        /// The proxy service's ID. Below `high` confidence it is our best guess, and it is empty when we have none.
+        /// The proxy service's ID. Below `high` confidence it is the likely one, and it is empty when we don't know.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("provider")]
         public string? Provider { get; set; } = default!;
@@ -3946,7 +8065,7 @@ namespace VPNDetection
         public System.DateOnly? LastSeen { get; set; } = default!;
 
         /// <summary>
-        /// How sure we are that this is an ISP proxy: `high` is sure, and `medium` is likely. `low` is a maybe, too weak to refuse anybody on by itself.
+        /// How sure we are that this is an ISP proxy: `high` is sure, and `medium` is likely. `low` is less sure than that.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("confidence")]
         public IspproxyDetailConfidence? Confidence { get; set; } = default!;
@@ -5308,6 +9427,42 @@ namespace VPNDetection
     }
 
     /// <summary>
+    /// One of the values a column can hold.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class DatabaseMetadataColumnValue
+    {
+
+        /// <summary>
+        /// The text to match in the file, such as `kill_switch`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("value")]
+        public string Value { get; set; } = default!;
+
+        /// <summary>
+        /// A name you can show in a table, such as `Kill Switch`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("label")]
+        public string Label { get; set; } = default!;
+
+        /// <summary>
+        /// What this value means.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("description")]
+        public string Description { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
     /// One column of the file.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -5331,6 +9486,12 @@ namespace VPNDetection
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("description")]
         public string? Description { get; set; } = default!;
+
+        /// <summary>
+        /// The possible values of this column. Columns without a list, such as an IP address, omit this field.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("values")]
+        public System.Collections.Generic.IReadOnlyList<DatabaseMetadataColumnValue>? Values { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -5580,6 +9741,232 @@ namespace VPNDetection
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("error")]
         public string Error { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// Your plan, and what else you can choose.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class BillingPlans
+    {
+
+        /// <summary>
+        /// `SUCCESS`, or a code for what went wrong.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rc")]
+        public string Rc { get; set; } = default!;
+
+        /// <summary>
+        /// What every amount is in, as a three-letter code.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("currency")]
+        public string Currency { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("current")]
+        public BillingOrgPlan Current { get; set; } = new BillingOrgPlan();
+
+        /// <summary>
+        /// The change that's waiting for the time you've paid for to end, or `null`. If you've canceled, it's the free plan.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("scheduled")]
+        public Scheduled? Scheduled { get; set; } = default!;
+
+        /// <summary>
+        /// Why there's nothing to pay for right now. Every `payment_url` is `null` then.
+        /// <br/>
+        /// <br/>- `BILLING`: someone who manages your billing should open Billing in the console,
+        /// <br/>  which says what it needs.
+        /// <br/>- `MANAGED`: we set your plan, or you bought it in a marketplace.
+        /// <br/>
+        /// <br/>`null` means the links work. We may add other reasons.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("blocked_by")]
+        public string? BlockedBy { get; set; } = default!;
+
+        /// <summary>
+        /// Every plan you can buy. The free one isn't here.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("plans")]
+        public System.Collections.Generic.IReadOnlyList<BillingPlan> Plans { get; set; } = new System.Collections.Generic.List<BillingPlan>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// The plan you have.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class BillingOrgPlan
+    {
+
+        /// <summary>
+        /// The ID of the plan, which never changes.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; set; } = default!;
+
+        /// <summary>
+        /// What to call the plan when you show it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; set; } = default!;
+
+        /// <summary>
+        /// How often you pay, `month` or `year`. `null` if the plan has no term.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("interval")]
+        public string? Interval { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// A change you've already made.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class BillingScheduledPlan
+    {
+
+        /// <summary>
+        /// The ID of the plan, which never changes.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; set; } = default!;
+
+        /// <summary>
+        /// What to call the plan when you show it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; set; } = default!;
+
+        /// <summary>
+        /// How often you pay, `month` or `year`. `null` if the plan has no term.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("interval")]
+        public string? Interval { get; set; } = default!;
+
+        /// <summary>
+        /// When you move to it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("effective_at")]
+        public System.DateTimeOffset? EffectiveAt { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// A plan you can buy.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class BillingPlan
+    {
+
+        /// <summary>
+        /// The ID of the plan, which never changes.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; set; } = default!;
+
+        /// <summary>
+        /// What to call the plan when you show it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; set; } = default!;
+
+        /// <summary>
+        /// The field tier, which decides what comes back from a lookup.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("tier")]
+        public string Tier { get; set; } = default!;
+
+        /// <summary>
+        /// How many lookups a month it answers.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("requests_per_month")]
+        public long RequestsPerMonth { get; set; } = default!;
+
+        /// <summary>
+        /// What 1,000 lookups past the quota cost, in cents, if someone turns that on in the console. `null` if the plan doesn't offer it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("overage_cents_per_1000")]
+        public double? OverageCentsPer1000 { get; set; } = default!;
+
+        /// <summary>
+        /// What it costs by the month and by the year.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("prices")]
+        public System.Collections.Generic.IReadOnlyList<BillingPrice> Prices { get; set; } = new System.Collections.Generic.List<BillingPrice>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// One price, with the link to pay it.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class BillingPrice
+    {
+
+        /// <summary>
+        /// `month` or `year`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("interval")]
+        public string Interval { get; set; } = default!;
+
+        /// <summary>
+        /// The price in cents, before any sales tax.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("amount_cents")]
+        public long AmountCents { get; set; } = default!;
+
+        /// <summary>
+        /// Send this to someone who manages your billing: it opens the console on this price. `null` if there's nothing to pay for, as with the plan you have.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("payment_url")]
+        public string? PaymentUrl { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -6020,10 +10407,22 @@ namespace VPNDetection
         public string Name { get; set; } = default!;
 
         /// <summary>
-        /// What the key may do: `ip.lookup` to look addresses up, `db.download` to download databases. Leave it out and the key can do neither, until somebody gives it a permission in the console. A name we don't know isn't refused, so a misspelled one goes in as it is and allows nothing.
+        /// What the key may do: `ip.lookup` to look addresses up, `db.download` to download databases. An API key making another has to name at least one, each of them its own. For an app, leaving it out makes a key that can do neither until somebody gives it a permission in the console, and a name we don't know goes in as it is and allows nothing.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("allowed_scopes")]
         public System.Collections.Generic.IReadOnlyList<string>? AllowedScopes { get; set; } = default!;
+
+        /// <summary>
+        /// The addresses the key may be sent from, each an IP or a CIDR. Leave it out and it's anywhere, or wherever the API key making it may be sent from.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("allowed_cidrs")]
+        public System.Collections.Generic.IReadOnlyList<string>? AllowedCidrs { get; set; } = default!;
+
+        /// <summary>
+        /// When the key stops working, as an instant with its offset, such as `2027-04-01T00:00:00Z`. Leave it out and it never does, or it stops with the API key making it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("expires")]
+        public System.DateTimeOffset? Expires { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -6074,7 +10473,7 @@ namespace VPNDetection
         public string? KeyPrefix { get; set; } = default!;
 
         /// <summary>
-        /// The addresses a new key may be sent from: an empty list, which means anywhere. Set them in the console. Missing after a rotation, which changes nothing about them.
+        /// The addresses a new key may be sent from, an empty list meaning anywhere. Missing after a rotation, which changes nothing about them.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("allowed_cidrs")]
         public System.Collections.Generic.IReadOnlyList<string>? AllowedCidrs { get; set; } = default!;
@@ -6084,6 +10483,12 @@ namespace VPNDetection
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("allowed_scopes")]
         public System.Collections.Generic.IReadOnlyList<string>? AllowedScopes { get; set; } = default!;
+
+        /// <summary>
+        /// When a new key stops working, or null for never. Missing after a rotation.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("expires")]
+        public System.DateTimeOffset? Expires { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -6114,6 +10519,1674 @@ namespace VPNDetection
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("key")]
         public string Key { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// A new destination.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class DeliveryCreateRequest
+    {
+
+        /// <summary>
+        /// What sort of place it is.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        public DeliveryCreateRequestKind Kind { get; set; } = default!;
+
+        /// <summary>
+        /// What you call it.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; set; } = default!;
+
+        /// <summary>
+        /// Where it is, by kind:
+        /// <br/>
+        /// <br/>| Kind | Fields |
+        /// <br/>|---|---|
+        /// <br/>| `webhook` | `url` |
+        /// <br/>| `s3` | `bucket`, `region`, `roleArn`, `prefix` |
+        /// <br/>| `s3_compatible` | `endpoint`, `bucket`, `region`, `prefix`, `pathStyle` |
+        /// <br/>| `gcs` | `bucket`, `prefix` |
+        /// <br/>| `azure_blob` | `prefix`; the rest comes from `sas_url` |
+        /// <br/>| `sftp` | `host`, `port`, `username`, `path`, `auth` (`key` or `password`) |
+        /// <br/>| `ftps` | `host`, `port`, `username`, `path`, `tls` (`explicit` or `implicit`), `skipCertVerify` |
+        /// <br/>
+        /// <br/>`prefix` and `path` are folders and can be left out, as can both ports.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("config")]
+        public object? Config { get; set; } = default!;
+
+        /// <summary>
+        /// The credential, for the kinds that have one: `accessKeyId` and
+        /// <br/>`secretAccessKey` for `s3_compatible`, `password` for `ftps` and for `sftp`
+        /// <br/>by password. We keep it encrypted and never send it back.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("secret")]
+        public System.Collections.Generic.IDictionary<string, string>? Secret { get; set; } = default!;
+
+        /// <summary>
+        /// For `azure_blob`: the container's SAS URL, which carries both the address
+        /// <br/>and the credential. It needs read, add, create, write, delete and list.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("sas_url")]
+        public string? SasUrl { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("mode")]
+        public DeliveryMode? Mode { get; set; } = default!;
+
+        /// <summary>
+        /// With `archive`, how many days of builds to keep. Null keeps them all.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("retention_days")]
+        public int? RetentionDays { get; set; } = default!;
+
+        /// <summary>
+        /// The databases to send, and the format of each. Replaces the choice made
+        /// <br/>before.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("files")]
+        public System.Collections.Generic.IReadOnlyList<DeliveryFileChoice>? Files { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// What to change.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class DeliveryUpdateRequest
+    {
+
+        /// <summary>
+        /// What you call it.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string? Name { get; set; } = default!;
+
+        /// <summary>
+        /// Where it is, by kind:
+        /// <br/>
+        /// <br/>| Kind | Fields |
+        /// <br/>|---|---|
+        /// <br/>| `webhook` | `url` |
+        /// <br/>| `s3` | `bucket`, `region`, `roleArn`, `prefix` |
+        /// <br/>| `s3_compatible` | `endpoint`, `bucket`, `region`, `prefix`, `pathStyle` |
+        /// <br/>| `gcs` | `bucket`, `prefix` |
+        /// <br/>| `azure_blob` | `prefix`; the rest comes from `sas_url` |
+        /// <br/>| `sftp` | `host`, `port`, `username`, `path`, `auth` (`key` or `password`) |
+        /// <br/>| `ftps` | `host`, `port`, `username`, `path`, `tls` (`explicit` or `implicit`), `skipCertVerify` |
+        /// <br/>
+        /// <br/>`prefix` and `path` are folders and can be left out, as can both ports.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("config")]
+        public object? Config { get; set; } = default!;
+
+        /// <summary>
+        /// The credential, for the kinds that have one: `accessKeyId` and
+        /// <br/>`secretAccessKey` for `s3_compatible`, `password` for `ftps` and for `sftp`
+        /// <br/>by password. We keep it encrypted and never send it back.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("secret")]
+        public System.Collections.Generic.IDictionary<string, string>? Secret { get; set; } = default!;
+
+        /// <summary>
+        /// For `azure_blob`: the container's SAS URL, which carries both the address
+        /// <br/>and the credential. It needs read, add, create, write, delete and list.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("sas_url")]
+        public string? SasUrl { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("mode")]
+        public DeliveryMode? Mode { get; set; } = default!;
+
+        /// <summary>
+        /// With `archive`, how many days of builds to keep. Null keeps them all.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("retention_days")]
+        public int? RetentionDays { get; set; } = default!;
+
+        /// <summary>
+        /// The databases to send, and the format of each. Replaces the choice made
+        /// <br/>before.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("files")]
+        public System.Collections.Generic.IReadOnlyList<DeliveryFileChoice>? Files { get; set; } = default!;
+
+        /// <summary>
+        /// For `sftp`: forget the server's key, when you changed it on purpose. The
+        /// <br/>next test keeps the new one.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("reset_host_key")]
+        public bool? ResetHostKey { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// `mirror` keeps one copy of each file and replaces it. `archive` keeps every build
+    /// <br/>in a folder of its own. `mirror` unless you say.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.Text.Json.Serialization.JsonConverter(typeof(VocabularyConverter<DeliveryMode>))]
+    internal sealed class DeliveryMode : System.IEquatable<DeliveryMode>, IVocabulary<DeliveryMode>
+    {
+        /// <summary><c>mirror</c></summary>
+        public static DeliveryMode Mirror { get; } = new("mirror");
+
+        /// <summary><c>archive</c></summary>
+        public static DeliveryMode Archive { get; } = new("archive");
+
+        /// <summary>Every value this release was built with, in the spec's order.</summary>
+        public static System.Collections.Generic.IReadOnlyList<DeliveryMode> Known { get; } = [Mirror, Archive];
+
+        /// <summary>A value as the API spells it, one this release was built with or not.</summary>
+        public DeliveryMode(string value)
+        {
+            Value = value ?? throw new System.ArgumentNullException(nameof(value));
+        }
+
+        /// <summary>The value as the API spells it.</summary>
+        public string Value { get; }
+
+        /// <summary>
+        /// Whether this release was built with the value, one of <see cref="Known"/>. A value the API
+        /// added since reads as itself with this false, rather than failing the call.
+        /// </summary>
+        public bool IsKnown => System.Linq.Enumerable.Contains(Known, this);
+
+        public bool Equals(DeliveryMode? other) => other is not null && string.Equals(Value, other.Value, System.StringComparison.Ordinal);
+
+        public override bool Equals(object? obj) => Equals(obj as DeliveryMode);
+
+        public override int GetHashCode() => System.StringComparer.Ordinal.GetHashCode(Value);
+
+        /// <summary>The value as the API spells it.</summary>
+        public override string ToString() => Value;
+
+        public static bool operator ==(DeliveryMode? left, DeliveryMode? right) => left is null ? right is null : left.Equals(right);
+
+        public static bool operator !=(DeliveryMode? left, DeliveryMode? right) => !(left == right);
+
+        static DeliveryMode IVocabulary<DeliveryMode>.Of(string value) => new(value);
+    }
+
+    /// <summary>
+    /// A database and a format.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class DeliveryFileChoice
+    {
+
+        /// <summary>
+        /// The database's ID, as the download API takes it: `vpn_ip_v1`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("dataset_id")]
+        public string DatasetId { get; set; } = default!;
+
+        /// <summary>
+        /// A format the database comes in, such as `mmdb` or `csvgz`. A webhook
+        /// <br/>announces every format, whichever you name.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("format")]
+        public string Format { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// A destination, and what your side needs for it.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class DeliveryDestinationResult
+    {
+
+        /// <summary>
+        /// `SUCCESS`, or a code for what went wrong.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rc")]
+        public string Rc { get; set; } = default!;
+
+        /// <summary>
+        /// The destination.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("destination")]
+        public DeliveryDestination Destination { get; set; } = new DeliveryDestination();
+
+        /// <summary>
+        /// What to set up on your side, by kind. A field is null while it depends on
+        /// <br/>something you haven't sent yet.
+        /// <br/>
+        /// <br/>- `s3`: `trust_policy` and `permissions_policy` for the role, and the `external_id` in the first
+        /// <br/>- `s3_compatible`: `permissions_policy`, for a key on AWS
+        /// <br/>- `gcs`: `service_account` to grant `role` on the bucket, and `verification_file` with its `path` and `contents`
+        /// <br/>- `azure_blob`: `sas_permissions`
+        /// <br/>- `sftp`: `public_key` for the login's authorized keys
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("setup")]
+        public object Setup { get; set; } = new object();
+
+        /// <summary>
+        /// A new webhook's signing secret. Only creating one with its `url` answers
+        /// <br/>with it.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("signing_secret")]
+        public string? SigningSecret { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// Your organization's destinations.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class DeliveryDestinationList
+    {
+
+        /// <summary>
+        /// `SUCCESS`, or a code for what went wrong.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rc")]
+        public string Rc { get; set; } = default!;
+
+        /// <summary>
+        /// Every destination, oldest first.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("destinations")]
+        public System.Collections.Generic.IReadOnlyList<DeliveryDestination> Destinations { get; set; } = new System.Collections.Generic.List<DeliveryDestination>();
+
+        /// <summary>
+        /// How many of each kind you may have, by kind. Write to us if you need more.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("limits")]
+        public System.Collections.Generic.IDictionary<string, DeliveryLimit> Limits { get; set; } = new System.Collections.Generic.Dictionary<string, DeliveryLimit>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// How many destinations of one kind.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class DeliveryLimit
+    {
+
+        /// <summary>
+        /// How many you may have.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("max")]
+        public int Max { get; set; } = default!;
+
+        /// <summary>
+        /// How many you have.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("used")]
+        public int Used { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// A place your databases are sent to.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class DeliveryDestination
+    {
+
+        /// <summary>
+        /// Its ID.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid Id { get; set; } = default!;
+
+        /// <summary>
+        /// `webhook`, `s3`, `s3_compatible`, `gcs`, `azure_blob`, `sftp` or `ftps`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        public string Kind { get; set; } = default!;
+
+        /// <summary>
+        /// What you call it.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; set; } = default!;
+
+        /// <summary>
+        /// `draft` until you activate it, then `active` or `paused`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("state")]
+        public string State { get; set; } = default!;
+
+        /// <summary>
+        /// What a draft needs next: `configure`, `choose_files`, `test` or `activate`.
+        /// <br/>Null once it has been activated.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("next")]
+        public string? Next { get; set; } = default!;
+
+        /// <summary>
+        /// Where it points, in one line. Empty while that isn't known.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("target")]
+        public string Target { get; set; } = default!;
+
+        /// <summary>
+        /// Where it is, field by field. Never a credential.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("config")]
+        public object Config { get; set; } = new object();
+
+        /// <summary>
+        /// `mirror` or `archive`. Null for a webhook.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("mode")]
+        public string? Mode { get; set; } = default!;
+
+        /// <summary>
+        /// With `archive`, how many days of builds are kept. Null keeps them all.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("retention_days")]
+        public int? RetentionDays { get; set; } = default!;
+
+        /// <summary>
+        /// The databases it gets, and what of each it has now.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("files")]
+        public System.Collections.Generic.IReadOnlyList<DeliveryFile> Files { get; set; } = new System.Collections.Generic.List<DeliveryFile>();
+
+        /// <summary>
+        /// For `sftp`: the server's keys, as the last test found them.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("host_key_fingerprints")]
+        public System.Collections.Generic.IReadOnlyList<string> HostKeyFingerprints { get; set; } = new System.Collections.Generic.List<string>();
+
+        /// <summary>
+        /// Why it is paused: `user`, `failing` (three days of failures) or `admin` (we
+        /// <br/>did).
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("paused_reason")]
+        public string? PausedReason { get; set; } = default!;
+
+        /// <summary>
+        /// When sending there began to fail. Null while it works.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("failing_since")]
+        public System.DateTimeOffset? FailingSince { get; set; } = default!;
+
+        /// <summary>
+        /// The last failure, starting with its code.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("last_error")]
+        public string? LastError { get; set; } = default!;
+
+        /// <summary>
+        /// When everything it was due had last arrived.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("last_success")]
+        public System.DateTimeOffset? LastSuccess { get; set; } = default!;
+
+        /// <summary>
+        /// When a test of these settings last passed.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("verified")]
+        public System.DateTimeOffset? Verified { get; set; } = default!;
+
+        /// <summary>
+        /// The key or app that last decided where it points. Null when a person did, in
+        /// <br/>the console.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("set_up_by")]
+        public Set_up_by? SetUpBy { get; set; } = default!;
+
+        /// <summary>
+        /// When it was added.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("created")]
+        public System.DateTimeOffset Created { get; set; } = default!;
+
+        /// <summary>
+        /// When it last changed.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("updated")]
+        public System.DateTimeOffset Updated { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// One database at a destination.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class DeliveryFile
+    {
+
+        /// <summary>
+        /// The database's ID.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("dataset_id")]
+        public string DatasetId { get; set; } = default!;
+
+        /// <summary>
+        /// Its format, or `*` for a webhook.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("format")]
+        public string Format { get; set; } = default!;
+
+        /// <summary>
+        /// The build it has now. Null before the first arrives.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("build")]
+        public string? Build { get; set; } = default!;
+
+        /// <summary>
+        /// That file's checksum.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("sha256")]
+        public string? Sha256 { get; set; } = default!;
+
+        /// <summary>
+        /// Where the file is, inside the destination.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("path")]
+        public string? Path { get; set; } = default!;
+
+        /// <summary>
+        /// When it arrived.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("delivered")]
+        public System.DateTimeOffset? Delivered { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// What set a destination up.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class DeliverySetUpBy
+    {
+
+        /// <summary>
+        /// `apikey`, or `oauth` for an app somebody signed in to.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("type")]
+        public string Type { get; set; } = default!;
+
+        /// <summary>
+        /// The key's ID, or the app's.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public string Id { get; set; } = default!;
+
+        /// <summary>
+        /// Its name. Null when it no longer exists.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string? Name { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// How a test went.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class DeliveryTestResult
+    {
+
+        /// <summary>
+        /// `SUCCESS` when the test ran, whatever it found.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rc")]
+        public string Rc { get; set; } = default!;
+
+        /// <summary>
+        /// Whether every step passed.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("ok")]
+        public bool Ok { get; set; } = default!;
+
+        /// <summary>
+        /// The steps, in order.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("steps")]
+        public System.Collections.Generic.IReadOnlyList<DeliveryTestStep> Steps { get; set; } = new System.Collections.Generic.List<DeliveryTestStep>();
+
+        /// <summary>
+        /// For `sftp`: the server's keys, to compare with its own.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("fingerprints")]
+        public System.Collections.Generic.IReadOnlyList<string>? Fingerprints { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// One step of a test.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class DeliveryTestStep
+    {
+
+        /// <summary>
+        /// What was tried.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("step")]
+        public string Step { get; set; } = default!;
+
+        /// <summary>
+        /// Whether it worked.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("ok")]
+        public bool Ok { get; set; } = default!;
+
+        /// <summary>
+        /// True when it failed but sending will still work.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("warning")]
+        public bool? Warning { get; set; } = default!;
+
+        /// <summary>
+        /// Why it failed, such as `ACCESS_DENIED` or `BUCKET_NOT_FOUND`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("code")]
+        public string? Code { get; set; } = default!;
+
+        /// <summary>
+        /// What the other side said.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("detail")]
+        public string? Detail { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// What to send.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class DeliveryNowRequest
+    {
+
+        /// <summary>
+        /// Send every file again, changed or not.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("full")]
+        public bool? Full { get; set; } = false;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// What is on its way.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class DeliveryNowResult
+    {
+
+        /// <summary>
+        /// `SUCCESS`, or a code for what went wrong.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rc")]
+        public string Rc { get; set; } = default!;
+
+        /// <summary>
+        /// How many files will be sent, 0 when everything is there already. Left out
+        /// <br/>when we couldn't tell.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("due")]
+        public int? Due { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// A page of the history.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class DeliveryHistory
+    {
+
+        /// <summary>
+        /// `SUCCESS`, or a code for what went wrong.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rc")]
+        public string Rc { get; set; } = default!;
+
+        /// <summary>
+        /// How many there are on all pages.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("total")]
+        public int Total { get; set; } = default!;
+
+        /// <summary>
+        /// The page, newest first.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("attempts")]
+        public System.Collections.Generic.IReadOnlyList<DeliveryAttempt> Attempts { get; set; } = new System.Collections.Generic.List<DeliveryAttempt>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// One file sent, or one that failed.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class DeliveryAttempt
+    {
+
+        /// <summary>
+        /// Its ID.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public string Id { get; set; } = default!;
+
+        /// <summary>
+        /// Where it was for.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("destination_id")]
+        public System.Guid DestinationId { get; set; } = default!;
+
+        /// <summary>
+        /// What you call that destination.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("destination_name")]
+        public string DestinationName { get; set; } = default!;
+
+        /// <summary>
+        /// The destination's kind.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        public string Kind { get; set; } = default!;
+
+        /// <summary>
+        /// The database. Null for a test.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("dataset_id")]
+        public string? DatasetId { get; set; } = default!;
+
+        /// <summary>
+        /// The file's format.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("format")]
+        public string? Format { get; set; } = default!;
+
+        /// <summary>
+        /// The build it came from.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("build")]
+        public string? Build { get; set; } = default!;
+
+        /// <summary>
+        /// `ok`, `failed`, `denied` (you hold no license for it) or `expired` (your
+        /// <br/>license ended).
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("outcome")]
+        public string Outcome { get; set; } = default!;
+
+        /// <summary>
+        /// What started it: `release` (a new build), `retry`, `manual` (you asked),
+        /// <br/>`test` or `cleanup` (old builds taken out of an archive).
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("trigger")]
+        public string Trigger { get; set; } = default!;
+
+        /// <summary>
+        /// Why it failed, as a code.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("error_code")]
+        public string? ErrorCode { get; set; } = default!;
+
+        /// <summary>
+        /// Why it failed, in the other side's words.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("error")]
+        public string? Error { get; set; } = default!;
+
+        /// <summary>
+        /// The file's size.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("bytes")]
+        public long? Bytes { get; set; } = default!;
+
+        /// <summary>
+        /// How long it took, in milliseconds.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("duration_ms")]
+        public long? DurationMs { get; set; } = default!;
+
+        /// <summary>
+        /// When.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("created")]
+        public System.DateTimeOffset Created { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// Events posted to a webhook.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class DeliveryWebhookAttempts
+    {
+
+        /// <summary>
+        /// `SUCCESS`, or a code for what went wrong.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rc")]
+        public string Rc { get; set; } = default!;
+
+        /// <summary>
+        /// The events, newest first.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("attempts")]
+        public System.Collections.Generic.IReadOnlyList<DeliveryWebhookAttempt> Attempts { get; set; } = new System.Collections.Generic.List<DeliveryWebhookAttempt>();
+
+        /// <summary>
+        /// Send it as `iterator` for the ones before these. Null at the end.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("next")]
+        public string? Next { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// One event and its answer.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class DeliveryWebhookAttempt
+    {
+
+        /// <summary>
+        /// The attempt's ID.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public string Id { get; set; } = default!;
+
+        /// <summary>
+        /// The event's ID, the same however often it is sent.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("msg_id")]
+        public string MsgId { get; set; } = default!;
+
+        /// <summary>
+        /// Such as `database.updated`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("event_type")]
+        public string? EventType { get; set; } = default!;
+
+        /// <summary>
+        /// The database it was about.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("dataset")]
+        public string? Dataset { get; set; } = default!;
+
+        /// <summary>
+        /// The HTTP status your endpoint answered. 0 when it didn't.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("status_code")]
+        public int StatusCode { get; set; } = default!;
+
+        /// <summary>
+        /// 0 for taken, 1 for waiting, 2 for failed, 3 for being sent.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("status")]
+        public int Status { get; set; } = default!;
+
+        /// <summary>
+        /// How your endpoint's answer began.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("response")]
+        public string Response { get; set; } = default!;
+
+        /// <summary>
+        /// When it was posted.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("created")]
+        public System.DateTimeOffset Created { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// A webhook's signing secret.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class DeliverySecret
+    {
+
+        /// <summary>
+        /// `SUCCESS`, or a code for what went wrong.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rc")]
+        public string Rc { get; set; } = default!;
+
+        /// <summary>
+        /// The secret. It starts with `whsec_`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("secret")]
+        public string Secret { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// A webhook's new signing secret.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class DeliveryRotatedSecret
+    {
+
+        /// <summary>
+        /// `SUCCESS`, or a code for what went wrong.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rc")]
+        public string Rc { get; set; } = default!;
+
+        /// <summary>
+        /// The new secret. If it is missing, the change was made all the same: read it
+        /// <br/>with Signing secret.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("signing_secret")]
+        public string? SigningSecret { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// Why a call was refused.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class DeliveryRefusal
+    {
+
+        /// <summary>
+        /// The reason, as a code.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rc")]
+        public string Rc { get; set; } = default!;
+
+        /// <summary>
+        /// With `INVALID`: each field and what is the matter with it.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("errors")]
+        public System.Collections.Generic.IReadOnlyList<string>? Errors { get; set; } = default!;
+
+        /// <summary>
+        /// With `LIMIT_REACHED`: how many you may have.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("limit")]
+        public int? Limit { get; set; } = default!;
+
+        /// <summary>
+        /// With `TOO_SOON`: when to try again.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("retry_after")]
+        public System.DateTimeOffset? RetryAfter { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// Requests over time.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class Usage
+    {
+
+        /// <summary>
+        /// `SUCCESS`, or a code for what went wrong.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rc")]
+        public string Rc { get; set; } = default!;
+
+        /// <summary>
+        /// The start of what is counted, moved back to a whole hour or day.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("since")]
+        public System.DateTimeOffset Since { get; set; } = default!;
+
+        /// <summary>
+        /// The end, moved on to a whole hour or day.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("until")]
+        public System.DateTimeOffset Until { get; set; } = default!;
+
+        /// <summary>
+        /// How long each point covers.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("grain")]
+        public UsageGrain Grain { get; set; } = default!;
+
+        /// <summary>
+        /// Whether these are the figures your quota and invoice are counted from.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("exact")]
+        public bool Exact { get; set; } = default!;
+
+        /// <summary>
+        /// All of it added up.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("total")]
+        public long Total { get; set; } = default!;
+
+        /// <summary>
+        /// One line of the chart.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("series")]
+        public System.Collections.Generic.IReadOnlyList<UsageSeries> Series { get; set; } = new System.Collections.Generic.List<UsageSeries>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// One line of the chart.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class UsageSeries
+    {
+
+        /// <summary>
+        /// `all`, or the status or key ID this line is for.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("value")]
+        public string Value { get; set; } = default!;
+
+        /// <summary>
+        /// The key's name. Empty for anything else, and for a key that is gone.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("label")]
+        public string Label { get; set; } = default!;
+
+        /// <summary>
+        /// This line added up.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("total")]
+        public long Total { get; set; } = default!;
+
+        /// <summary>
+        /// The points in order. An hour or day without requests has none.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("points")]
+        public System.Collections.Generic.IReadOnlyList<UsagePoint> Points { get; set; } = new System.Collections.Generic.List<UsagePoint>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// One hour or one day.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class UsagePoint
+    {
+
+        /// <summary>
+        /// When it starts.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("time")]
+        public System.DateTimeOffset Time { get; set; } = default!;
+
+        /// <summary>
+        /// How many.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("count")]
+        public long Count { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// A ranking of your requests or lookups.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class UsageRanking
+    {
+
+        /// <summary>
+        /// `SUCCESS`, or a code for what went wrong.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rc")]
+        public string Rc { get; set; } = default!;
+
+        /// <summary>
+        /// The start of what is counted, moved back to a whole hour or day.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("since")]
+        public System.DateTimeOffset Since { get; set; } = default!;
+
+        /// <summary>
+        /// The end, moved on to a whole hour or day.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("until")]
+        public System.DateTimeOffset Until { get; set; } = default!;
+
+        /// <summary>
+        /// What was ranked.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("by")]
+        public string By { get; set; } = default!;
+
+        /// <summary>
+        /// What the rows are a share of. Null where only the busiest are kept.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("total")]
+        public long? Total { get; set; } = default!;
+
+        /// <summary>
+        /// The last UTC day whose lookups are sorted. Null for the other rankings, and until there is one.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("through")]
+        public System.DateOnly? Through { get; set; } = default!;
+
+        /// <summary>
+        /// Largest first.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rows")]
+        public System.Collections.Generic.IReadOnlyList<UsageRankingRow> Rows { get; set; } = new System.Collections.Generic.List<UsageRankingRow>();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// One value and how often it came up.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class UsageRankingRow
+    {
+
+        /// <summary>
+        /// What was counted: a status, an address, a country code. Empty when we don't know.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("value")]
+        public string Value { get; set; } = default!;
+
+        /// <summary>
+        /// A name for it, where the value alone doesn't say: a key's or a network's.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("label")]
+        public string Label { get; set; } = default!;
+
+        /// <summary>
+        /// How many.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("count")]
+        public long Count { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// An email when usage passes a share of the quota.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class UsageAlert
+    {
+
+        /// <summary>
+        /// The alert's ID.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid Id { get; set; } = default!;
+
+        /// <summary>
+        /// The name you gave it, or empty.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; set; } = default!;
+
+        /// <summary>
+        /// What the email calls it: its name, or its share of the quota.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("label")]
+        public string Label { get; set; } = default!;
+
+        /// <summary>
+        /// The share of your quota, as a percentage.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("threshold_pct")]
+        public int ThresholdPct { get; set; } = default!;
+
+        /// <summary>
+        /// When it was added.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("created")]
+        public System.DateTimeOffset Created { get; set; } = default!;
+
+        /// <summary>
+        /// When it last changed.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("updated")]
+        public System.DateTimeOffset Updated { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// Your organization's alerts.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class UsageAlertList
+    {
+
+        /// <summary>
+        /// `SUCCESS`, or a code for what went wrong.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rc")]
+        public string Rc { get; set; } = default!;
+
+        /// <summary>
+        /// Your organization's alerts.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("alerts")]
+        public System.Collections.Generic.IReadOnlyList<UsageAlert> Alerts { get; set; } = new System.Collections.Generic.List<UsageAlert>();
+
+        /// <summary>
+        /// How many you may have.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("max")]
+        public int Max { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// One alert.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class UsageAlertResult
+    {
+
+        /// <summary>
+        /// `SUCCESS`, or a code for what went wrong.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rc")]
+        public string Rc { get; set; } = default!;
+
+        [System.Text.Json.Serialization.JsonPropertyName("alert")]
+        public UsageAlert Alert { get; set; } = new UsageAlert();
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// An alert to add.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class UsageAlertCreateRequest
+    {
+
+        /// <summary>
+        /// A name for the email. Leave it out to go by the share.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string? Name { get; set; } = default!;
+
+        /// <summary>
+        /// The share of your quota, as a percentage.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("threshold_pct")]
+        public int ThresholdPct { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// What to change about an alert.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class UsageAlertUpdateRequest
+    {
+
+        /// <summary>
+        /// The new name. Leave it out to keep the one it has, or send it empty to go by the share.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string? Name { get; set; } = default!;
+
+        /// <summary>
+        /// The share of your quota, as a percentage.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("threshold_pct")]
+        public int? ThresholdPct { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// Why a key wasn't made.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class AccountRefusal
+    {
+
+        /// <summary>
+        /// `SUCCESS`, or a code for what went wrong.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rc")]
+        public string Rc { get; set; } = default!;
+
+        /// <summary>
+        /// Each field and what is the matter with it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("errors")]
+        public System.Collections.Generic.IReadOnlyList<string>? Errors { get; set; } = default!;
+
+        /// <summary>
+        /// With `TOO_SOON`: when to ask again.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("retry_after")]
+        public System.DateTimeOffset? RetryAfter { get; set; } = default!;
+
+        private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
+
+        [System.Text.Json.Serialization.JsonExtensionData]
+        public System.Collections.Generic.IDictionary<string, object> AdditionalProperties
+        {
+            get { return _additionalProperties ?? (_additionalProperties = new System.Collections.Generic.Dictionary<string, object>()); }
+            set { _additionalProperties = value; }
+        }
+
+    }
+
+    /// <summary>
+    /// Why a call was refused.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class UsageRefusal
+    {
+
+        /// <summary>
+        /// `SUCCESS`, or a code for what went wrong.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rc")]
+        public string Rc { get; set; } = default!;
+
+        /// <summary>
+        /// With `INVALID`: each part and what is the matter with it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("errors")]
+        public System.Collections.Generic.IReadOnlyList<string>? Errors { get; set; } = default!;
+
+        /// <summary>
+        /// With `TOO_SOON`: when to go on.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("retry_after")]
+        public System.DateTimeOffset? RetryAfter { get; set; } = default!;
 
         private System.Collections.Generic.IDictionary<string, object>? _additionalProperties;
 
@@ -6616,6 +12689,51 @@ namespace VPNDetection
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal enum By
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"status")]
+        Status = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"key")]
+        Key = 1,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal enum By2
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"status")]
+        Status = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"key")]
+        Key = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"client_ip")]
+        Client_ip = 2,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"user_agent")]
+        User_agent = 3,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"dataset")]
+        Dataset = 4,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"kind")]
+        Kind = 5,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"country")]
+        Country = 6,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"asn")]
+        Asn = 7,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"company_type")]
+        Company_type = 8,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum Response_type
     {
 
@@ -6994,6 +13112,12 @@ namespace VPNDetection
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class Scheduled : BillingScheduledPlan
+    {
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     [System.Text.Json.Serialization.JsonConverter(typeof(VocabularyConverter<AccountCredentialKind>))]
     public sealed class AccountCredentialKind : System.IEquatable<AccountCredentialKind>, IVocabulary<AccountCredentialKind>
     {
@@ -7035,6 +13159,115 @@ namespace VPNDetection
         public static bool operator !=(AccountCredentialKind? left, AccountCredentialKind? right) => !(left == right);
 
         static AccountCredentialKind IVocabulary<AccountCredentialKind>.Of(string value) => new(value);
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.Text.Json.Serialization.JsonConverter(typeof(VocabularyConverter<DeliveryCreateRequestKind>))]
+    internal sealed class DeliveryCreateRequestKind : System.IEquatable<DeliveryCreateRequestKind>, IVocabulary<DeliveryCreateRequestKind>
+    {
+        /// <summary><c>webhook</c></summary>
+        public static DeliveryCreateRequestKind Webhook { get; } = new("webhook");
+
+        /// <summary><c>s3</c></summary>
+        public static DeliveryCreateRequestKind S3 { get; } = new("s3");
+
+        /// <summary><c>s3_compatible</c></summary>
+        public static DeliveryCreateRequestKind S3_compatible { get; } = new("s3_compatible");
+
+        /// <summary><c>gcs</c></summary>
+        public static DeliveryCreateRequestKind Gcs { get; } = new("gcs");
+
+        /// <summary><c>azure_blob</c></summary>
+        public static DeliveryCreateRequestKind Azure_blob { get; } = new("azure_blob");
+
+        /// <summary><c>sftp</c></summary>
+        public static DeliveryCreateRequestKind Sftp { get; } = new("sftp");
+
+        /// <summary><c>ftps</c></summary>
+        public static DeliveryCreateRequestKind Ftps { get; } = new("ftps");
+
+        /// <summary>Every value this release was built with, in the spec's order.</summary>
+        public static System.Collections.Generic.IReadOnlyList<DeliveryCreateRequestKind> Known { get; } = [Webhook, S3, S3_compatible, Gcs, Azure_blob, Sftp, Ftps];
+
+        /// <summary>A value as the API spells it, one this release was built with or not.</summary>
+        public DeliveryCreateRequestKind(string value)
+        {
+            Value = value ?? throw new System.ArgumentNullException(nameof(value));
+        }
+
+        /// <summary>The value as the API spells it.</summary>
+        public string Value { get; }
+
+        /// <summary>
+        /// Whether this release was built with the value, one of <see cref="Known"/>. A value the API
+        /// added since reads as itself with this false, rather than failing the call.
+        /// </summary>
+        public bool IsKnown => System.Linq.Enumerable.Contains(Known, this);
+
+        public bool Equals(DeliveryCreateRequestKind? other) => other is not null && string.Equals(Value, other.Value, System.StringComparison.Ordinal);
+
+        public override bool Equals(object? obj) => Equals(obj as DeliveryCreateRequestKind);
+
+        public override int GetHashCode() => System.StringComparer.Ordinal.GetHashCode(Value);
+
+        /// <summary>The value as the API spells it.</summary>
+        public override string ToString() => Value;
+
+        public static bool operator ==(DeliveryCreateRequestKind? left, DeliveryCreateRequestKind? right) => left is null ? right is null : left.Equals(right);
+
+        public static bool operator !=(DeliveryCreateRequestKind? left, DeliveryCreateRequestKind? right) => !(left == right);
+
+        static DeliveryCreateRequestKind IVocabulary<DeliveryCreateRequestKind>.Of(string value) => new(value);
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial class Set_up_by : DeliverySetUpBy
+    {
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.Text.Json.Serialization.JsonConverter(typeof(VocabularyConverter<UsageGrain>))]
+    internal sealed class UsageGrain : System.IEquatable<UsageGrain>, IVocabulary<UsageGrain>
+    {
+        /// <summary><c>hour</c></summary>
+        public static UsageGrain Hour { get; } = new("hour");
+
+        /// <summary><c>day</c></summary>
+        public static UsageGrain Day { get; } = new("day");
+
+        /// <summary>Every value this release was built with, in the spec's order.</summary>
+        public static System.Collections.Generic.IReadOnlyList<UsageGrain> Known { get; } = [Hour, Day];
+
+        /// <summary>A value as the API spells it, one this release was built with or not.</summary>
+        public UsageGrain(string value)
+        {
+            Value = value ?? throw new System.ArgumentNullException(nameof(value));
+        }
+
+        /// <summary>The value as the API spells it.</summary>
+        public string Value { get; }
+
+        /// <summary>
+        /// Whether this release was built with the value, one of <see cref="Known"/>. A value the API
+        /// added since reads as itself with this false, rather than failing the call.
+        /// </summary>
+        public bool IsKnown => System.Linq.Enumerable.Contains(Known, this);
+
+        public bool Equals(UsageGrain? other) => other is not null && string.Equals(Value, other.Value, System.StringComparison.Ordinal);
+
+        public override bool Equals(object? obj) => Equals(obj as UsageGrain);
+
+        public override int GetHashCode() => System.StringComparer.Ordinal.GetHashCode(Value);
+
+        /// <summary>The value as the API spells it.</summary>
+        public override string ToString() => Value;
+
+        public static bool operator ==(UsageGrain? left, UsageGrain? right) => left is null ? right is null : left.Equals(right);
+
+        public static bool operator !=(UsageGrain? left, UsageGrain? right) => !(left == right);
+
+        static UsageGrain IVocabulary<UsageGrain>.Of(string value) => new(value);
     }
 
 

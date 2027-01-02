@@ -253,15 +253,18 @@ internal static class Wire
             WireException<LookupError> lookup => Named(lookup.Result?.Error, lookup.Result?.AdditionalProperties),
             WireException<EntitlementError> entitlement
                 => Named(entitlement.Result?.Error, entitlement.Result?.AdditionalProperties),
-            // A database refusal declares only `rc`, so an `error` beside it is read first, as everywhere.
-            WireException<Error> database => Named(
-                FromRest(database.Result?.AdditionalProperties, "error") ?? database.Result?.Rc,
-                database.Result?.AdditionalProperties),
+            WireException<Error> database => WithRc(database.Result?.Rc, database.Result?.AdditionalProperties),
+            WireException<AccountRc> account => WithRc(account.Result?.Rc, account.Result?.AdditionalProperties),
+            WireException<AccountRefusal> refusal => WithRc(refusal.Result?.Rc, refusal.Result?.AdditionalProperties),
             _ => null,
         };
         // An undocumented status, or a body that would not parse, still reaches here with its text.
         return message ?? FieldFromJson(e.Response) ?? $"request failed with status {e.StatusCode}";
     }
+
+    // A refusal declaring only rc may still carry an error, which takes precedence.
+    private static string? WithRc(string? rc, IDictionary<string, object>? rest)
+        => FromRest(rest, "error") ?? (string.IsNullOrEmpty(rc) ? null : rc);
 
     private static string? Named(string? declared, IDictionary<string, object>? rest)
     {
@@ -510,6 +513,7 @@ internal partial class WireClient
         [typeof(DatabaseFormatSize)] = ["format"],
         [typeof(DatabaseMetadata)] = ["id", "updated", "entries", "schema"],
         [typeof(DatabaseMetadataColumn)] = ["name", "type"],
+        [typeof(DatabaseMetadataColumnValue)] = ["value", "label", "description"],
         [typeof(DbChecksums)] = ["md5", "sha1", "sha256", "sha512"],
         [typeof(Download)] = ["dataset_id", "format", "outcome", "sample", "open", "created"],
         [typeof(Response2)] = ["id", "format", "checksums"],
