@@ -174,7 +174,8 @@ public sealed class Core<TRequest>
         }
         this.client = options.Client ?? new VpnDetectionClient(new VpnDetectionClientOptions
         {
-            ApiKey = options.ApiKey,
+            // The middleware has already warned about a blank key through its own handler.
+            ApiKey = string.IsNullOrWhiteSpace(options.ApiKey) ? null : options.ApiKey,
             BaseUrl = options.BaseUrl ?? VpnDetectionClient.DefaultBaseUrl,
             RequestTimeout = options.Timeout,
             Retries = options.Retries,

@@ -12,8 +12,32 @@ public sealed class VpnDetectionClientOptions
     /// fields. A batch needs a key on a paid plan. Serializing these options with System.Text.Json
     /// writes it as null; another serializer writes the key.
     /// </summary>
+    /// <remarks>
+    /// An empty or whitespace-only string triggers a warning on <see cref="Console.Error"/>
+    /// when the first client is built from these options.
+    /// </remarks>
     [JsonConverter(typeof(UnwrittenSecretConverter))]
-    public string? ApiKey { get; set; }
+    public string? ApiKey
+    {
+        get => apiKey;
+        set
+        {
+            apiKey = value;
+            warned = 0;
+        }
+    }
+
+    private string? apiKey;
+    private int warned;
+
+    // A typed HttpClient registration can build many clients concurrently from the same options.
+    internal void WarnIfBlank()
+    {
+        if (apiKey is not null && string.IsNullOrWhiteSpace(apiKey) && Interlocked.Exchange(ref warned, 1) == 0)
+        {
+            Console.Error.WriteLine("[vpndetection] ApiKey is blank. Check the setting that supplies your API key.");
+        }
+    }
 
     /// <summary>Where the API lives. Defaults to <see cref="VpnDetectionClient.DefaultBaseUrl"/>.</summary>
     /// <remarks>

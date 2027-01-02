@@ -222,6 +222,7 @@ public sealed class VpnDetectionClient : IDisposable
             : null;
         this.Database = new DatabaseApi(this.wire, http, o.Retries, this.requestTimeout);
         this.Oauth = new OauthApi(http, baseUrl, WithoutLogin(baseUrl), o.Retries, this.requestTimeout);
+        o.WarnIfBlank();
     }
 
     /// <summary>The licensed dataset downloads, for keys that carry the <c>db.download</c> scope.</summary>

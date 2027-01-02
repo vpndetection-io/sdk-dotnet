@@ -18,9 +18,12 @@ Say you rent out vans. Somebody books one at midnight, the site says thank you, 
 ```csharp
 using VPNDetection;
 
+var apiKey = Environment.GetEnvironmentVariable("VPNDETECTION_API_KEY");
+ArgumentException.ThrowIfNullOrWhiteSpace(apiKey, "VPNDETECTION_API_KEY");
+
 using var client = new VpnDetectionClient(new VpnDetectionClientOptions
 {
-    ApiKey = Environment.GetEnvironmentVariable("VPNDETECTION_API_KEY"),
+    ApiKey = apiKey,
 });
 
 async Task<string> ReviewAsync(string ip, CancellationToken ct = default)
