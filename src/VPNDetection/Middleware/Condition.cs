@@ -31,10 +31,8 @@ namespace VPNDetection.Middleware;
 /// any-of, a <see cref="Bound"/> comparing a number, or a nested condition. A term on a member the
 /// answer holds as a list matches when any one element matches it: <c>["pubproxy"] = new
 /// Condition { ["protocols"] = "socks5" }</c>, or <c>["web"] = new Condition { ["port"] = 443 }</c>,
-/// which must hold on a single row. A member set to
-/// <c>false</c> or <c>null</c> is ignored entirely - a condition states the positive signals you
-/// act on, so there is no way to write "block when this is false", which would otherwise read as
-/// blocking everybody.</para>
+/// which must hold on a single row. A condition checks positive signals, so <c>false</c> and
+/// <c>null</c> are ignored, even among the alternatives in a list.</para>
 /// </remarks>
 public sealed class Condition : Dictionary<string, object?>
 {
@@ -83,7 +81,10 @@ public sealed class Condition : Dictionary<string, object?>
         return missing;
     }
 
-    /// <summary>Refuses a condition that constrains nothing, or writes a bound as a plain map.</summary>
+    /// <summary>
+    /// Refuses an empty list, a condition that constrains nothing or a bound written as a plain map.
+    /// Leave the list unset to let everyone through.
+    /// </summary>
     /// <remarks>
     /// <para>Ignoring <c>false</c> means <c>["is_vpn"] = false</c> and an empty condition have no
     /// terms left to satisfy, so they would match every answer and block all traffic. Nobody writes
@@ -98,6 +99,11 @@ public sealed class Condition : Dictionary<string, object?>
         if (conditions is null)
         {
             return;
+        }
+        if (conditions.Count == 0)
+        {
+            throw new ArgumentException(
+                "vpndetection: an empty list constrains nothing. Leave BlockCondition unset to let everyone through.");
         }
         foreach (Condition one in conditions)
         {
@@ -239,7 +245,8 @@ public sealed class Condition : Dictionary<string, object?>
             case IDictionary nested:
                 return MatchesObject(nested, got);
             case IEnumerable anyOf:
-                return anyOf.Cast<object?>().Any(entry => MatchesValue(entry, got));
+                return anyOf.Cast<object?>()
+                    .Any(entry => ConstraintCount(entry) > 0 && MatchesValue(entry, got));
             default:
                 if (want is not null && Bound.TryAsDouble(want, out double wanted))
                 {

@@ -35,6 +35,18 @@ public class MiddlewareTests
             new VpnDetectionClientOptions { CacheEnabled = false, Retries = 0 });
 
     [Fact]
+    public async Task AConditionCanNameTheBogonFlag()
+    {
+        using var client = Serving(PublicIp, Stub.LookupBody(PublicIp));
+        var conditions = new[] { new Condition { ["is_bogon"] = true } };
+        var local = await client.LookupAsync("127.0.0.1");
+
+        Assert.True(Condition.Matches(conditions, local));
+        Assert.Empty(Condition.MissingMembers(conditions, local));
+        Assert.False(Condition.Matches(conditions, await client.LookupAsync(PublicIp)));
+    }
+
+    [Fact]
     public async Task CorpusConditions()
     {
         // Every case runs before anything is asserted, so a red run names each case it failed.

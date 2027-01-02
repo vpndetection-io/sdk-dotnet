@@ -28,6 +28,7 @@ internal static class Served
         {
             ["ip"] = result.Ip,
         };
+        Put(served, "is_bogon", result.Raw.IsBogon);
         Put(served, "is_vpn", result.IsVpn);
         Put(served, "is_hosting", result.IsHosting);
         Put(served, "is_relay", result.IsRelay);
