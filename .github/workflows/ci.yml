@@ -36,3 +36,5 @@ jobs:
           DOTNET_ROLL_FORWARD: ${{ matrix.runtime == 'floor' && 'LatestPatch' || 'LatestMajor' }}
       - if: matrix.runtime == 'floor'
         run: dotnet format --no-restore --verify-no-changes
+      - if: matrix.runtime == 'floor'
+        run: ./scripts/check-trim.sh
