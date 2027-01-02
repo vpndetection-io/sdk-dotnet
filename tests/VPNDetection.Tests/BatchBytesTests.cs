@@ -48,14 +48,14 @@ public class BatchBytesTests
     public async Task ABrokenSurrogateFailsLocallyWithoutSendingAReplacementCharacter()
     {
         var cases = Corpus.Data.GetProperty("notAddresses");
-        var example = cases.GetProperty("invalidEncoding");
+        var example = Corpus.Data.GetProperty("invalidAddressEncoding");
         var broken = ((char)example.GetProperty("utf16CodeUnit").GetInt32()).ToString();
         var valid = example.GetProperty("goodAddress").GetString()!;
         var sent = new List<string>();
         var handler = new StubHandler(request =>
         {
             sent.AddRange(StubHandler.Ips(request));
-            var results = Corpus.Data.GetProperty("notAddresses").GetProperty("batchEntry").GetProperty("results");
+            var results = Corpus.Data.GetProperty("batchEntry").GetProperty("results");
             return StubHandler.Json(new Route(JsonSerializer.Serialize(new { results, errors = new { } })));
         });
         using var client = Stub.Client(handler);

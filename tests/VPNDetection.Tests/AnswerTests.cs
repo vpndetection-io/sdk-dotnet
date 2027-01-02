@@ -87,7 +87,7 @@ public class AnswerTests
     [InlineData(2)]
     public async Task ABatchErrorDoesNotRepeatTheLineThatWasSent(int index)
     {
-        var entry = Corpus.Data.GetProperty("notAddresses").GetProperty("batchEntry");
+        var entry = Corpus.Data.GetProperty("batchEntry");
         var good = entry.GetProperty("goodAddress").GetString()!;
         var text = entry.GetProperty("text").GetString()!;
         var example = entry.GetProperty("cases")[index];

@@ -1547,47 +1547,6 @@
       "requests": 0,
       "message": "not a valid IP address"
     },
-    "invalidEncoding": {
-      "why": "A lone UTF-16 surrogate or a stray UTF-8 byte has no JSON string. Replacing it changes the address and loses the error returned under it. Where a string can hold one, build it from the code unit, look it up alone and then in a batch with the good address. Refuse it as above, and look up only the good address.",
-      "utf16CodeUnit": 55296,
-      "utf8Byte": 255,
-      "goodAddress": "8.8.8.8"
-    },
-    "batchEntry": {
-      "why": "The caller can find an entry by its key. A missing or unreadable entry is a server error for that entry alone. Keep the caller's text out of the error message, including any JSON path in it.",
-      "text": "diagnostic-visitor-address",
-      "goodAddress": "8.8.8.8",
-      "results": {
-        "8.8.8.8": {
-          "ip": "8.8.8.8",
-          "is_vpn": true
-        }
-      },
-      "cases": [
-        {
-          "errors": {
-            "diagnostic-visitor-address": {
-              "status": 400,
-              "error": "not an address"
-            }
-          },
-          "kind": "bad_request"
-        },
-        {
-          "errors": {},
-          "kind": "server_error"
-        },
-        {
-          "errors": {
-            "diagnostic-visitor-address": {
-              "status": "400",
-              "error": "not an address"
-            }
-          },
-          "kind": "server_error"
-        }
-      ]
-    },
     "texts": [
       "myip",
       "MyIP",
@@ -1612,6 +1571,47 @@
       "2606:4700:4700::1111:",
       "example.com",
       "AS15169"
+    ]
+  },
+  "invalidAddressEncoding": {
+    "why": "A lone UTF-16 surrogate or a stray UTF-8 byte has no JSON string. Replacing it changes the address and loses the error returned under it. Where a string can hold one, build it from the code unit, look it up alone and then in a batch with the good address. Return a non-retryable bad_request without sending the invalid entry. Its message may describe the encoding problem. Look up only the good address.",
+    "utf16CodeUnit": 55296,
+    "utf8Byte": 255,
+    "goodAddress": "8.8.8.8"
+  },
+  "batchEntry": {
+    "why": "The caller can find an entry by its key. A missing or unreadable entry is a server error for that entry alone. Keep the caller's text out of the error message, including any JSON path in it.",
+    "text": "diagnostic-visitor-address",
+    "goodAddress": "8.8.8.8",
+    "results": {
+      "8.8.8.8": {
+        "ip": "8.8.8.8",
+        "is_vpn": true
+      }
+    },
+    "cases": [
+      {
+        "errors": {
+          "diagnostic-visitor-address": {
+            "status": 400,
+            "error": "not an address"
+          }
+        },
+        "kind": "bad_request"
+      },
+      {
+        "errors": {},
+        "kind": "server_error"
+      },
+      {
+        "errors": {
+          "diagnostic-visitor-address": {
+            "status": "400",
+            "error": "not an address"
+          }
+        },
+        "kind": "server_error"
+      }
     ]
   },
   "bogonResponse": {
