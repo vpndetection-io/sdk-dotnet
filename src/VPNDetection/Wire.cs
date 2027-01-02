@@ -768,7 +768,7 @@ internal partial class WireClient
 
 /// <summary>
 /// A map of batch entries whose every entry was read on its own: the ones that could not be read
-/// are named in <see cref="Unreadable"/>, each with the reason, and left out of the map.
+/// are named in <see cref="Unreadable"/> and left out of the map.
 /// </summary>
 internal sealed class EntryMap<T> : Dictionary<string, T>
 {
@@ -777,7 +777,7 @@ internal sealed class EntryMap<T> : Dictionary<string, T>
     {
     }
 
-    internal Dictionary<string, string> Unreadable { get; } = new(StringComparer.Ordinal);
+    internal HashSet<string> Unreadable { get; } = new(StringComparer.Ordinal);
 }
 
 /// <summary>
@@ -807,12 +807,12 @@ internal sealed class EntryMapConverter<T> : JsonConverter<IDictionary<string, T
                 }
                 else
                 {
-                    map.Unreadable[key] = "the entry is null";
+                    map.Unreadable.Add(key);
                 }
             }
             catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException or ArgumentException)
             {
-                map.Unreadable[key] = e.Message;
+                map.Unreadable.Add(key);
             }
         }
         return map;

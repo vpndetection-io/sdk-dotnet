@@ -600,6 +600,26 @@ public sealed class VpnDetectionClient : IDisposable
     // An address as it is sent, the user agent sent with it, and what its answer is cached under.
     private readonly record struct Pair(string Ip, string? Agent, string Key);
 
+    // A JSON writer replaces a lone surrogate. The reply then names a different string and
+    // cannot be matched to the entry that was sent.
+    private static bool HasBrokenSurrogate(string text)
+    {
+        var rest = text.AsSpan();
+        while (true)
+        {
+            var next = rest.IndexOfAnyInRange('\ud800', '\udfff');
+            if (next < 0)
+            {
+                return false;
+            }
+            if (next + 1 == rest.Length || !char.IsSurrogatePair(rest[next], rest[next + 1]))
+            {
+                return true;
+            }
+            rest = rest[(next + 2)..];
+        }
+    }
+
     // Answers one round of a batch, which holds each address once, into answers by KeyOf.
     private async Task LookupRoundAsync(
         List<Pair> round, BatchOptions? options, TimeSpan? timeout,
@@ -613,6 +633,12 @@ public sealed class VpnDetectionClient : IDisposable
         var boarded = new Dictionary<string, TaskCompletionSource<Result>>(StringComparer.Ordinal);
         foreach (var pair in round)
         {
+            if (HasBrokenSurrogate(pair.Ip))
+            {
+                answers[pair.Key] = BatchResult.Failed(new VpnDetectionException(
+                    ErrorKind.BadRequest, "not a valid IP address"));
+                continue;
+            }
             if (Bogon.IsBogon(pair.Ip))
             {
                 answers[pair.Key] = BatchResult.Found(Result.Bogon(pair.Ip));
@@ -803,23 +829,21 @@ public sealed class VpnDetectionClient : IDisposable
                 answers[key] = BatchResult.Failed(Wire.FromEntry(failed.Status, failed.Error));
                 continue;
             }
-            if ((Unreadable(body.Results, ip) ?? Unreadable(body.Errors, ip)) is { } why)
-            {
-                answers[key] = BatchResult.Failed(new VpnDetectionException(
-                    ErrorKind.ServerError, $"the batch answer's entry for {ip} could not be read: {why}", body.Status, null, null));
-                continue;
-            }
+            // The caller already has the key. Neither it nor a parser message that could quote
+            // visitor input belongs in an exception a caller may log.
+            var message = Unreadable(body.Results, ip) || Unreadable(body.Errors, ip)
+                ? "the batch answer held an unreadable entry"
+                : "the batch answer omitted an entry";
             answers[key] = BatchResult.Failed(new VpnDetectionException(
-                ErrorKind.ServerError, $"the batch answer did not include {ip}", body.Status, null, null));
+                ErrorKind.ServerError, message, body.Status, null, null));
         }
         return answers;
     }
 
-    /// <summary>Releases the cache, and the <see cref="HttpClient"/> if this client created it.</summary>
-    // Why a batch entry for this address could not be read, or null when nothing says it could not.
-    private static string? Unreadable<T>(IDictionary<string, T> map, string ip)
-        => map is EntryMap<T> read && read.Unreadable.TryGetValue(ip, out var why) ? why : null;
+    private static bool Unreadable<T>(IDictionary<string, T> map, string ip)
+        => map is EntryMap<T> read && read.Unreadable.Contains(ip);
 
+    /// <summary>Releases the cache, and the <see cref="HttpClient"/> if this client created it.</summary>
     public void Dispose()
     {
         cache?.Dispose();

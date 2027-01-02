@@ -44,6 +44,35 @@ public class BatchBytesTests
         Assert.Equal(ErrorKind.BadRequest, answers[huge].Error!.Kind);
     }
 
+    [Fact]
+    public async Task ABrokenSurrogateFailsLocallyWithoutSendingAReplacementCharacter()
+    {
+        var cases = Corpus.Data.GetProperty("notAddresses");
+        var example = cases.GetProperty("invalidEncoding");
+        var broken = ((char)example.GetProperty("utf16CodeUnit").GetInt32()).ToString();
+        var valid = example.GetProperty("goodAddress").GetString()!;
+        var sent = new List<string>();
+        var handler = new StubHandler(request =>
+        {
+            sent.AddRange(StubHandler.Ips(request));
+            var results = Corpus.Data.GetProperty("notAddresses").GetProperty("batchEntry").GetProperty("results");
+            return StubHandler.Json(new Route(JsonSerializer.Serialize(new { results, errors = new { } })));
+        });
+        using var client = Stub.Client(handler);
+        var single = await Assert.ThrowsAsync<VpnDetectionException>(() => client.LookupAsync(broken));
+        Assert.Equal(ErrorKind.BadRequest, single.Kind);
+        Assert.Equal(cases.GetProperty("expect").GetProperty("message").GetString(), single.Message);
+        Assert.Empty(handler.Calls);
+        var answers = await client.LookupBatchAsync([broken, valid, "1\udc00"]);
+
+        Assert.Equal([valid], sent);
+        Assert.True(answers[valid].IsSuccess);
+        Assert.Equal(ErrorKind.BadRequest, answers[broken].Error!.Kind);
+        Assert.Equal(single.Message, answers[broken].Error!.Message);
+        Assert.Equal(ErrorKind.BadRequest, answers["1\udc00"].Error!.Kind);
+        Assert.Equal([broken, valid, "1\udc00"], answers.Keys);
+    }
+
     // An agent is sent beside its address, and JSON writes `<` or `é` as six bytes.
     [Theory]
     [InlineData('<', 1_000)]

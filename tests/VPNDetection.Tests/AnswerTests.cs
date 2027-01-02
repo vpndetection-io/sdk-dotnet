@@ -76,7 +76,35 @@ public class AnswerTests
         Assert.NotNull(error);
         Assert.Equal(ErrorKind.ServerError, error.Kind);
         Assert.Equal(200, error.StatusCode);
-        Assert.Contains(Unreadable, error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(Unreadable, error.Message, StringComparison.Ordinal);
+        Assert.Equal("the batch answer held an unreadable entry", error.Message);
+        Assert.Single(handler.Calls);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task ABatchErrorDoesNotRepeatTheLineThatWasSent(int index)
+    {
+        var entry = Corpus.Data.GetProperty("notAddresses").GetProperty("batchEntry");
+        var good = entry.GetProperty("goodAddress").GetString()!;
+        var text = entry.GetProperty("text").GetString()!;
+        var example = entry.GetProperty("cases")[index];
+        var body = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            results = entry.GetProperty("results"),
+            errors = example.GetProperty("errors"),
+        });
+        var handler = new StubHandler(_ => StubHandler.Json(new Route(body)));
+        using var client = Stub.Client(handler);
+        var answers = await client.LookupBatchAsync([text, good]);
+
+        Assert.True(answers[good].Result?.IsVpn);
+        var error = answers[text].Error!;
+        Assert.Equal(example.GetProperty("kind").GetString(), ConformanceTests.Wire(error.Kind));
+        Assert.Equal(error.Kind == ErrorKind.BadRequest ? 400 : 200, error.StatusCode);
+        Assert.DoesNotContain(text, error.ToString(), StringComparison.Ordinal);
         Assert.Single(handler.Calls);
     }
 
