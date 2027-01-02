@@ -130,7 +130,9 @@ public sealed class VpnDetectionClient : IDisposable
         // Every path is appended after a `/`, so a second trailing slash doubled into it, and
         // `//api/...` is another path, which prod answers with a redirect. All of them are dropped here,
         // once, for the generated calls and OAuth alike.
-        var baseUrl = configured.TrimEnd('/');
+        // .NET skips leading whitespace and reads backslashes as slashes. Do the same before
+        // looking for a login, including in a URL resolved against a borrowed client's BaseAddress.
+        var baseUrl = configured.TrimStart(' ', '\t', '\r', '\n').Replace('\\', '/').TrimEnd('/');
         var path = baseUrl + "/";
         // Asked before the query and the fragment, which a password holding a ? or # also makes.
         if (HoldsAtPastHost(path))
@@ -163,12 +165,13 @@ public sealed class VpnDetectionClient : IDisposable
     // `alice`, port 123, and the key would go there. No @ is taken past the host for that reason.
     private static bool HoldsAtPastHost(string url)
     {
-        // .NET reads a backslash as a slash, in `https:\\host` too.
-        var slashed = url.Replace('\\', '/');
-        var scheme = slashed.IndexOf("://", StringComparison.Ordinal);
-        var host = scheme >= 0 ? scheme + 3 : slashed.StartsWith("//", StringComparison.Ordinal) ? 2 : 0;
-        var end = slashed.IndexOfAny(['/', '?', '#'], host);
-        return end >= 0 && slashed.IndexOf('@', end) >= 0;
+        var slashes = url.IndexOf("//", StringComparison.Ordinal);
+        if (slashes != 0 && !(slashes > 1 && url[slashes - 1] == ':' && Uri.CheckSchemeName(url[..(slashes - 1)])))
+        {
+            return url.Contains('@');
+        }
+        var end = url.IndexOfAny(['/', '?', '#'], slashes + 2);
+        return end >= 0 && url.IndexOf('@', end) >= 0;
     }
 
     // The URL less any `user:password@` before its host. Read from the parsed URL, since .NET also

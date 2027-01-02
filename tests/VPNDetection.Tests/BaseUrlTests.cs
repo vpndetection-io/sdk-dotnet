@@ -164,15 +164,18 @@ public class BaseUrlTests
         Assert.DoesNotContain("SECRET", url, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void ALoginInAUrlWithNoSchemeStaysOutOfTheAuthorizationUrlToo()
+    [Theory]
+    [InlineData("//alice:SECRET@proxy.test")]
+    [InlineData(@"\\alice:SECRET@proxy.test")]
+    [InlineData(" \t//alice:SECRET@proxy.test")]
+    public void ALoginInAUrlWithNoSchemeStaysOutOfTheAuthorizationUrlToo(string baseUrl)
     {
         var http = new HttpClient(new StubHandler(_ => new HttpResponseMessage()))
         {
             BaseAddress = new Uri("https://origin.test/"),
         };
         using var client = new VpnDetectionClient(
-            http, new VpnDetectionClientOptions { BaseUrl = "//alice:SECRET@proxy.test" });
+            http, new VpnDetectionClientOptions { BaseUrl = baseUrl });
 
         var url = client.Oauth.AuthorizationUrl("id", "http://127.0.0.1/callback", client.Oauth.CreatePkce().Challenge);
 
