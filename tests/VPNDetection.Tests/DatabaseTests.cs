@@ -83,6 +83,22 @@ public class DatabaseTests
         Assert.Equal("daily", metadata.UpdateFreq);
     }
 
+    [Theory]
+    [InlineData("read the message", "read the message")]
+    [InlineData("", "NOT_FOUND")]
+    public async Task ADatabaseRefusalPrefersANonemptyErrorToRc(string message, string expected)
+    {
+        var body = $$"""{"rc":"NOT_FOUND","error":"{{message}}"}""";
+        var handler = new StubHandler(_ => StubHandler.Json(new Route(body, 404)));
+        using var client = Stub.Client(handler, new VpnDetectionClientOptions { ApiKey = "k" });
+
+        var error = await Assert.ThrowsAsync<VpnDetectionException>(() => client.Database.MetadataAsync("missing"));
+
+        Assert.Equal(expected, error.Message);
+        Assert.Equal(404, error.StatusCode);
+        Assert.Single(handler.Calls);
+    }
+
     [Fact]
     public async Task TheFormatArgumentIsSentAsItsWireValueNotItsOrdinal()
     {

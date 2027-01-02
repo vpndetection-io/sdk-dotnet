@@ -253,7 +253,10 @@ internal static class Wire
             WireException<LookupError> lookup => Named(lookup.Result?.Error, lookup.Result?.AdditionalProperties),
             WireException<EntitlementError> entitlement
                 => Named(entitlement.Result?.Error, entitlement.Result?.AdditionalProperties),
-            WireException<Error> database => Named(database.Result?.Rc, database.Result?.AdditionalProperties),
+            // A database refusal declares only `rc`, so an `error` beside it is read first, as everywhere.
+            WireException<Error> database => Named(
+                FromRest(database.Result?.AdditionalProperties, "error") ?? database.Result?.Rc,
+                database.Result?.AdditionalProperties),
             _ => null,
         };
         // An undocumented status, or a body that would not parse, still reaches here with its text.
@@ -266,17 +269,15 @@ internal static class Wire
         {
             return declared;
         }
-        foreach (var field in new[] { "error", "rc" })
-        {
-            if (rest is not null && rest.TryGetValue(field, out var value)
-                && value is JsonElement { ValueKind: JsonValueKind.String } text
-                && !string.IsNullOrEmpty(text.GetString()))
-            {
-                return text.GetString();
-            }
-        }
-        return null;
+        return FromRest(rest, "error") ?? FromRest(rest, "rc");
     }
+
+    private static string? FromRest(IDictionary<string, object>? rest, string field)
+        => rest is not null && rest.TryGetValue(field, out var value)
+            && value is JsonElement { ValueKind: JsonValueKind.String } text
+            && !string.IsNullOrEmpty(text.GetString())
+            ? text.GetString()
+            : null;
 
     private static string? FieldFromJson(string? body)
     {
