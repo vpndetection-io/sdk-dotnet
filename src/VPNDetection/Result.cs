@@ -1,3 +1,7 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+
 namespace VPNDetection;
 
 /// <summary>
@@ -17,15 +21,32 @@ namespace VPNDetection;
 /// </remarks>
 public sealed class Result
 {
-    private readonly LookupResponse raw;
+    private static readonly JsonSerializerOptions CopyOptions = new()
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver(),
+    };
 
-    private Result(LookupResponse raw, bool isBogon)
+    private readonly LookupResponse raw;
+    private readonly byte[]? saved;
+
+    private Result(LookupResponse raw, bool isBogon, bool forCache = false)
     {
         this.raw = raw;
         this.IsBogon = isBogon;
+        // Write the answer once, before either the cache or another waiting caller can read it.
+        if (forCache)
+        {
+            saved = JsonSerializer.SerializeToUtf8Bytes(raw, CopyOptions);
+        }
     }
 
-    internal static Result Of(LookupResponse body) => new(body, body.IsBogon ?? false);
+    internal static Result Of(LookupResponse body, bool forCache = false)
+        => new(body, body.IsBogon ?? false, forCache);
+
+    // Every nested object can be edited. Only an unshared answer can be handed out as it is.
+    internal Result ForCaller()
+        => saved is null ? this : Of(JsonSerializer.Deserialize<LookupResponse>(saved, CopyOptions)!);
 
     /// <summary>
     /// The answer a bogon gets, in the full shape the API serves at its widest plan:
@@ -309,8 +330,7 @@ public sealed class Result
 
     /// <summary>The response exactly as it came off the wire.</summary>
     /// <remarks>
-    /// The same instance is handed to every later caller that hits this address in the cache, so
-    /// treat it as read only.
+    /// Editing this answer leaves the cached copy and other callers’ answers unchanged.
     /// </remarks>
     public LookupResponse Raw => raw;
 

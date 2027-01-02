@@ -276,7 +276,10 @@ public sealed class VpnDetectionClient : IDisposable
     /// </exception>
     public async Task<Result> LookupAsync(
         string ip, LookupOptions? options, CancellationToken cancellationToken = default)
-        => Raised(await LookupCachedAsync(ip, options, cancellationToken).ConfigureAwait(false));
+    {
+        var result = await LookupCachedAsync(ip, options, cancellationToken).ConfigureAwait(false);
+        return Raised(result.ForCaller());
+    }
 
     // An answer whose cap_reached is true is a failed lookup. The answer was read, cached and shared
     // as any other; it is raised here, for each caller that receives it, so a cache hit raises again.
@@ -365,7 +368,7 @@ public sealed class VpnDetectionClient : IDisposable
         var result = await Wire.ExecuteAsync(
             options?.Retries ?? retries,
             timeout,
-            async ct => Result.Of(await wire.LookupIpAsync(ip, agent, ct).ConfigureAwait(false)),
+            async ct => Result.Of(await wire.LookupIpAsync(ip, agent, ct).ConfigureAwait(false), cache is not null),
             cancellationToken).ConfigureAwait(false);
         Remember(key, result);
         return result;
@@ -593,7 +596,9 @@ public sealed class VpnDetectionClient : IDisposable
         var byAsked = new Dictionary<string, BatchResult>(StringComparer.Ordinal);
         foreach (var ip in asked)
         {
-            byAsked[ip] = answers[askedKeys[ip]];
+            var answer = answers[askedKeys[ip]];
+            var result = answer.Result ?? answer.Error?.Result;
+            byAsked[ip] = cache is not null && result is not null ? Answered(result.ForCaller()) : answer;
         }
         return new OrderedResults(asked, byAsked);
     }
@@ -820,7 +825,7 @@ public sealed class VpnDetectionClient : IDisposable
         {
             if (body.Results.TryGetValue(ip, out var served))
             {
-                var result = Result.Of(served);
+                var result = Result.Of(served, cache is not null);
                 Remember(key, result);
                 answers[key] = Answered(result);
                 continue;

@@ -138,7 +138,7 @@ public class HeldAbsentTests
         var cached = await client.LookupAsync(Ip);
 
         Assert.Single(handler.Calls);
-        Assert.Same(first.Raw, cached.Raw);
+        Assert.NotSame(first.Raw, cached.Raw);
         Assert.Null(cached.Asn!.Type);
         Assert.Equal(["asn.type"], Condition.MissingMembers(TypeIsHosting, cached));
         Assert.False(Condition.Matches(TypeIsHosting, cached));
@@ -330,7 +330,7 @@ public class HeldAbsentTests
         var cached = await client.LookupAsync(Ip);
 
         Assert.Single(handler.Calls);
-        Assert.Same(first.Raw, cached.Raw);
+        Assert.NotSame(first.Raw, cached.Raw);
         Assert.Null(cached.IsVpn);
         Assert.Equal(["is_vpn"], Condition.MissingMembers(IsVpnTrue, cached));
         Assert.False(Condition.Matches(IsVpnTrue, cached));
